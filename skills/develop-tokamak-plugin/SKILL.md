@@ -133,6 +133,40 @@ A plugin that uses another plugin builds when both sit side by side in
   causing the loss. Failure alerts clear when the plugin is removed or reloaded.
   Use `state` for window values, `derived` for computed values, and
   `keep: "device"` or `keep: "me"` when a value needs to survive a restart.
+- **Files**: declare a file field with `v.file({ accept, maxSize })`; its value
+  is a file id. Open an upload in a mutation, send the bytes from the window,
+  then save the id in a row:
+
+  ```ts
+  // src/server: mutation
+  const { url } = await ctx.storage.upload("attachments.file", { name });
+  // src/client: window
+  const { id } = await sendFile(url, file); // from "@tokamak/sdk/client"; resumes by itself
+  await client.mutation(api.attachments.add, { name: file.name, file: id });
+  // src/server: query
+  const link = await ctx.storage.url(row.file);
+  ```
+
+  Queries and mutations read file records with `ctx.storage.get`, `byPath`,
+  `list` and `url`; these are live like rows. `ctx.storage.delete` is a
+  mutation call. Server actions and HTTP routes also have `text`, `bytes` and
+  `store`. Caller actions also have `uploadFile` and `downloadTo`.
+  - Do pack many small files into one file (zip, tar, a Git pack) before
+    upload. Storage does not do it for you.
+  - Do save file ids in rows, never URLs.
+  - Do set `accept` and `maxSize` on every `v.file()` field. The default limit
+    is 100 MB.
+  - Do use `ctx.storage.uploadFile(path, "table.field")` and
+    `ctx.storage.downloadTo(id, path)` in a caller action for files on a
+    person's disk. Paths are absolute. `downloadTo` checks the SHA-256 and
+    leaves no partial file.
+  - Do delete files you no longer need. Deleting a row does not delete its
+    file.
+  - Don't treat a link as private: anyone who has it can read the file.
+  - Don't read big files with `text` or `bytes` in an action (32 MiB limit);
+    use the link.
+  - Don't change a file: upload a new one and switch the id.
+
 - **Contracts**: export a typed `contract<T>("name")` from `src/contracts.ts`.
   A provider declares the owner in `depends` or `optional`, imports
   `plugin:<id>/contracts`, and exports `provide(key, implementation)`. The
