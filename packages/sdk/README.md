@@ -37,7 +37,7 @@ export const add = mutation({
 Direct `query` and `mutation` exports also work without schema-bound table
 checking. Validators infer handler/client argument types; arguments default to
 an empty, strict object. `v` supports string, finite number, boolean, null,
-literal, id, array, object, optional object fields, union, and any JSON value.
+literal, id, file, array, object, optional object fields, union, and any JSON value.
 Validation runs before the handler and names the failing argument path.
 
 Queries have a read-only `ctx.db` at both the type and runtime levels. Mutations
@@ -47,6 +47,44 @@ immutable, use repeated `.where(field, '=', value)` for equality AND, order by
 creation time with `.order('asc' | 'desc')` (default asc), and execute only with
 `take(n)`, `first()` or `collect()`. There is no SQL expression, pagination,
 or implicit thenable.
+
+### Store files
+
+Declare a top-level file field with `v.file({ accept?, maxSize? })`. It holds a
+file ID string. `accept` is a list of MIME patterns (for example `image/*` or
+`application/pdf`); omit it to accept any type. `maxSize` defaults to
+100,000,000 bytes.
+
+```ts
+const schema = defineSchema({
+  attachments: defineTable({ name: v.string(), file: v.file({ accept: ["image/*"] }) }),
+});
+const { mutation } = createFunctions(schema);
+export const openAvatarUpload = mutation({
+  handler: (ctx) => ctx.storage.upload("attachments.file", { path: "avatars/kira.png", name: "kira.png" }),
+});
+```
+
+POST the bytes to the returned upload URL and save the response's `id` in
+`attachments.file`. Rows store IDs, never URLs. Insert, patch and replace refuse
+a missing file or one uploaded for a different field. A file's bytes never change.
+Anyone with the download link can read the file.
+
+| Call                                      | Where           | Result                                                                  |
+| ----------------------------------------- | --------------- | ----------------------------------------------------------------------- |
+| `upload("table.field", { path?, name? })` | Mutation        | `{ url }` with a short-lived upload path                                |
+| `get(id)`, `byPath(path)`                 | Query, mutation | File record or `null`                                                   |
+| `list({ prefix? })`                       | Query, mutation | Files in path order, with unnamed files last when no prefix is supplied |
+| `url(id)`                                 | Query, mutation | Download link or `null`                                                 |
+| `delete(id)`                              | Mutation        | Removes the file when the mutation commits                              |
+
+A file record has `id`, `size`, `type`, `name`, `path`, `sha256`, `field`, and
+`createdAt`. Both `name` and `path` may be `null`. Reads see only the calling
+plugin's files, and subscribed queries update when their files change.
+The download link uses the public server origin when known, otherwise it starts
+with `/storage/files/`. The upload URL always starts with `/storage/uploads/`.
+
+### Indexes
 
 Declare indexes on tables before loading the plugin:
 
