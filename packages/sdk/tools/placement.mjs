@@ -497,6 +497,7 @@ export function registrySource({
       header +
       `import {createRegistry,createHookRegistry} from "@tokamak/sdk";\n${definitions}\nexport const functions = ${registry};\nexport const hooks = createHookRegistry({${entries.join(",")}}, ${hookKinds});\n${localProviders.length && lane === lanes.local ? `export const contractProviders = {${localProviders.join(",")}};\n` : ""}`
     );
+  const boundHost = hasSchema ? "{ ...host, bundleSchema: schemaValue }" : "host";
   return (
     header +
     'import {createRegistry, functionMetadata, schemaMetadata, invokeFunction, createHookRegistry, hookMetadata, invokeHook, createTriggerRegistry, triggerMetadata, invokeTrigger, type HostBridge, type JsonValue} from "@tokamak/sdk";\n' +
@@ -514,9 +515,9 @@ export function registrySource({
     `export const hooks = createHookRegistry({${entries.join(",")}}, ${hookKinds});\n` +
     `const triggers = createTriggerRegistry({${entries.join(",")}});\n` +
     `export const describe = () => ({schema, functions: metadata, hooks: hookMetadata(hooks), triggers: triggerMetadata(triggers),${hasActionHooks ? " actionHooks: true," : ""} results: ${JSON.stringify(results ?? {})}${points && Object.keys(points).length ? `, points: ${JSON.stringify(points)}` : ""}${serverData.length ? `, contractProviders: {${serverData.join(",")}}` : ""}});\n` +
-    "export const invoke = (request: {name: string; args: JsonValue}, host: HostBridge) => invokeFunction(functions, request, host);\n" +
-    "export const invoke_hook = (request: Parameters<typeof invokeHook>[1], host: HostBridge) => invokeHook(hooks, request, host);\n" +
-    "export const invoke_trigger = (request: Parameters<typeof invokeTrigger>[1], host: HostBridge) => invokeTrigger(triggers, request, host);\n"
+    `export const invoke = (request: {name: string; args: JsonValue}, host: HostBridge) => invokeFunction(functions, request, ${boundHost});\n` +
+    `export const invoke_hook = (request: Parameters<typeof invokeHook>[1], host: HostBridge) => invokeHook(hooks, request, ${boundHost});\n` +
+    `export const invoke_trigger = (request: Parameters<typeof invokeTrigger>[1], host: HostBridge) => invokeTrigger(triggers, request, ${boundHost});\n`
   );
 }
 

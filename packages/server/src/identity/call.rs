@@ -265,13 +265,13 @@ fn thread_in<'a>(schema: &Value, value: &'a Value) -> Result<Option<&'a str>, ()
             }
             Ok((id.starts_with(tokamak_worker::CHAT_THREAD_ID_PREFIX)).then_some(id))
         }
-        "string" if value.is_string() => Ok(None),
+        "string" | "file" if value.is_string() => Ok(None),
         "number" if value.is_number() => Ok(None),
         "boolean" if value.is_boolean() => Ok(None),
         "null" if value.is_null() => Ok(None),
         "literal" if crate::data::json_equal(value, &schema["value"]) => Ok(None),
         "any" => Ok(None),
-        "string" | "number" | "boolean" | "null" | "literal" => Err(()),
+        "string" | "file" | "number" | "boolean" | "null" | "literal" => Err(()),
         _ => Ok(None),
     }
 }

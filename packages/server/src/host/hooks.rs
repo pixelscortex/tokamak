@@ -560,7 +560,7 @@ fn validate(schema: &Json, value: &Json, path: &str) -> Result<(), String> {
             }
             true
         }
-        "string" => value.is_string(),
+        "string" | "file" => value.is_string(),
         "number" => value.is_number(),
         "boolean" => value.is_boolean(),
         "null" => value.is_null(),
