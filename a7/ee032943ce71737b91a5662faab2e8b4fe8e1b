@@ -1,0 +1,39 @@
+packages/server/src/service/storage.rs
+  s_bdd70aa04fc490::t_1a43bfc484100b 2,4,11-14,16,63,68-81,91-92,131-150,154-155
+  s_bdd70aa04fc490::t_dd8da9e8f294d8 3
+packages/server/tests/storage.rs
+  s_bdd70aa04fc490::t_8dad333996ee07 623-658,678
+  s_bdd70aa04fc490::t_437978b8e37cb1 26,99-129,332,334-336,433,446,585,590,607-612,614,665,682-685,688-691,695-698,715,805-1039
+packages/server/src/storage/http.rs
+  s_bdd70aa04fc490::t_1a43bfc484100b 1-5,23,27-38,42,46,48-52,55-60,66-91,94-95,99-102,104-106,108-114,117-134,137-138,141-151,153-154,156-159,162-184,186-187,189-191,193-195,197-199,204,206,210,233-241,258,260-266,268,270,280-283,285,291,293-297,299,301-306,308-311,316-328,330,335,337,340,359,363,373-376,378-387,389-399,536,538-539
+  s_bdd70aa04fc490::t_18bee215b69e63 115-116,139,152,160-161,188,192,200-203,205,208-209,211-219,223,273-277,377,388
+packages/server/src/storage/README.md
+  s_bdd70aa04fc490::t_5996807978e479 20-32,34,36-57
+  s_bdd70aa04fc490::t_6ab00422ae11c7 33,35
+packages/server/src/storage/mod.rs
+  s_bdd70aa04fc490::t_1a43bfc484100b 71
+  s_bdd70aa04fc490::t_1395bfda39828d 5,23-24,81-84,89,146-199,201-204,206-219,221-227
+  s_bdd70aa04fc490::t_a70b9b89aa330b 200,205,220
+packages/server/src/storage/records.rs
+  s_bdd70aa04fc490::t_1395bfda39828d 13-14,19-25,30,33-41,48,52-55,57-59,119-120,134,136,147,152-153,155-156,158-159,161-164,166-167,194-195,198-200,208-230,320-324,327-328
+packages/server/src/main.rs
+  s_bdd70aa04fc490::t_7ba27a307773d1 7,90-146,196-197,199,216-219,234,241,270
+packages/server/src/websocket.rs
+  s_bdd70aa04fc490::t_1f9d3900ee74a6 343-346,365-370,502-507,517-518,528-544,547-550,599,603-612,614-648
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a7ee032943ce71737b91a5662faab2e8b4fe8e1b",
+  "prompts": {},
+  "sessions": {
+    "s_bdd70aa04fc490": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a223b3-ac6e-7032-afe9-6656ac57bc87",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
