@@ -20,11 +20,11 @@ named paths only. Prefix listing returns named files in path order.
 Rust opens an upload and returns a bearer URL. File IDs and upload tokens are
 independent, random 128-bit values. Only the token hash is stored.
 
-| Request to `/storage/uploads/<token>` | Response |
-| --- | --- |
-| `POST` the whole file or its first part. Set `Upload-Length` to the total when sending only a part; otherwise the total defaults to `Content-Length`. | `200 {"id":"…"}` if complete, or `204` with the new `Upload-Offset`. |
-| `HEAD` to look up progress. | `204` with `Upload-Offset` (the bytes in the part file) and `Upload-Length` when known. |
-| `PATCH` with `Upload-Offset` and the next bytes. | `204` with the new offset, `200 {"id":"…"}` if complete, or `409` with the current offset if the offset is wrong or another writer is active. |
+| Request to `/storage/uploads/<token>`                                                                                                                 | Response                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` the whole file or its first part. Set `Upload-Length` to the total when sending only a part; otherwise the total defaults to `Content-Length`. | `200 {"id":"…"}` if complete, or `204` with the new `Upload-Offset`.                                                                          |
+| `HEAD` to look up progress.                                                                                                                           | `204` with `Upload-Offset` (the bytes in the part file) and `Upload-Length` when known.                                                       |
+| `PATCH` with `Upload-Offset` and the next bytes.                                                                                                      | `204` with the new offset, `200 {"id":"…"}` if complete, or `409` with the current offset if the offset is wrong or another writer is active. |
 
 If a connection breaks, ask for the offset and send only the remaining bytes.
 For a chunked upload without a declared total, a request that reaches a clean
