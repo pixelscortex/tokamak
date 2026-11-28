@@ -117,3 +117,10 @@ Bun is a developer tool for building plugins and running tests. Installed
 artifacts run without it. Rebuild old artifacts that lack QuickJS companions.
 See the [plugin process and action process guide](packages/sdk/README.md#plugin-process-and-action-process)
 for supported modules, permissions and limits.
+
+## Licence
+
+Tokamak's own code is under the [MIT licence](LICENSE): use it as you like and
+keep the copyright notice. Its dependencies keep their own licences, including
+SurrealDB's Business Source License. See
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
