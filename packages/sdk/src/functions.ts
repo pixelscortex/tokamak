@@ -6,6 +6,7 @@ import type { DatabaseReader, DatabaseWriter } from "./database";
 import type { HostBridge } from "./host";
 import type { DataModel, ModelFromSchema, SchemaDefinition } from "./schema";
 import { createStorage, type StorageReader, type StorageWriter } from "./storage";
+import { createCallerStorage, type CallerStorage } from "./caller-storage";
 import type { Fields, ObjectValue, Validator, ValidatorDescription } from "./validators";
 import { v, validate } from "./validators";
 import type { Id, JsonObject, JsonValue } from "./values";
@@ -209,7 +210,8 @@ interface RunAction {
   ): Promise<R | MachineFailure>;
 }
 
-export interface CallerActionContext extends Omit<ActionContext, "server"> {
+export interface CallerActionContext extends Omit<ActionContext, "server" | "storage"> {
+  readonly storage: CallerStorage;
   readonly signal: NonNullable<HostBridge["signal"]>;
   readonly retiring?: HostBridge["signal"];
   readonly proc: LocalProcess;
@@ -324,6 +326,7 @@ function actionContext(
     signal: bridge.signal!,
     retiring: bridge.retiring,
     proc: bridge.proc ?? machine,
+    ...(bridge.proc && { storage: createCallerStorage(bridge) }),
     withPrograms: <T>(work: (stop: () => Promise<void>, ctx: CallerActionContext) => Promise<T>) =>
       bridge.withPrograms?.((stop, scoped) =>
         work(stop, actionContext(scoped, auth, call, lifetime, on, pointScope)),

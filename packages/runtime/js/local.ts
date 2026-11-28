@@ -113,6 +113,7 @@ type ServerConnection = ClientTransport & {
     window?: boolean,
     signal?: ActionSignal,
   ): Promise<JsonValue>;
+  readonly serverAddress?: string;
   hookStage?(scope: number, done?: boolean): Promise<JsonValue>;
   plugins(): Promise<JsonValue>;
   onPluginsChanged(callback: () => void): () => void;
@@ -369,6 +370,7 @@ export class LocalFunctions implements LocalTransport {
         continuation,
       );
     }
+    if (operation.startsWith("storage.")) return this.storageCall(callerId, operation, payload, continuation);
     if (operation === "contract.list") unavailable("serverContracts");
     if (operation !== "plugin.call") throw new Error(`Unknown Runner host operation: ${operation}`);
 
@@ -417,6 +419,30 @@ export class LocalFunctions implements LocalTransport {
       return window ? this.finishAction(name, args, result, signal) : result;
     }
     throw new Error(`Missing call continuation for ${name}`);
+  }
+
+  private storageCall(callerId: string, operation: string, payload: JsonValue, continuation?: Continuation) {
+    if (operation === "storage.origin") {
+      if (!this.server.serverAddress) throw new Error("Window storage requires a server HTTP origin");
+      return new URL(this.server.serverAddress).origin;
+    }
+    switch (operation) {
+      case "storage.get":
+      case "storage.byPath":
+      case "storage.list":
+      case "storage.url":
+      case "storage.upload":
+        if (!continuation?.proof || !this.server.continueLocalCall)
+          throw new Error("Window storage requires an active server action continuation");
+        return this.server.continueLocalCall(
+          operation === "storage.upload" ? "mutation" : "query",
+          "tokamak:callerStorage",
+          { plugin: callerId, operation, payload },
+          continuation,
+        );
+      default:
+        throw new Error(`Unknown Runner host operation: ${operation}`);
+    }
   }
 
   async close() {

@@ -1,8 +1,8 @@
 use super::*;
 use crate::{
+    actions::caller_storage::{open_rules, present},
     plugins::Loaded,
-    schema,
-    storage::{self, FileRecord, OpenUpload},
+    storage,
 };
 
 pub(super) fn register(
@@ -139,34 +139,12 @@ impl StorageOperation {
         }
     }
     async fn open_upload(&self, tx: &mut Transaction, payload: &Json) -> storage::Result<Json> {
-        let field = text(payload, "field")?;
-        let rules = schema::file_rules(&self.plugins.descriptor["schema"][&*self.owner], field)?;
-        let upload = self
-            .tx
-            .storage
-            .open(
-                tx,
-                OpenUpload {
-                    plugin: self.owner.to_string(),
-                    field: field.to_owned(),
-                    path: optional_text(payload, "path")?.map(str::to_owned),
-                    name: optional_text(payload, "name")?.map(str::to_owned),
-                    max_size: rules.max_size,
-                    accept: rules.accept,
-                },
-            )
-            .await?;
+        let rules = open_rules(&self.plugins, &self.owner, payload)?;
+        let upload = self.tx.storage.open(tx, rules).await?;
         Ok(json!({ "url": upload.url }))
     }
 }
 
 fn optional_text<'a>(payload: &'a Json, key: &str) -> data::Result<Option<&'a str>> {
     payload.get(key).map(|_| text(payload, key)).transpose()
-}
-
-fn present(file: FileRecord) -> Json {
-    json!({
-        "id": file.id, "size": file.size, "type": file.content_type, "name": file.name,
-        "path": file.path, "sha256": file.sha256, "field": file.field, "createdAt": file.created_at,
-    })
 }

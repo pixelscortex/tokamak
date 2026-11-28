@@ -7,6 +7,7 @@ import { assertJson } from "./values";
 // Structural subset accepted by browser and Bun WebSockets. Connection creation
 // belongs to the caller; requiring OPEN avoids an unbounded pre-connect buffer.
 export interface ClientWebSocket {
+  readonly url?: string;
   readonly readyState: number;
   readonly bufferedAmount: number;
   send(text: string): void;

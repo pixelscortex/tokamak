@@ -1,13 +1,15 @@
-use super::{Command, Coordinator, Server, admit};
+use super::{Command, Coordinator, FunctionKind, Json, Server, admit};
 use crate::storage::{
     self, Claim, FileRecord, OpenUpload, Removed, UploadLink, UploadRecord, UploadStatus,
 };
+use crate::{actions::caller_storage::Operation, identity::CallNote};
 use tokio::sync::oneshot;
 
 type Reply<T> = oneshot::Sender<storage::Result<T>>;
 
 pub(crate) enum StorageCommand {
     Open(OpenUpload, Reply<UploadLink>),
+    Caller(Box<Operation>, Reply<serde_json::Value>),
     Claim(String, Reply<Claim>),
     Upload(String, Reply<UploadRecord>),
     Uploads(Reply<Vec<UploadRecord>>),
@@ -118,10 +120,47 @@ impl Server {
 }
 
 impl Coordinator {
+    pub(super) async fn caller_storage(
+        &self,
+        note: &CallNote,
+        expected: Option<FunctionKind>,
+        args: &Json,
+    ) -> Result<Json, String> {
+        let name = args["operation"].as_str().unwrap_or_default();
+        let kind = if name == "storage.upload" {
+            FunctionKind::Mutation
+        } else {
+            FunctionKind::Query
+        };
+        let owner = note
+            .window_plugin
+            .as_deref()
+            .filter(|owner| expected == Some(kind) && args["plugin"] == *owner)
+            .ok_or("A matching window action continuation is required for storage")?;
+        let loaded = self.plugins.as_ref().ok_or("No plugins are loaded")?;
+        let operation = Operation::new(
+            name,
+            &args["payload"],
+            loaded,
+            owner,
+            self.runner.public_url(),
+        )
+        .map_err(|error| error.to_string())?;
+        operation
+            .run(&self.storage_records, &self.database)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     pub(super) async fn storage_command(&mut self, command: StorageCommand) {
         let records = &mut self.storage_records;
         let db = &self.database;
         match command {
+            StorageCommand::Caller(operation, reply) => {
+                if !reply.is_closed() {
+                    let _ = reply.send(operation.run(records, db).await);
+                }
+            }
             StorageCommand::Open(rules, reply) => {
                 let _ = reply.send(records.open(db, rules).await);
             }
@@ -161,7 +200,7 @@ impl Coordinator {
                 let _ = reply.send(records.by_path(db, &plugin, &path).await);
             }
             StorageCommand::List(plugin, prefix, reply) => {
-                let _ = reply.send(records.list(db, &plugin, &prefix).await);
+                let _ = reply.send(records.list(db, &plugin, Some(&prefix)).await);
             }
             StorageCommand::Delete(id, reply) => {
                 let result = records.delete(db, id).await;

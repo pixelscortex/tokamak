@@ -641,6 +641,29 @@ replaces the plugin's own build. The call can still use its context to settle
 work until the old connection closes. Routed provider calls do not
 receive this signal.
 
+### Moving files from the local part
+
+A caller action can move files between the Runner's disk and its plugin's
+server storage. Both local paths must be absolute.
+
+```ts
+const id = await ctx.storage.uploadFile("/repo/.sync/pack-1.pack", "packs.file", {
+  path: "threads/t1/pack-1.pack",
+});
+await ctx.storage.downloadTo(id, "/repo/.sync/pack-1.pack");
+```
+
+`uploadFile` enforces the file field's rules and uses the local base name unless
+you pass `name`. Both calls resume interrupted transfers with bounded retries.
+`downloadTo` writes to a temporary file in the destination's existing folder.
+It checks the byte count and SHA-256 against the server record, syncs the file
+to disk, and atomically renames it. If it fails, it removes the temporary file
+and leaves the destination unchanged.
+
+The local part also has `ctx.storage.get`, `byPath`, `list`, `url`, and `upload`,
+scoped to the calling plugin. `uploadFile` and `downloadTo` are available only
+in caller actions.
+
 ### Server actions
 
 All plugins’ server actions run in one action process. Every action call has its own

@@ -1,5 +1,5 @@
 use super::{
-    Claim, Error, FileRecord, UploadLease, UploadRecord, UploadState, now, part_size, random_id,
+    Claim, Error, FileRecord, UploadLease, UploadRecord, UploadState, now, part_size,
     records::{RESUME_WINDOW_MS, START_WINDOW_MS},
     unlink,
 };
@@ -328,7 +328,7 @@ async fn inspect(record: &UploadRecord, part: &Path) -> io::Result<Option<FileRe
         hash.update(&buffer[..len]);
     }
     Ok(Some(FileRecord {
-        id: random_id()?,
+        id: record.id.clone(),
         plugin: record.rules.plugin.clone(),
         field: record.rules.field.clone(),
         path: record.rules.path.clone(),

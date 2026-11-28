@@ -20,6 +20,7 @@ use tokio_util::sync::{CancellationToken, DropGuard};
 
 mod runner_hooks;
 pub use runner_hooks::RunnerHookPlan;
+pub(crate) mod caller_storage;
 mod runner_upstream;
 use runner_upstream::ActionOperations;
 pub use runner_upstream::RunnerActionUpstream;
@@ -602,6 +603,16 @@ pub(crate) fn operations(
         );
     }
     environment.register(&mut ops)?;
+    if let (Some(loaded), Some(owner), Some(lifetime)) = (&generation, &owner, &context.lifetime) {
+        caller_storage::register(
+            &mut ops,
+            &commands,
+            loaded,
+            owner,
+            &context.runner,
+            lifetime,
+        )?;
+    }
     if let (Some(_), Some(owner)) = (&generation, &owner) {
         context
             .runner

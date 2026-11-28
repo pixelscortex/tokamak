@@ -411,8 +411,11 @@ export class InProcessTransport implements ClientTransport {
 }
 
 export class WebSocketTransport extends InProcessTransport {
+  readonly serverAddress?: string;
+
   constructor(socket: ClientWebSocket) {
     super(webSocketConnection(socket));
+    if (socket.url) this.serverAddress = socket.url;
   }
 }
 export type { ClientWebSocket } from "./websocket-transport";

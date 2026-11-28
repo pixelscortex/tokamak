@@ -246,9 +246,14 @@ impl Records {
         result
     }
 
-    pub async fn list(&self, db: &Database, plugin: &str, prefix: &str) -> Result<Vec<FileRecord>> {
+    pub async fn list(
+        &self,
+        db: &Database,
+        plugin: &str,
+        prefix: Option<&str>,
+    ) -> Result<Vec<FileRecord>> {
         let mut tx = db.read_only().await?;
-        let result = self.tables().list(&mut tx, plugin, Some(prefix)).await;
+        let result = self.tables().list(&mut tx, plugin, prefix).await;
         tx.rollback().await?;
         result
     }
@@ -325,6 +330,7 @@ impl RecordTables {
         tx.insert_keyed(&key, fields).await?;
         Ok(UploadLink {
             url: format!("/storage/uploads/{token}"),
+            file_id: record.id,
         })
     }
 

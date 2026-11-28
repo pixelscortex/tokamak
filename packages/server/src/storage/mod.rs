@@ -49,6 +49,7 @@ pub struct OpenUpload {
 /// The path contains a bearer token; only its hash is stored by the server.
 pub struct UploadLink {
     pub url: String,
+    pub(crate) file_id: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

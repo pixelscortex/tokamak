@@ -341,7 +341,7 @@ mod requests;
 mod server;
 mod session;
 mod startup;
-mod storage;
+pub(crate) mod storage;
 mod subscriptions;
 mod window_state;
 

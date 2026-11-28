@@ -68,6 +68,11 @@ export interface HostOperations {
   "storage.list": { args: { prefix?: string }; result: import("./storage").FileRecord[] };
   "storage.url": { args: { id: string }; result: string | null };
   "storage.upload": { args: { field: string; path?: string; name?: string }; result: { url: string } };
+  "storage.uploadFile": {
+    args: { localPath: string; field: string; path?: string; name?: string };
+    result: string;
+  };
+  "storage.downloadTo": { args: { id: string; localPath: string }; result: null };
   "storage.delete": { args: { id: string }; result: null };
   "machines.list": { args: {}; result: import("./unstable").MachineEntry[] };
   "machines.listAll": { args: {}; result: import("./unstable").MachineEntry[] };
