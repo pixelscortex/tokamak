@@ -2,7 +2,7 @@
 pub(crate) mod http;
 mod records;
 
-pub(crate) use records::{Claim, Records, Removed, UploadLease};
+pub(crate) use records::{Claim, RecordTables, Records, Removed, UploadLease};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};

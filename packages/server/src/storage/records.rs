@@ -25,6 +25,13 @@ pub(crate) enum Claim {
     Busy(UploadRecord),
 }
 
+/// The table handles can enter plugin calls without sharing HTTP leases.
+#[derive(Clone)]
+pub(crate) struct RecordTables {
+    pub files: Table,
+    uploads: Table,
+}
+
 pub(crate) struct UploadLease {
     pub record: UploadRecord,
     pub active: Arc<ActiveUpload>,
@@ -51,6 +58,13 @@ pub(crate) struct Removed {
 impl Removed {
     pub fn upload_count(&self) -> usize {
         self.uploads.len()
+    }
+
+    pub fn files(files: Vec<String>) -> Self {
+        Self {
+            files,
+            ..Self::default()
+        }
     }
 
     pub async fn unlink(self, folder: &Folder) -> io::Result<()> {
@@ -99,36 +113,17 @@ impl Records {
         })
     }
 
-    pub async fn open(&self, db: &Database, rules: OpenUpload) -> Result<UploadLink> {
-        if rules.max_size > i64::MAX as u64 {
-            return Err(data::Error::Invalid("upload size limit is out of range").into());
+    pub fn tables(&self) -> RecordTables {
+        RecordTables {
+            files: self.files.clone(),
+            uploads: self.uploads.clone(),
         }
-        if let Some(path) = &rules.path
-            && self.by_path(db, &rules.plugin, path).await?.is_some()
-        {
-            return Err(Error::PathTaken);
-        }
+    }
 
-        let token = random_id()?;
-        let record = UploadRecord {
-            id: random_id()?,
-            rules,
-            received: 0,
-            length: None,
-            created_at: now(),
-            started: false,
-            declared_type: None,
-            state: UploadState::Open,
-            token_hash: token_hash(&token),
-        };
-        let key = Id::new(self.uploads.clone(), &record.id)?;
-        let fields = encode(&record)?;
+    pub async fn open(&self, db: &Database, rules: OpenUpload) -> Result<UploadLink> {
         let mut tx = db.begin().await?;
-        let result = tx.insert_keyed(&key, fields).await;
-        write(tx, result.map_err(Into::into)).await?;
-        Ok(UploadLink {
-            url: format!("/storage/uploads/{token}"),
-        })
+        let result = self.tables().open(&mut tx, rules).await;
+        write(tx, result).await
     }
 
     pub async fn upload(&self, db: &Database, token: &str) -> Result<UploadRecord> {
@@ -229,13 +224,14 @@ impl Records {
     }
 
     pub async fn file(&self, db: &Database, id: &str) -> Result<Option<FileRecord>> {
-        if !valid_id(id) {
+        let tables = self.tables();
+        let Some(key) = tables.file_key(id)? else {
             return Ok(None);
-        }
+        };
         let mut tx = db.read_only().await?;
-        let row = tx.get(&Id::new(self.files.clone(), id)?).await;
+        let result = tables.file(&mut tx, &key).await;
         tx.rollback().await?;
-        row?.map(decode).transpose()
+        result
     }
 
     pub async fn by_path(
@@ -245,57 +241,27 @@ impl Records {
         path: &str,
     ) -> Result<Option<FileRecord>> {
         let mut tx = db.read_only().await?;
-        let rows = tx
-            .query(&self.files)
-            .with_index(BY_PATH)
-            .eq("plugin", plugin)
-            .eq("path", path)
-            .limit(1)
-            .collect()
-            .await;
+        let result = self.tables().by_path(&mut tx, plugin, path).await;
         tx.rollback().await?;
-        rows?.into_iter().next().map(decode).transpose()
+        result
     }
 
     pub async fn list(&self, db: &Database, plugin: &str, prefix: &str) -> Result<Vec<FileRecord>> {
         let mut tx = db.read_only().await?;
-        let rows = tx
-            .query(&self.files)
-            .with_index(BY_PLUGIN)
-            .eq("plugin", plugin)
-            .collect()
-            .await;
+        let result = self.tables().list(&mut tx, plugin, Some(prefix)).await;
         tx.rollback().await?;
-        let mut files = rows?
-            .into_iter()
-            .map(decode)
-            .collect::<Result<Vec<FileRecord>>>()?;
-        files.retain(|file| {
-            file.path
-                .as_deref()
-                .is_some_and(|path| path.starts_with(prefix))
-        });
-        files.sort_unstable_by(|a, b| a.path.cmp(&b.path));
-        Ok(files)
+        result
     }
 
     pub async fn delete(&self, db: &Database, id: String) -> Result<Removed> {
-        let mut removed = Removed::default();
-        if !valid_id(&id) {
-            return Ok(removed);
-        }
-        let key = Id::new(self.files.clone(), &id)?;
+        let tables = self.tables();
+        let Some(key) = tables.file_key(&id)? else {
+            return Ok(Removed::default());
+        };
         let mut tx = db.begin().await?;
-        let result = async {
-            if tx.get(&key).await?.is_some() {
-                tx.delete(&key).await?;
-                removed.files.push(id);
-            }
-            Ok(())
-        }
-        .await;
-        write(tx, result).await?;
-        Ok(removed)
+        let result = tables.delete(&mut tx, &key, None).await;
+        let deleted = write(tx, result).await?;
+        Ok(Removed::files(deleted.then_some(id).into_iter().collect()))
     }
 
     pub async fn remove_plugins(&mut self, db: &Database, plugins: &[String]) -> Result<Removed> {
@@ -328,6 +294,118 @@ impl Records {
                 removed.settling.push(lease.settled.clone());
             }
         }
+    }
+}
+
+impl RecordTables {
+    pub async fn open(&self, tx: &mut Transaction, rules: OpenUpload) -> Result<UploadLink> {
+        if rules.max_size > i64::MAX as u64 {
+            return Err(data::Error::Invalid("upload size limit is out of range").into());
+        }
+        if let Some(path) = &rules.path
+            && self.by_path(tx, &rules.plugin, path).await?.is_some()
+        {
+            return Err(Error::PathTaken);
+        }
+
+        let token = random_id()?;
+        let record = UploadRecord {
+            id: random_id()?,
+            rules,
+            received: 0,
+            length: None,
+            created_at: now(),
+            started: false,
+            declared_type: None,
+            state: UploadState::Open,
+            token_hash: token_hash(&token),
+        };
+        let key = Id::new(self.uploads.clone(), &record.id)?;
+        let fields = encode(&record)?;
+        tx.insert_keyed(&key, fields).await?;
+        Ok(UploadLink {
+            url: format!("/storage/uploads/{token}"),
+        })
+    }
+
+    pub fn file_key(&self, id: &str) -> Result<Option<Id>> {
+        valid_id(id)
+            .then(|| Id::new(self.files.clone(), id).map_err(Into::into))
+            .transpose()
+    }
+
+    pub async fn file(&self, tx: &mut Transaction, key: &Id) -> Result<Option<FileRecord>> {
+        tx.get(key).await?.map(decode).transpose()
+    }
+
+    pub async fn by_path(
+        &self,
+        tx: &mut Transaction,
+        plugin: &str,
+        path: &str,
+    ) -> Result<Option<FileRecord>> {
+        tx.query(&self.files)
+            .with_index(BY_PATH)
+            .eq("plugin", plugin)
+            .eq("path", path)
+            .limit(1)
+            .collect()
+            .await?
+            .into_iter()
+            .next()
+            .map(decode)
+            .transpose()
+    }
+
+    pub async fn list(
+        &self,
+        tx: &mut Transaction,
+        plugin: &str,
+        prefix: Option<&str>,
+    ) -> Result<Vec<FileRecord>> {
+        let mut files = tx
+            .query(&self.files)
+            .with_index(BY_PLUGIN)
+            .eq("plugin", plugin)
+            .collect()
+            .await?
+            .into_iter()
+            .map(decode)
+            .collect::<Result<Vec<FileRecord>>>()?;
+        if let Some(prefix) = prefix {
+            files.retain(|file| {
+                file.path
+                    .as_ref()
+                    .is_some_and(|path| path.starts_with(prefix))
+            });
+        }
+        files.sort_unstable_by(|a, b| {
+            a.path
+                .is_none()
+                .cmp(&b.path.is_none())
+                .then_with(|| a.path.cmp(&b.path))
+                .then_with(|| a.id.cmp(&b.id))
+        });
+        Ok(files)
+    }
+
+    pub async fn delete(
+        &self,
+        tx: &mut Transaction,
+        key: &Id,
+        plugin: Option<&str>,
+    ) -> Result<bool> {
+        let found = if let Some(plugin) = plugin {
+            self.file(tx, key)
+                .await?
+                .is_some_and(|file| file.plugin == plugin)
+        } else {
+            tx.get(key).await?.is_some()
+        };
+        if found {
+            tx.delete(key).await?;
+        }
+        Ok(found)
     }
 }
 

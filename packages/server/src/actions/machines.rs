@@ -192,13 +192,17 @@ impl Machines {
         Value::Array(entries)
     }
 
+    pub(crate) fn public_url(&self) -> Option<&str> {
+        self.url.get().and_then(Option::as_deref)
+    }
+
     pub(super) fn register_management(
         self: &Arc<Self>,
         ops: &mut OpRegistry,
         plugin: String,
         note: CallNote,
     ) -> Result<(), engine::Error> {
-        let url = self.url.get().cloned().flatten();
+        let url = self.public_url().map(str::to_owned);
         ops.register_call("server.url", move |_| {
             let url = url.clone();
             async move { Ok(json!(url)) }

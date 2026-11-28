@@ -63,6 +63,12 @@ export interface HostOperations {
   "db.replace": { args: { id: string; value: JsonObject }; result: null };
   "db.delete": { args: { id: string }; result: null };
   "db.query": { args: QueryRequest; result: StoredDocument[] };
+  "storage.get": { args: { id: string }; result: import("./storage").FileRecord | null };
+  "storage.byPath": { args: { path: string }; result: import("./storage").FileRecord | null };
+  "storage.list": { args: { prefix?: string }; result: import("./storage").FileRecord[] };
+  "storage.url": { args: { id: string }; result: string | null };
+  "storage.upload": { args: { field: string; path?: string; name?: string }; result: { url: string } };
+  "storage.delete": { args: { id: string }; result: null };
   "machines.list": { args: {}; result: import("./unstable").MachineEntry[] };
   "machines.listAll": { args: {}; result: import("./unstable").MachineEntry[] };
   "machines.create": {
@@ -145,6 +151,8 @@ export interface ActionSignal {
 }
 
 export interface HostBridge {
+  /** The generated bundle entry binds the installed schema, even for loose builders. */
+  readonly bundleSchema?: import("./schema").SchemaDefinition;
   readonly hookPoints?: readonly string[];
   readonly pointOwner?: { name: string; declared?: readonly string[] };
   readonly call?: import("./functions").CallContext | null;

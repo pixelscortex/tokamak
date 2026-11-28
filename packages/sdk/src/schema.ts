@@ -2,7 +2,7 @@
 // General field validation and migrations remain deferred.
 import { assertTable } from "./values";
 import type { Fields, ObjectValue, TableField, ValidatorDescription } from "./validators";
-import { containsRef, v } from "./validators";
+import { containsKind, containsRef, v } from "./validators";
 
 export interface IndexDefinition<F extends readonly string[] = readonly string[]> {
   readonly name: string;
@@ -114,6 +114,10 @@ export function defineSchema<T extends Record<string, TableDefinition>>(tables: 
       const field = description.kind === "optional" ? description.inner : description;
       if (field.kind !== "ref" && containsRef(field))
         throw new Error(`Ref ${table}.${name} must be a top-level table field`);
+      if (field.kind !== "file" && containsKind(field, "file"))
+        throw new Error(`File ${table}.${name} must be a top-level table field`);
+      if (field.kind === "file" && (!name || name.includes(".")))
+        throw new Error(`File field name must be nonempty and contain no dots: ${table}.${name}`);
     }
   }
   return Object.freeze({ tables: Object.freeze({ ...tables }) });

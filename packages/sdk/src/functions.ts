@@ -5,6 +5,7 @@ import { createDatabase } from "./database";
 import type { DatabaseReader, DatabaseWriter } from "./database";
 import type { HostBridge } from "./host";
 import type { DataModel, ModelFromSchema, SchemaDefinition } from "./schema";
+import { createStorage, type StorageReader, type StorageWriter } from "./storage";
 import type { Fields, ObjectValue, Validator, ValidatorDescription } from "./validators";
 import { v, validate } from "./validators";
 import type { Id, JsonObject, JsonValue } from "./values";
@@ -159,6 +160,7 @@ export interface QueryContext<M extends DataModel> extends ContractContext {
   readonly auth: AuthContext;
   readonly call: CallContext;
   readonly db: DatabaseReader<M>;
+  readonly storage: StorageReader;
   runQuery: RunFunction<"query">;
   use<T>(api: T): PluginCalls<T, "query">;
 }
@@ -167,6 +169,7 @@ export interface MutationContext<M extends DataModel> extends ContractContext {
   readonly auth: AuthContext;
   readonly call: CallContext;
   readonly db: DatabaseWriter<M>;
+  readonly storage: StorageWriter;
   runQuery: RunFunction<"query">;
   runMutation: RunFunction<"mutation">;
   use<T>(api: T): PluginCalls<T, "query" | "mutation">;
@@ -447,6 +450,7 @@ function builder<
                     kind === "query"
                       ? createDatabase<M>(host, false, schema)
                       : createDatabase<M>(host, true, schema),
+                  storage: createStorage(host, kind === "mutation"),
                   runQuery: run("query"),
                   ...(kind === "mutation" ? { runMutation: run("mutation") } : {}),
                   [contractScope]: serverContracts(host),
@@ -694,6 +698,7 @@ export async function invokeFunction(
   const invoke = () =>
     definition.invoke(args, {
       auth,
+      bundleSchema: host.bundleSchema,
       hookPoints: note?.hookPoints,
       pointOwner: {
         name: request.name,
