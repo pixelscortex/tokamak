@@ -1,13 +1,19 @@
 use super::{Command, Coordinator, Server, admit};
-use crate::storage::{
-    self, Claim, FileRecord, OpenUpload, Removed, UploadLink, UploadRecord, UploadStatus,
+use crate::{
+    plugins::Loaded,
+    storage::{
+        self, Claim, FileRecord, Folder, OpenUpload, Removed, UploadLease, UploadLink,
+        UploadRecord, UploadStatus,
+    },
 };
-use tokio::sync::oneshot;
+use std::sync::Arc;
+use tokio::sync::{mpsc, oneshot};
 
 type Reply<T> = oneshot::Sender<storage::Result<T>>;
 
 pub(crate) enum StorageCommand {
     Open(OpenUpload, Reply<UploadLink>),
+    OpenAction(Arc<Loaded>, OpenUpload, Reply<UploadLink>),
     Claim(String, Reply<Claim>),
     Upload(String, Reply<UploadRecord>),
     Uploads(Reply<Vec<UploadRecord>>),
@@ -16,7 +22,16 @@ pub(crate) enum StorageCommand {
     Progress(UploadRecord, Reply<()>),
     File(String, Reply<Option<FileRecord>>),
     ByPath(String, String, Reply<Option<FileRecord>>),
-    List(String, String, Reply<Vec<FileRecord>>),
+    List(String, Option<String>, Reply<Vec<FileRecord>>),
+    ActionFile(String, Reply<(Option<FileRecord>, Arc<Folder>)>),
+    BeginStore(
+        Arc<Loaded>,
+        OpenUpload,
+        u64,
+        Option<String>,
+        Reply<(UploadLease, Arc<Folder>)>,
+    ),
+    AbortStore(String, Reply<()>),
     Delete(String, Reply<()>),
     RemovePlugin(String, Reply<()>),
 }
@@ -46,8 +61,10 @@ impl Server {
         plugin: &str,
         prefix: &str,
     ) -> storage::Result<Vec<FileRecord>> {
-        self.storage_call(|reply| StorageCommand::List(plugin.to_owned(), prefix.to_owned(), reply))
-            .await
+        self.storage_call(|reply| {
+            StorageCommand::List(plugin.to_owned(), Some(prefix.to_owned()), reply)
+        })
+        .await
     }
 
     pub async fn delete_storage_file(&self, id: &str) -> storage::Result<()> {
@@ -97,24 +114,38 @@ impl Server {
         &self,
         command: impl FnOnce(Reply<T>) -> StorageCommand,
     ) -> storage::Result<T> {
-        let (reply, wait) = oneshot::channel();
-        admit(&self.commands, Command::Storage(Box::new(command(reply))))?;
-        wait.await.map_err(|_| crate::Error::Closed)?
+        storage_call(&self.commands, command).await
     }
 
     async fn settle_upload(
         &self,
         command: impl FnOnce(Reply<()>) -> StorageCommand,
     ) -> storage::Result<()> {
-        // A full queue may refuse a new upload, but it must not strand bytes
-        // whose request was already admitted.
-        let (reply, wait) = oneshot::channel();
-        self.commands
-            .send(Command::Storage(Box::new(command(reply))))
-            .await
-            .map_err(|_| crate::Error::Closed)?;
-        wait.await.map_err(|_| crate::Error::Closed)?
+        settle_upload(&self.commands, command).await
     }
+}
+
+pub(crate) async fn storage_call<T>(
+    commands: &mpsc::Sender<Command>,
+    command: impl FnOnce(Reply<T>) -> StorageCommand,
+) -> storage::Result<T> {
+    let (reply, wait) = oneshot::channel();
+    admit(commands, Command::Storage(Box::new(command(reply))))?;
+    wait.await.map_err(|_| crate::Error::Closed)?
+}
+
+pub(crate) async fn settle_upload(
+    commands: &mpsc::Sender<Command>,
+    command: impl FnOnce(Reply<()>) -> StorageCommand,
+) -> storage::Result<()> {
+    // A full queue may refuse a new upload, but it must not strand bytes
+    // whose request was already admitted.
+    let (reply, wait) = oneshot::channel();
+    commands
+        .send(Command::Storage(Box::new(command(reply))))
+        .await
+        .map_err(|_| crate::Error::Closed)?;
+    wait.await.map_err(|_| crate::Error::Closed)?
 }
 
 impl Coordinator {
@@ -124,6 +155,14 @@ impl Coordinator {
         match command {
             StorageCommand::Open(rules, reply) => {
                 let _ = reply.send(records.open(db, rules).await);
+            }
+            StorageCommand::OpenAction(generation, rules, reply) => {
+                let result =
+                    match check_generation(self.plugins.as_ref(), &generation, &rules.plugin) {
+                        Ok(()) => records.open(db, rules).await,
+                        Err(error) => Err(error),
+                    };
+                let _ = reply.send(result);
             }
             StorageCommand::Claim(token, reply) => {
                 let _ = reply.send(records.claim(db, &token).await);
@@ -157,11 +196,22 @@ impl Coordinator {
             StorageCommand::File(id, reply) => {
                 let _ = reply.send(records.file(db, &id).await);
             }
+            StorageCommand::ActionFile(id, reply) => {
+                let result = records.file(db, &id).await;
+                let _ = reply.send(result.map(|file| (file, self.storage_folder.clone())));
+            }
+            StorageCommand::BeginStore(generation, rules, length, declared_type, reply) => {
+                Box::pin(self.begin_action_store(&generation, rules, length, declared_type, reply))
+                    .await;
+            }
+            StorageCommand::AbortStore(id, reply) => {
+                let _ = reply.send(Box::pin(records.abort_store(db, &id)).await);
+            }
             StorageCommand::ByPath(plugin, path, reply) => {
                 let _ = reply.send(records.by_path(db, &plugin, &path).await);
             }
             StorageCommand::List(plugin, prefix, reply) => {
-                let _ = reply.send(records.list(db, &plugin, &prefix).await);
+                let _ = reply.send(records.list(db, &plugin, prefix.as_deref()).await);
             }
             StorageCommand::Delete(id, reply) => {
                 let result = records.delete(db, id).await;
@@ -170,6 +220,31 @@ impl Coordinator {
             StorageCommand::RemovePlugin(plugin, reply) => {
                 let result = records.remove_plugins(db, &[plugin]).await;
                 self.unlink_storage(result, Some(reply));
+            }
+        }
+    }
+
+    async fn begin_action_store(
+        &mut self,
+        generation: &Arc<Loaded>,
+        rules: OpenUpload,
+        length: u64,
+        declared_type: Option<String>,
+        reply: Reply<(UploadLease, Arc<Folder>)>,
+    ) {
+        let records = &mut self.storage_records;
+        let db = &self.database;
+        let result = match check_generation(self.plugins.as_ref(), generation, &rules.plugin) {
+            Ok(()) => Box::pin(records.begin_store(db, rules, length, declared_type)).await,
+            Err(error) => Err(error),
+        };
+        if let Err(Ok((lease, _))) =
+            reply.send(result.map(|lease| (lease, self.storage_folder.clone())))
+        {
+            let id = lease.record.id.clone();
+            drop(lease);
+            if let Err(error) = Box::pin(records.abort_store(db, &id)).await {
+                eprintln!("Could not discard storage upload {id}: {error}");
             }
         }
     }
@@ -190,4 +265,22 @@ impl Coordinator {
             }
         });
     }
+}
+
+// An in-flight HTTP handler can outlive plugin removal. Check at command
+// admission so it cannot create a new upload after cleanup has run.
+fn check_generation(
+    current: Option<&Arc<Loaded>>,
+    generation: &Arc<Loaded>,
+    owner: &str,
+) -> storage::Result<()> {
+    if current.is_some_and(|current| {
+        Arc::ptr_eq(current, generation) || current.same_plugin(generation, owner)
+    }) {
+        return Ok(());
+    }
+    Err(
+        crate::Error::Invalid("storage action belongs to a retired plugin generation".into())
+            .into(),
+    )
 }

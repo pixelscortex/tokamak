@@ -240,19 +240,18 @@ async fn initialize_host_state(
             .await
             .map_err(|error| Error::Invalid(error.to_string()))?,
     );
-    let mut records = crate::storage::Records::initialize(database)
+    let mut records = Box::pin(crate::storage::Records::initialize(database))
         .await
         .map_err(storage_error)?;
-    window_state::initialize(database, plugins.is_some())
+    Box::pin(window_state::initialize(database, plugins.is_some()))
         .await
         .map_err(Error::Invalid)?;
     if let Some(loaded) = plugins {
         let plugins = &loaded.catalog.removed_plugins;
-        window_state::remove_plugins(database, plugins)
+        Box::pin(window_state::remove_plugins(database, plugins))
             .await
             .map_err(Error::Invalid)?;
-        let removed = records
-            .remove_plugins(database, plugins)
+        let removed = Box::pin(records.remove_plugins(database, plugins))
             .await
             .map_err(storage_error)?;
         // Metadata is committed; an unlink failure is logged by storage.

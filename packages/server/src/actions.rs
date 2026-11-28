@@ -28,6 +28,7 @@ pub(crate) use runner_upstream::runner_hashes;
 pub type RunnerFuture = Pin<Box<dyn Future<Output = Result<Json, engine::CallError>> + Send>>;
 pub(crate) type RunnerDispatch = Arc<dyn Fn(RunnerAction) -> RunnerFuture + Send + Sync>;
 mod http;
+mod storage;
 pub(crate) use http::HttpCalls;
 mod machines;
 use machines::Selection;
@@ -622,6 +623,15 @@ pub(crate) fn operations(
         context.lifetime.clone(),
     )?;
     if let (Some(loaded), Some(owner)) = (&generation, &owner) {
+        if context.lifetime.is_none() {
+            storage::register(
+                &mut ops,
+                commands.clone(),
+                loaded.clone(),
+                owner,
+                context.runner.clone(),
+            )?;
+        }
         register_plugin_call(
             &mut ops,
             loaded.clone(),

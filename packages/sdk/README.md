@@ -93,13 +93,32 @@ Rows store IDs, never URLs. Insert, patch and replace refuse a missing file
 or one uploaded for a different field. A file's bytes never change. Anyone
 with the download link can read the file.
 
-| Call                                      | Where           | Result                                                                  |
-| ----------------------------------------- | --------------- | ----------------------------------------------------------------------- |
-| `upload("table.field", { path?, name? })` | Mutation        | `{ url }` with a short-lived upload path                                |
-| `get(id)`, `byPath(path)`                 | Query, mutation | File record or `null`                                                   |
-| `list({ prefix? })`                       | Query, mutation | Files in path order, with unnamed files last when no prefix is supplied |
-| `url(id)`                                 | Query, mutation | Download link or `null`                                                 |
-| `delete(id)`                              | Mutation        | Removes the file when the mutation commits                              |
+| Call                                                  | Where                   | Result                                                                  |
+| ----------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
+| `upload("table.field", { path?, name? })`             | Mutation, action        | `{ url }` with a short-lived upload path                                |
+| `get(id)`, `byPath(path)`                             | Query, mutation, action | File record or `null`                                                   |
+| `list({ prefix? })`                                   | Query, mutation, action | Files in path order, with unnamed files last when no prefix is supplied |
+| `url(id)`                                             | Query, mutation, action | Download link or `null`                                                 |
+| `delete(id)`                                          | Mutation                | Removes the file when the mutation commits                              |
+| `bytes(id)`, `text(id)`                               | Action                  | `Uint8Array` or UTF-8 string                                            |
+| `store(data, "table.field", { path?, name?, type? })` | Action                  | Stores a `Uint8Array` or string and returns its file ID                 |
+
+Here, action means a server action or HTTP action. An action running on a
+Runner cannot use these content methods. `store` applies the field's size and
+type rules and refuses a path already taken by the plugin. It uses the
+declared `type` when it cannot identify the type from the bytes. `text` and
+`bytes` fail if the file does not exist in the calling plugin. All three
+content methods have a 32 MiB limit. Use the upload URL and download link for
+bigger files.
+
+```ts
+const id = await ctx.storage.store("month,total\n2026-11,42", "reports.file", {
+  path: "reports/2026-11.csv",
+  name: "2026-11.csv",
+  type: "text/csv",
+});
+const text = await ctx.storage.text(id);
+```
 
 A file record has `id`, `size`, `type`, `name`, `path`, `sha256`, `field`, and
 `createdAt`. Both `name` and `path` may be `null`. Reads see only the calling
