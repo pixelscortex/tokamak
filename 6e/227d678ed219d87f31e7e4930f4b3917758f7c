@@ -1,0 +1,67 @@
+packages/sdk/README.md
+  s_f95b00eea52fe5::t_175f3d45efe7ee 40,51-88
+packages/sdk/src/database.ts
+  s_f95b00eea52fe5::t_7a61ce13b867b8 10,222-245,276,281-282,285,292-294,297,304-306,309
+packages/sdk/src/functions.ts
+  s_f95b00eea52fe5::t_791048b7128f23 8,163,172,453,701
+packages/sdk/src/host.ts
+  s_f95b00eea52fe5::t_9d36e02f7b4081 66-71,154-155
+packages/sdk/src/index.ts
+  s_f95b00eea52fe5::t_1d5451d48c3709 124-125
+packages/sdk/src/schema.ts
+  s_f95b00eea52fe5::t_6a31117cad9630 5,117-120
+packages/sdk/src/storage.ts
+  s_f95b00eea52fe5::t_a1429c2a08ea58 1-46
+packages/sdk/src/validators.ts
+  s_f95b00eea52fe5::t_681adfca5dda5b 9,75-79,81-87,136-140,143,145,147,149,206-208
+packages/sdk/tests/storage.test.mjs
+  s_f95b00eea52fe5::t_bb465a7fa4e7de 1-15
+packages/sdk/tools/placement.mjs
+  s_f95b00eea52fe5::t_5354ea1ff19f38 500,518-520
+packages/server/PLUGINS.md
+  s_f95b00eea52fe5::t_8b60d2447e9de7 261-282
+packages/server/src/actions/machines.rs
+  s_f95b00eea52fe5::t_63b62141a9f98b 195-198,205
+packages/server/src/host.rs
+  s_f95b00eea52fe5::t_a0446913f6cf23 8,29-30,34-38,47-48,154-155,169-170,195,226-234,274,278,283,287-288,298-299,303-304,307-313,344,402,420
+packages/server/src/host/hooks.rs
+  s_f95b00eea52fe5::t_75c26ea891b578 563
+packages/server/src/host/storage_operations.rs
+  s_f95b00eea52fe5::t_9f7ef3fe3ffba9 1-172
+packages/server/src/identity/call.rs
+  s_f95b00eea52fe5::t_d27e82f81beb69 268,274
+packages/server/src/schema.rs
+  s_f95b00eea52fe5::t_1aa9869f152d92 38-75
+packages/server/src/service/invocations.rs
+  s_f95b00eea52fe5::t_f586a3982b2cde 38-39
+packages/server/src/service/subscriptions.rs
+  s_f95b00eea52fe5::t_fdb9f813290baf 160-161
+packages/server/src/storage/mod.rs
+  s_f95b00eea52fe5::t_e96c73a1690a3d 5
+packages/server/src/storage/records.rs
+  s_f95b00eea52fe5::t_3ee2da97cbcac0 28-34,63-69,116-119,121,123,125-126,227-228,230,232,234,244,246,251,253,257-260,262-264,300-411
+packages/server/tests/build-storage-plugins.mjs
+  s_f95b00eea52fe5::t_1bfd53872ffe58 1-29
+packages/server/tests/fixtures/storage_plugins/files.ts
+  s_f95b00eea52fe5::t_4c86f8f59d543a 1-85
+packages/server/tests/fixtures/storage_plugins/schema.ts
+  s_f95b00eea52fe5::t_f62e5f5d40f6c3 1-9
+packages/server/tests/storage_plugins.rs
+  s_f95b00eea52fe5::t_97dfc73f0a9a6c 1-389
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6e227d678ed219d87f31e7e4930f4b3917758f7c",
+  "prompts": {},
+  "sessions": {
+    "s_f95b00eea52fe5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6ab0049-ff2f-4427-a2fa-13f4006233bf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
