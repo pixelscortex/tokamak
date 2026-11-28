@@ -40,6 +40,7 @@ impl Coordinator {
 
     pub(super) async fn control(&mut self, command: Command) {
         match command {
+            Command::Storage(command) => Box::pin(self.storage_command(*command)).await,
             Command::UpdateUser(user, reply) => {
                 for client in self.sessions.values_mut() {
                     let mut current = client.auth.caller.write().expect("auth lock");
@@ -79,9 +80,7 @@ impl Coordinator {
             }
             Command::RunFunction(call) => self.run_function(call).await,
             Command::CurrentPlugins(reply) => drop(reply.send(self.plugins.clone())),
-            Command::Plugins(reply) => {
-                let _ = reply.send(self.metadata());
-            }
+            Command::Plugins(reply) => drop(reply.send(self.metadata())),
             Command::RunSignIn(request) => self.start_sign_in(request),
             Command::SignInMethods(reply) => {
                 let result = match &self.plugins {
@@ -208,6 +207,13 @@ impl Coordinator {
         ))
         .await
         .map_err(Error::Invalid)?;
+        let removed = Box::pin(
+            self.storage_records
+                .remove_plugins(&self.database, &candidate.catalog.removed_plugins),
+        )
+        .await
+        .map_err(|error| Error::Invalid(error.to_string()))?;
+        self.unlink_storage(Ok(removed), None);
         candidate
             .catalog
             .persist_install_order(self.database.directory())?;

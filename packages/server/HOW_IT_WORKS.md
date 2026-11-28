@@ -134,3 +134,4 @@ We're building **our own runtime that sits on the database**: SurrealDB stores, 
 - `packages/runtime/ROUTING.md`: window routing.
 - `packages/runtime/PLUGINS.md`: the desktop plugin loader (paged catalog, lazy UI, hot reload).
 - `packages/engine/WEB_APIS.md`: the web APIs that actions get.
+- [File storage](src/storage/README.md): upload and download routes, file records, and disk layout.

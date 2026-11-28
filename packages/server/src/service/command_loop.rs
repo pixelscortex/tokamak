@@ -30,7 +30,7 @@ impl Coordinator {
                             command => self.control(command).await,
                         }
                     }
-                    self.stop_actions().await;
+                    self.stop_background().await;
 
                     let result = Box::pin(self.database.close())
                         .await
@@ -92,12 +92,18 @@ impl Coordinator {
         }
         // Last-handle drop is also graceful: no invocation is abandoned at an
         // await point by a disappearing client/server handle.
-        self.stop_actions().await;
+        self.stop_background().await;
 
         let result = Box::pin(self.database.close())
             .await
             .map_err(|e| Error::Invalid(e.to_string()));
         self.closed.send_replace(Some(result));
+    }
+
+    async fn stop_background(&mut self) {
+        self.stop_actions().await;
+        self.storage_unlinks.close();
+        self.storage_unlinks.wait().await;
     }
 
     async fn maintain_plugins(&mut self) {

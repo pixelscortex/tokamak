@@ -166,25 +166,11 @@ impl Server {
             plugins,
             plugin_root,
         } = startup;
-        let state = async {
-            Box::pin(window_state::initialize(&database, plugins.is_some()))
-                .await
-                .map_err(Error::Invalid)?;
-            if let Some(loaded) = &plugins {
-                Box::pin(window_state::remove_plugins(
-                    &database,
-                    &loaded.catalog.removed_plugins,
-                ))
-                .await
-                .map_err(Error::Invalid)?;
-                loaded.catalog.persist_install_order(database.directory())?;
-            }
-            Ok(())
-        }
-        .await;
-        if let Err(error) = state {
-            return Err(startup_error(&mut database, error).await);
-        }
+        let storage = Box::pin(initialize_host_state(&database, plugins.as_deref())).await;
+        let (storage_folder, storage_records) = match storage {
+            Ok(storage) => storage,
+            Err(error) => return Err(startup_error(&mut database, error).await),
+        };
         let action_process = match action_startup() {
             Ok(process) => process,
             Err(error) => return Err(startup_error(&mut database, error).await),
@@ -204,6 +190,9 @@ impl Server {
             .update_plugins(plugins.clone())
             .map_err(|error| Error::Invalid(error.to_string()))?;
         let actor = Coordinator {
+            storage_folder: storage_folder.clone(),
+            storage_records,
+            storage_unlinks: Default::default(),
             database,
             pool,
             bundle,
@@ -230,6 +219,7 @@ impl Server {
         tokio::spawn(actor.run(receiver, close_receiver));
 
         Ok(Self {
+            storage_folder,
             commands,
             closing,
             descriptor,
@@ -238,6 +228,38 @@ impl Server {
             closed,
         })
     }
+}
+
+async fn initialize_host_state(
+    database: &Database,
+    plugins: Option<&crate::plugins::Loaded>,
+) -> Result<(Arc<crate::storage::Folder>, crate::storage::Records), Error> {
+    let storage_error = |error: crate::storage::Error| Error::Invalid(error.to_string());
+    let folder = Arc::new(
+        crate::storage::Folder::open(database.directory())
+            .await
+            .map_err(|error| Error::Invalid(error.to_string()))?,
+    );
+    let mut records = crate::storage::Records::initialize(database)
+        .await
+        .map_err(storage_error)?;
+    window_state::initialize(database, plugins.is_some())
+        .await
+        .map_err(Error::Invalid)?;
+    if let Some(loaded) = plugins {
+        let plugins = &loaded.catalog.removed_plugins;
+        window_state::remove_plugins(database, plugins)
+            .await
+            .map_err(Error::Invalid)?;
+        let removed = records
+            .remove_plugins(database, plugins)
+            .await
+            .map_err(storage_error)?;
+        // Metadata is committed; an unlink failure is logged by storage.
+        let _ = removed.unlink(&folder).await;
+        loaded.catalog.persist_install_order(database.directory())?;
+    }
+    Ok((folder, records))
 }
 
 #[derive(Clone)]
