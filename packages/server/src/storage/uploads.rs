@@ -1,4 +1,4 @@
-use super::{FileRecord, Folder, Result, UploadRecord, now, random_id, unlink};
+use super::{FileRecord, Folder, Result, UploadRecord, now, unlink};
 use sha2::{Digest, Sha256};
 use std::{future::Future, io, path::Path};
 use tokio::{
@@ -64,7 +64,7 @@ pub(crate) async fn inspect(record: &UploadRecord, part: &Path) -> io::Result<Op
         hash.update(&buffer[..len]);
     }
     Ok(Some(FileRecord {
-        id: random_id()?,
+        id: record.id.clone(),
         plugin: record.rules.plugin.clone(),
         field: record.rules.field.clone(),
         path: record.rules.path.clone(),

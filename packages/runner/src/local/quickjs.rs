@@ -1,6 +1,7 @@
 //! Per-plugin process registry. A socket is a route back to a window's signed-in
 //! workspace; its lifetime does not determine the lifetime of the process.
 mod session;
+mod storage;
 
 pub(crate) use session::{action, connection};
 

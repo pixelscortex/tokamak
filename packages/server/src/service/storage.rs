@@ -1,5 +1,7 @@
-use super::{Command, Coordinator, Server, admit};
+use super::{Command, Coordinator, FunctionKind, Json, Server, admit};
 use crate::{
+    actions::caller_storage::Operation,
+    identity::CallNote,
     plugins::Loaded,
     storage::{
         self, Claim, FileRecord, Folder, OpenUpload, Removed, UploadLease, UploadLink,
@@ -13,6 +15,7 @@ type Reply<T> = oneshot::Sender<storage::Result<T>>;
 
 pub(crate) enum StorageCommand {
     Open(OpenUpload, Reply<UploadLink>),
+    Caller(Arc<Loaded>, Box<Operation>, Reply<Json>),
     OpenAction(Arc<Loaded>, OpenUpload, Reply<UploadLink>),
     Claim(String, Reply<Claim>),
     Upload(String, Reply<UploadRecord>),
@@ -149,10 +152,59 @@ pub(crate) async fn settle_upload(
 }
 
 impl Coordinator {
+    pub(super) async fn caller_storage(
+        &self,
+        note: &CallNote,
+        expected: Option<FunctionKind>,
+        args: &Json,
+    ) -> Result<Json, String> {
+        let name = args["operation"].as_str().unwrap_or_default();
+        let kind = if name == "storage.upload" {
+            FunctionKind::Mutation
+        } else {
+            FunctionKind::Query
+        };
+        let owner = note
+            .window_plugin
+            .as_deref()
+            .filter(|owner| expected == Some(kind) && args["plugin"] == *owner)
+            .ok_or("A matching window action continuation is required for storage")?;
+        let loaded = self.plugins.as_ref().ok_or("No plugins are loaded")?;
+        let operation = Operation::new(
+            name,
+            &args["payload"],
+            loaded,
+            owner,
+            self.runner.public_url(),
+        )
+        .map_err(|error| error.to_string())?;
+        operation
+            .run(&self.storage_records, &self.database)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
+    async fn run_caller_storage(
+        &self,
+        generation: &Arc<Loaded>,
+        operation: Operation,
+    ) -> storage::Result<Json> {
+        if let Operation::Upload { rules, .. } = &operation {
+            check_generation(self.plugins.as_ref(), generation, &rules.plugin)?;
+        }
+        operation.run(&self.storage_records, &self.database).await
+    }
+
     pub(super) async fn storage_command(&mut self, command: StorageCommand) {
         let records = &mut self.storage_records;
         let db = &self.database;
         match command {
+            StorageCommand::Caller(generation, operation, reply) => {
+                if !reply.is_closed() {
+                    let result = self.run_caller_storage(&generation, *operation).await;
+                    let _ = reply.send(result);
+                }
+            }
             StorageCommand::Open(rules, reply) => {
                 let _ = reply.send(records.open(db, rules).await);
             }

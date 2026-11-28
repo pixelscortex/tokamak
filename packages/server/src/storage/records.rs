@@ -344,10 +344,11 @@ impl Records {
 impl RecordTables {
     pub async fn open(&self, tx: &mut Transaction, rules: OpenUpload) -> Result<UploadLink> {
         let token = random_id()?;
-        self.insert_upload(tx, &UploadRecord::new(rules, &token)?)
-            .await?;
+        let record = UploadRecord::new(rules, &token)?;
+        self.insert_upload(tx, &record).await?;
         Ok(UploadLink {
             url: format!("/storage/uploads/{token}"),
+            file_id: record.id,
         })
     }
 

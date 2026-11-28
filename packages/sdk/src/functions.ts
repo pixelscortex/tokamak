@@ -6,6 +6,7 @@ import type { DatabaseReader, DatabaseWriter } from "./database";
 import type { HostBridge } from "./host";
 import type { DataModel, ModelFromSchema, SchemaDefinition } from "./schema";
 import { createStorage, type ActionStorage, type StorageReader, type StorageWriter } from "./storage";
+import { createCallerStorage, type CallerStorage } from "./caller-storage";
 import type { Fields, ObjectValue, Validator, ValidatorDescription } from "./validators";
 import { v, validate } from "./validators";
 import type { Id, JsonObject, JsonValue } from "./values";
@@ -211,6 +212,7 @@ interface RunAction {
 }
 
 export interface CallerActionContext extends Omit<ActionContext, "server" | "storage"> {
+  readonly storage: CallerStorage;
   readonly signal: NonNullable<HostBridge["signal"]>;
   readonly retiring?: HostBridge["signal"];
   readonly proc: LocalProcess;
@@ -306,10 +308,11 @@ function actionContext(
   };
   const machine = requireActionMachine;
   const run = (kind: FunctionKind) => bindActionCall(bridge, kind);
-  const context: CallerActionContext = Object.freeze({
+  const context = Object.freeze({
     call,
-    storage:
-      !bridge.proc && (on === undefined || on === "server")
+    storage: bridge.proc
+      ? createCallerStorage(bridge)
+      : on === undefined || on === "server"
         ? createStorage(bridge, "action")
         : createStorage(bridge, "caller"),
     ...(on === undefined || on === "server"
@@ -356,13 +359,13 @@ function actionContext(
             args: jsonSnapshot(args, "nested call args"),
           }),
     runAction: run("action"),
-  } as CallerActionContext);
+  } as Omit<CallerActionContext, "storage"> & { readonly storage: StorageReader });
 
   bindMachineScope(context, {
     host: bridge,
     besideServer: on === undefined || on === "server" ? besideServer : undefined,
   });
-  return bindPoint(context, bridge, lifetime, pointScope);
+  return bindPoint(context, bridge, lifetime, pointScope) as CallerActionContext;
 }
 
 function builder<

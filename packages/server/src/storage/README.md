@@ -18,7 +18,9 @@ hash. Both tables index the plugin; a unique index on (plugin, path) applies to
 named paths only. Prefix listing returns named files in path order.
 
 Rust opens an upload and returns a bearer URL. File IDs and upload tokens are
-independent, random 128-bit values. Only the token hash is stored.
+independent, random 128-bit values. Only the token hash is stored. The file ID
+is reserved when the upload opens so the Runner can look up a completed file
+through its plugin-scoped record API if the final HTTP response is lost.
 
 | Request to `/storage/uploads/<token>`                                                                                                                 | Response                                                                                                                                      |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
