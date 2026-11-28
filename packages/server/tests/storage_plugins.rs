@@ -42,7 +42,7 @@ async fn plugin_files_are_scoped_reactive_and_transactional() {
         json!({"field":"attachments.file","path":PATH,"name":"kira.png"}),
     )
     .await;
-    let id = fixture.upload(&upload).await;
+    let id = fixture.send_file(&upload).await;
     let added = update(&mut watcher, 1).await;
     let record = &added[0];
     assert_eq!(record["id"], id);
@@ -335,6 +335,30 @@ impl Fixture {
             .as_str()
             .unwrap()
             .to_owned()
+    }
+
+    async fn send_file(&self, path: &str) -> String {
+        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let output = tokio::process::Command::new("proto")
+            .args([
+                "run",
+                "bun",
+                "--",
+                "packages/server/tests/storage-upload-driver.mjs",
+            ])
+            .arg(&self.origin)
+            .arg(path)
+            .current_dir(workspace)
+            .output()
+            .await
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "SDK upload:\n{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
     }
 
     async fn get(&self, id: &str) -> Response {
