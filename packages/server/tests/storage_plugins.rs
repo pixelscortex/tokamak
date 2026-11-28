@@ -39,7 +39,7 @@ async fn plugin_files_are_scoped_reactive_and_transactional() {
         json!({"field":"attachments.file","path":PATH,"name":"kira.png"}),
     )
     .await;
-    let id = fixture.upload(&upload).await;
+    let id = fixture.send_file(&upload).await;
     let added = update(&mut watcher, 1).await;
     let record = &added[0];
     assert_eq!(record["id"], id);

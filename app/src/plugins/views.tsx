@@ -16,7 +16,7 @@ import { createRoute, type AnyRoute, type AnyRouter } from "@tanstack/solid-rout
 import type { TokamakClient } from "@tokamak/sdk";
 import type { WindowStateTransport } from "@tokamak/sdk/window-state-host";
 import { ClientContext } from "@tokamak/sdk/solid";
-import { ExtensionProvider, ShortcutContext, viewRoute } from "@tokamak/sdk/client";
+import { ExtensionProvider, ShortcutContext, viewRoute, __bindUploadOrigin } from "@tokamak/sdk/client";
 import {
   createPluginLoader,
   type PluginLoader,
@@ -64,6 +64,7 @@ export function createPluginShell(
   let stop!: () => void;
   return createRoot((dispose) => {
     stop = dispose;
+    onCleanup(__bindUploadOrigin(endpoint.http));
     const host: WebPluginHost = new WebPluginHost(
       endpoint,
       () => loader.metadata().plugins,
