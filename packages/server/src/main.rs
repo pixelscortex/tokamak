@@ -4,7 +4,7 @@
 mod scaffold;
 
 use engine::{Bundle, PoolConfig};
-use server::{Backend, BackendConfig, data::Storage, local_endpoint, websocket};
+use server::{Backend, BackendConfig, data::Storage, local_endpoint, storage, websocket};
 use sha2::{Digest, Sha256};
 use std::{
     fs::File,
@@ -87,6 +87,63 @@ async fn plugin_command(args: Vec<String>) -> Result<(), Box<dyn std::error::Err
     Ok(())
 }
 
+async fn storage_command(
+    args: Vec<String>,
+    data: Option<PathBuf>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let remove = match args.as_slice() {
+        [command] if command == "uploads" => false,
+        [command, flag] if command == "uploads" && flag == "--remove" => true,
+        _ => {
+            return Err(
+                "Expected: tokamak-server [--data <path>] storage uploads [--remove]".into(),
+            );
+        }
+    };
+    let result = if let Some(path) = data {
+        storage::offline_uploads(path, remove).await?
+    } else {
+        let directory = local_directory()?;
+        if directory
+            .join(local_endpoint::RUNNER_DISCOVERY)
+            .try_exists()?
+            || directory
+                .join(local_endpoint::LEGACY_DISCOVERY)
+                .try_exists()?
+        {
+            let body = remove.then(|| serde_json::json!({}));
+            local_request("/storage/control/uploads", body).await?
+        } else {
+            storage::offline_uploads(directory.join("store"), remove).await?
+        }
+    };
+    if remove {
+        println!(
+            "Removed {} unfinished uploads",
+            result["removed"].as_u64().ok_or("Invalid removal count")?
+        );
+    } else {
+        for upload in serde_json::from_value::<Vec<storage::UploadStatus>>(result)? {
+            println!(
+                "{:?}\t{:?}\t{}\t{}\t{}\t{}\t{}",
+                upload.plugin,
+                upload.field,
+                upload
+                    .path
+                    .as_ref()
+                    .map_or_else(|| "-".into(), |path| format!("{path:?}")),
+                upload.received,
+                upload
+                    .length
+                    .map_or_else(|| "-".into(), |length| length.to_string()),
+                upload.opened_at,
+                upload.state,
+            );
+        }
+    }
+    Ok(())
+}
+
 async fn local_request(
     path: &str,
     body: Option<serde_json::Value>,
@@ -136,8 +193,10 @@ struct Configuration {
     web: Option<PathBuf>,
 }
 
+const USAGE: &str = "tokamak-server (--plugins <directory> | --bundle <legacy feature.mjs>) [--local-dir <private directory>] [--local-path | --dev-local-path] [--build-id] [--data <path>] [--listen <127.0.0.1:3000>] [--web <directory>] [--workers <n>] [--queue <n>] [--heap-bytes <n>] [--call-ms <n>] [--load-ms <n>]\nMembers: tokamak-server members | revoke <id> --server <https://address> [--token <owner key>] (or TOKAMAK_TOKEN)\nControl: tokamak-server plugin create <folder> | tokamak-server plugin list | tokamak-server plugin reload <id> (TOKAMAK_SERVER_DIR selects local server)\nStorage: tokamak-server [--data <path>] storage uploads [--remove]";
+
 async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Error>> {
-    let mut data = PathBuf::from("tokamak.db");
+    let mut data = None;
     let mut listen = None;
     let mut web = std::env::var_os("TOKAMAK_WEB_DIR").map(PathBuf::from);
     let mut bundle = None;
@@ -154,6 +213,10 @@ async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Er
             plugin_command(args.collect()).await?;
             return Ok(None);
         }
+        if flag == "storage" {
+            storage_command(args.collect(), data).await?;
+            return Ok(None);
+        }
         if flag == "--build-id" {
             println!("{}", build_id()?);
             return Ok(None);
@@ -168,16 +231,14 @@ async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Er
             return Ok(None);
         }
         if flag == "--help" {
-            println!(
-                "tokamak-server (--plugins <directory> | --bundle <legacy feature.mjs>) [--local-dir <private directory>] [--local-path | --dev-local-path] [--build-id] [--data <path>] [--listen <127.0.0.1:3000>] [--web <directory>] [--workers <n>] [--queue <n>] [--heap-bytes <n>] [--call-ms <n>] [--load-ms <n>]\nMembers: tokamak-server members | revoke <id> --server <https://address> [--token <owner key>] (or TOKAMAK_TOKEN)\nControl: tokamak-server plugin create <folder> | tokamak-server plugin list | tokamak-server plugin reload <id> (TOKAMAK_SERVER_DIR selects local server)"
-            );
+            println!("{USAGE}");
             return Ok(None);
         }
         let value = args
             .next()
             .ok_or_else(|| format!("missing value for {flag}"))?;
         match flag.as_str() {
-            "--data" => data = value.into(),
+            "--data" => data = Some(value.into()),
             "--listen" => listen = Some(value.parse::<SocketAddr>()?),
             "--web" => web = Some(PathBuf::from(value)),
             "--bundle" => bundle = Some(PathBuf::from(value)),
@@ -206,7 +267,7 @@ async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Er
         "127.0.0.1:3000".parse()?
     };
     Ok(Some(Configuration {
-        data,
+        data: data.unwrap_or_else(|| PathBuf::from("tokamak.db")),
         listen,
         bundle,
         plugins,

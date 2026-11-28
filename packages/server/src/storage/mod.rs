@@ -2,7 +2,7 @@
 pub(crate) mod http;
 mod records;
 
-pub(crate) use records::{Progress, Records, Removed, UploadLease};
+pub(crate) use records::{Claim, Records, Removed, UploadLease};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -20,8 +20,8 @@ pub enum Error {
     PathTaken,
     #[error("the upload is gone")]
     Gone,
-    #[error("the upload already started")]
-    UploadStarted,
+    #[error("the upload was not found")]
+    UploadNotFound,
     #[error("could not access storage metadata: {0}")]
     Database(#[from] crate::data::Error),
     #[error("invalid storage record: {0}")]
@@ -68,7 +68,7 @@ pub struct FileRecord {
     pub created_at: u64,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct UploadRecord {
     pub id: String,
@@ -78,11 +78,15 @@ pub(crate) struct UploadRecord {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub length: Option<u64>,
     pub created_at: u64,
+    #[serde(default)]
+    pub started: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub declared_type: Option<String>,
     pub state: UploadState,
     pub token_hash: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum UploadState {
     Open,
@@ -138,4 +142,86 @@ pub(crate) fn now() -> u64 {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64
+}
+
+impl UploadRecord {
+    fn has_started(&self) -> bool {
+        // Older upload records already track length and received bytes.
+        self.started || self.length.is_some() || self.received != 0
+    }
+}
+
+async fn part_size(path: &Path) -> io::Result<u64> {
+    match tokio::fs::metadata(path).await {
+        Ok(meta) => Ok(meta.len()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(0),
+        Err(error) => Err(error),
+    }
+}
+
+/// An unfinished upload as shown by the operator command. No token data leaves storage.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadStatus {
+    pub plugin: String,
+    pub field: String,
+    pub path: Option<String>,
+    pub received: u64,
+    pub length: Option<u64>,
+    pub opened_at: u64,
+    pub state: String,
+}
+
+pub(crate) async fn describe_uploads(
+    folder: &Folder,
+    records: Vec<UploadRecord>,
+) -> Result<Vec<UploadStatus>> {
+    let mut uploads = Vec::with_capacity(records.len());
+    for record in records {
+        uploads.push(UploadStatus {
+            received: part_size(&folder.part(&record.id)).await?,
+            plugin: record.rules.plugin,
+            field: record.rules.field,
+            path: record.rules.path,
+            length: record.length,
+            opened_at: record.created_at,
+            state: match record.state {
+                UploadState::Open => "open",
+                UploadState::Failed => "failed",
+            }
+            .into(),
+        });
+    }
+    Ok(uploads)
+}
+
+/// Run maintenance under the disk database's exclusive ownership, without
+/// starting plugins or a listener.
+pub async fn offline_uploads(path: std::path::PathBuf, remove: bool) -> Result<serde_json::Value> {
+    use crate::data::{Database, Storage};
+    if !tokio::fs::try_exists(&path).await? {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("No database at {}", path.display()),
+        )
+        .into());
+    }
+    let mut db = Database::open(Storage::Disk(path)).await?;
+    let result = async {
+        let mut records = Records::initialize(&db).await?;
+        let folder = Folder::open(db.directory()).await?;
+        if remove {
+            let removed = records.remove_uploads(&db).await?;
+            let count = removed.upload_count();
+            removed.unlink(&folder).await?;
+            Ok(serde_json::json!({ "removed": count }))
+        } else {
+            Ok(serde_json::to_value(
+                describe_uploads(&folder, records.uploads(&db).await?).await?,
+            )?)
+        }
+    }
+    .await;
+    db.close().await?;
+    result
 }

@@ -23,7 +23,7 @@ use tokio::{
 };
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\nfile bytes";
-const OWNER: &str = "storage-test-device-key-with-32-characters";
+const OWNER: &str = "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef";
 
 struct Fixture {
     backend: Backend,
@@ -90,6 +90,37 @@ impl Fixture {
     async fn post(&self, path: &str, bytes: &'static [u8]) -> Response {
         self.client
             .post(format!("{}{path}", self.origin))
+            .body(bytes)
+            .send()
+            .await
+            .unwrap()
+    }
+
+    async fn start_upload(&self, path: &str, length: usize, bytes: &'static [u8]) -> Response {
+        self.client
+            .post(format!("{}{path}", self.origin))
+            .header("upload-length", length)
+            .header("content-type", "text/plain")
+            .header("x-file-name", "started.txt")
+            .body(bytes)
+            .send()
+            .await
+            .unwrap()
+    }
+
+    async fn head(&self, path: &str) -> Response {
+        self.client
+            .head(format!("{}{path}", self.origin))
+            .header("origin", &self.origin)
+            .send()
+            .await
+            .unwrap()
+    }
+
+    async fn patch(&self, path: &str, offset: usize, bytes: &'static [u8]) -> Response {
+        self.client
+            .patch(format!("{}{path}", self.origin))
+            .header("upload-offset", offset)
             .body(bytes)
             .send()
             .await
@@ -298,8 +329,11 @@ async fn check_ranges(fixture: &Fixture, url: &str) {
 
 async fn check_storage_routes(fixture: &Fixture, upload_path: &str, id: &str) {
     let file_path = format!("/storage/files/{id}");
+    let upload_headers = "upload-offset, upload-length, content-type, x-file-name";
     for (path, method, headers) in [
-        (upload_path, "POST", "content-type, x-file-name"),
+        (upload_path, "POST", upload_headers),
+        (upload_path, "PATCH", upload_headers),
+        (upload_path, "HEAD", upload_headers),
         (file_path.as_str(), "HEAD", "range"),
     ] {
         let response = fixture
@@ -396,6 +430,7 @@ async fn size_and_sniffed_type_refusals_never_publish_a_file() {
         .unwrap();
     assert_eq!(&status, b"HTTP/1.1 413");
     drop(socket);
+    assert_eq!(fixture.patch(&path, 0, b"12").await.status(), 410);
     let mut upload = rules("chat", Some("wrong-type"));
     upload.accept = vec!["application/pdf".into()];
     let path = fixture.open(upload).await;
@@ -408,6 +443,7 @@ async fn size_and_sniffed_type_refusals_never_publish_a_file() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
+    assert_eq!(fixture.patch(&path, 0, b"other").await.status(), 410);
     assert_eq!(dir(&root, "files").read_dir().unwrap().count(), 0);
     assert!(
         fixture
@@ -546,12 +582,12 @@ async fn begin_partial(fixture: &Fixture, path: &str) -> TcpStream {
     socket
 }
 
-async fn populated_part(root: &TempDir) -> PathBuf {
+async fn populated_part(root: &TempDir, size: u64) -> PathBuf {
     timeout(Duration::from_secs(5), async {
         loop {
             for entry in dir(root, "uploads").read_dir().unwrap() {
                 let entry = entry.unwrap();
-                if entry.metadata().unwrap().len() == 7 {
+                if entry.metadata().unwrap().len() == size {
                     return entry.path();
                 }
             }
@@ -568,8 +604,14 @@ async fn disconnect_retains_progress_and_expiry_survives_restart() {
     let fixture = Fixture::start(root.path()).await;
     let path = fixture.open(rules("chat", Some("partial"))).await;
     let expired = fixture.open(rules("chat", Some("expired"))).await;
+    let expired_resume = fixture.open(rules("chat", Some("expired-resume"))).await;
+    assert_offset(
+        &fixture.start_upload(&expired_resume, 4, b"1").await,
+        204,
+        1,
+    );
     let socket = begin_partial(&fixture, &path).await;
-    let part = populated_part(&root).await;
+    let part = populated_part(&root, 7).await;
     assert_eq!(fixture.post(&path, b"second POST").await.status(), 409);
     drop(socket);
     // A cleanly truncated TCP request still leaves the disk bytes and row.
@@ -578,13 +620,49 @@ async fn disconnect_retains_progress_and_expiry_survives_restart() {
 
     assert_eq!(std::fs::read(&part).unwrap(), b"partial");
     assert_eq!(dir(&root, "files").read_dir().unwrap().count(), 0);
+    age_uploads(&root, &part, &path).await;
+
+    let fixture = Fixture::start(root.path()).await;
+    assert_eq!(
+        fixture.post(&expired, b"no longer valid").await.status(),
+        410
+    );
+    assert_eq!(fixture.head(&expired_resume).await.status(), 410);
+    assert_eq!(
+        fixture.patch(&expired_resume, 1, b"234").await.status(),
+        410
+    );
+    let remaining = fixture
+        .client
+        .get(format!("{}/storage/control/uploads", fixture.origin))
+        .bearer_auth(OWNER)
+        .send()
+        .await
+        .unwrap()
+        .json::<Vec<server::storage::UploadStatus>>()
+        .await
+        .unwrap();
+    assert!(
+        remaining
+            .iter()
+            .any(|row| row.path.as_deref() == Some("expired-resume") && row.received == 1)
+    );
+    assert_offset(&fixture.head(&path).await, 204, 7);
+    let rest: &'static [u8] = &[b'x'; 93];
+    let expected = [b"partial".as_slice(), rest].concat();
+    let id = uploaded_id(fixture.patch(&path, 7, rest).await).await;
+    assert_file(&fixture, &id, &expected).await;
+    fixture.close().await;
+}
+
+async fn age_uploads(root: &TempDir, part: &Path, upload_url: &str) {
     let table = host_table("storage_uploads");
     let mut db = Database::open(Storage::Disk(root.path().join("db")))
         .await
         .unwrap();
     let mut tx = db.begin().await.unwrap();
     let rows = tx.query(&table).collect().await.unwrap();
-    assert_eq!(rows.len(), 2);
+    assert_eq!(rows.len(), 3);
     for row in rows {
         let key = row.id.clone();
         let mut data = row.into_json();
@@ -597,37 +675,30 @@ async fn disconnect_retains_progress_and_expiry_survives_restart() {
                     part.file_stem().unwrap().to_str().unwrap(),
                     data["id"].as_str().unwrap()
                 );
-                let token = path.rsplit('/').next().unwrap();
+                let token = upload_url.rsplit('/').next().unwrap();
                 assert_eq!(token.len(), 32);
                 assert_eq!(data["tokenHash"], format!("{:x}", Sha256::digest(token)));
                 assert!(!data.to_string().contains(token));
+                // Model a process restart after advancing the part but before
+                // updating its record, and prove resume works past one hour.
+                data["received"] = json!(0);
+                data["createdAt"] = json!(data["createdAt"].as_u64().unwrap() - 3_600_001);
             }
             "expired" => {
-                let data = data.as_object_mut().unwrap();
-                let past = data["createdAt"].as_u64().unwrap() - 3_600_001;
-                data.insert("createdAt".into(), json!(past));
-                data.remove("_id");
-                data.remove("_creationTime");
-                tx.replace(
-                    &key,
-                    json_object(&Value::Object(std::mem::take(data))).unwrap(),
-                )
-                .await
-                .unwrap();
+                data["createdAt"] = json!(data["createdAt"].as_u64().unwrap() - 3_600_001);
+            }
+            "expired-resume" => {
+                data["createdAt"] = json!(data["createdAt"].as_u64().unwrap() - 86_400_001);
             }
             path => panic!("unexpected upload path {path}"),
         }
+        let fields = data.as_object_mut().unwrap();
+        fields.remove("_id");
+        fields.remove("_creationTime");
+        tx.replace(&key, json_object(&data).unwrap()).await.unwrap();
     }
     tx.commit().await.unwrap();
     db.close().await.unwrap();
-
-    let fixture = Fixture::start(root.path()).await;
-    assert_eq!(
-        fixture.post(&expired, b"no longer valid").await.status(),
-        410
-    );
-    assert_eq!(fixture.post(&path, b"no replacement").await.status(), 409);
-    fixture.close().await;
 }
 
 #[tokio::test]
@@ -641,7 +712,7 @@ async fn removing_plugin_storage_cancels_active_uploads_and_removes_only_its_own
     let pending = fixture.open(rules("chat", Some("pending"))).await;
     let path = fixture.open(rules("chat", Some("partial"))).await;
     let mut socket = begin_partial(&fixture, &path).await;
-    let part = populated_part(&root).await;
+    let part = populated_part(&root, 7).await;
     fixture
         .backend
         .server()
@@ -730,4 +801,239 @@ async fn write_error_marks_the_upload_failed_without_publishing_a_file() {
     );
     tx.rollback().await.unwrap();
     db.close().await.unwrap();
+}
+
+fn assert_offset(response: &Response, status: u16, offset: usize) {
+    assert_eq!(response.status(), status);
+    assert_eq!(response.headers()["upload-offset"], offset.to_string());
+}
+
+async fn assert_file(fixture: &Fixture, id: &str, expected: &[u8]) {
+    let record = fixture.file(id).await;
+    assert_eq!(record.size, expected.len() as u64);
+    assert_eq!(record.sha256, format!("{:x}", Sha256::digest(expected)));
+    let download = fixture
+        .client
+        .get(fixture.file_url(id))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(download.bytes().await.unwrap().as_ref(), expected);
+}
+
+#[tokio::test]
+async fn post_and_two_patches_publish_one_file_and_retire_the_token() {
+    let root = tempfile::tempdir().unwrap();
+    let fixture = Fixture::start(root.path()).await;
+    let path = fixture.open(rules("chat", Some("parts"))).await;
+    assert_offset(&fixture.head(&path).await, 204, 0);
+    let response = fixture.start_upload(&path, PNG.len(), &PNG[..3]).await;
+    assert_offset(&response, 204, 3);
+    let head = fixture.head(&path).await;
+    assert_offset(&head, 204, 3);
+    assert_eq!(head.headers()["upload-length"], PNG.len().to_string());
+    assert_eq!(
+        head.headers()["access-control-expose-headers"],
+        "Upload-Offset, Upload-Length"
+    );
+    assert_eq!(
+        head.headers()["access-control-allow-origin"],
+        fixture.origin
+    );
+    assert_offset(&fixture.patch(&path, 3, &PNG[3..8]).await, 204, 8);
+    let id = uploaded_id(fixture.patch(&path, 8, &PNG[8..]).await).await;
+    assert_file(&fixture, &id, PNG).await;
+    let record = fixture.file(&id).await;
+    assert_eq!(record.content_type, "image/png");
+    assert_eq!(record.name.as_deref(), Some("started.txt"));
+    assert_eq!(dir(&root, "files").read_dir().unwrap().count(), 1);
+    assert_eq!(dir(&root, "uploads").read_dir().unwrap().count(), 0);
+    for path in [path, format!("/storage/uploads/{}", "0".repeat(32))] {
+        assert_eq!(fixture.head(&path).await.status(), 404);
+        assert_eq!(fixture.patch(&path, 8, b"extra").await.status(), 404);
+    }
+    fixture.close().await;
+}
+
+#[tokio::test]
+async fn dropped_connection_can_resume_without_restarting() {
+    let root = tempfile::tempdir().unwrap();
+    let fixture = Fixture::start(root.path()).await;
+    let path = fixture.open(rules("chat", None)).await;
+    let mut socket = fixture.tcp().await;
+    socket.write_all(format!("POST {path} HTTP/1.1\r\nHost: localhost\r\nContent-Length: 11\r\nContent-Type: text/plain\r\n\r\nhello ").as_bytes()).await.unwrap();
+    populated_part(&root, 6).await;
+    drop(socket);
+    let head = fixture.head(&path).await;
+    assert_offset(&head, 204, 6);
+    assert_eq!(head.headers()["upload-length"], "11");
+    let response = timeout(Duration::from_secs(5), async {
+        loop {
+            let response = fixture.patch(&path, 6, b"world").await;
+            if response.status() != 409 {
+                break response;
+            }
+            assert_offset(&response, 409, 6);
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let id = uploaded_id(response).await;
+    assert_file(&fixture, &id, b"hello world").await;
+    assert_eq!(fixture.file(&id).await.content_type, "text/plain");
+    fixture.close().await;
+}
+
+#[tokio::test]
+async fn wrong_offset_leaves_part_unchanged_and_oversize_patch_stays_refused() {
+    let root = tempfile::tempdir().unwrap();
+    let fixture = Fixture::start(root.path()).await;
+    let path = fixture.open(rules("chat", Some("bounds"))).await;
+    assert_offset(&fixture.start_upload(&path, 4, b"ab").await, 204, 2);
+    let part = populated_part(&root, 2).await;
+    assert_offset(&fixture.patch(&path, 1, b"wrong").await, 409, 2);
+    assert_eq!(std::fs::read(part).unwrap(), b"ab");
+    // A chunked request reaches the limit, then sends extra bytes without
+    // ending the request. Being exactly at the limit must not publish early.
+    let mut socket = fixture.tcp().await;
+    socket.write_all(format!("PATCH {path} HTTP/1.1\r\nHost: localhost\r\nUpload-Offset: 2\r\nTransfer-Encoding: chunked\r\n\r\n2\r\ncd\r\n1\r\ne\r\n").as_bytes()).await.unwrap();
+    let mut status = [0; 12];
+    timeout(Duration::from_secs(5), socket.read_exact(&mut status))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(&status, b"HTTP/1.1 413");
+    drop(socket);
+    assert_eq!(fixture.patch(&path, 2, b"cd").await.status(), 410);
+    assert_eq!(dir(&root, "files").read_dir().unwrap().count(), 0);
+    fixture.close().await;
+}
+
+#[tokio::test]
+async fn concurrent_patch_loses_even_with_the_current_offset() {
+    let root = tempfile::tempdir().unwrap();
+    let fixture = Fixture::start(root.path()).await;
+    let path = fixture.open(rules("chat", None)).await;
+    assert_offset(&fixture.start_upload(&path, 3, b"a").await, 204, 1);
+    let mut winner = fixture.tcp().await;
+    winner.write_all(format!("PATCH {path} HTTP/1.1\r\nHost: localhost\r\nUpload-Offset: 1\r\nContent-Length: 2\r\nConnection: close\r\n\r\nb").as_bytes()).await.unwrap();
+    populated_part(&root, 2).await;
+    assert_offset(&fixture.patch(&path, 2, b"x").await, 409, 2);
+    winner.write_all(b"c").await.unwrap();
+    let mut response = String::new();
+    timeout(Duration::from_secs(5), winner.read_to_string(&mut response))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(response.starts_with("HTTP/1.1 200 "), "{response}");
+    let (_, body) = response.split_once("\r\n\r\n").unwrap();
+    let result: Value = serde_json::from_str(body).unwrap();
+    assert_file(&fixture, result["id"].as_str().unwrap(), b"abc").await;
+    assert_eq!(dir(&root, "files").read_dir().unwrap().count(), 1);
+    fixture.close().await;
+}
+
+async fn storage_cli(root: &TempDir, offline: bool, remove: bool) -> String {
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_tokamak-server"));
+    command
+        .kill_on_drop(true)
+        .env("TOKAMAK_SERVER_DIR", root.path());
+    if offline {
+        command.arg("--data").arg(root.path().join("db"));
+    }
+    command.args(["storage", "uploads"]);
+    if remove {
+        command.arg("--remove");
+    }
+    let output = timeout(Duration::from_secs(10), command.output())
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[tokio::test]
+async fn cli_lists_and_removes_uploads_on_running_and_stopped_servers() {
+    let root = tempfile::tempdir().unwrap();
+    let fixture = Fixture::start(root.path()).await;
+    let done = fixture
+        .store(rules("chat", Some("finished")), b"keep")
+        .await;
+    let path = fixture.open(rules("chat", Some("partial"))).await;
+    let mut socket = begin_partial(&fixture, &path).await;
+    let part = populated_part(&root, 7).await;
+    let discovery = root.path().join(server::local_endpoint::LEGACY_DISCOVERY);
+    let token = root.path().join(server::local_endpoint::LEGACY_TOKEN);
+    let url = format!(
+        "ws://{}/ws",
+        fixture.origin.strip_prefix("http://").unwrap()
+    );
+    std::fs::write(discovery, json!({ "url": url }).to_string()).unwrap();
+    std::fs::write(&token, OWNER).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(token, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    assert_eq!(
+        fixture
+            .client
+            .post(format!("{}/storage/control/uploads", fixture.origin))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        401
+    );
+    let list = storage_cli(&root, false, false).await;
+    let columns: Vec<_> = list.trim_end().split('\t').collect();
+    assert_eq!(
+        &columns[..5],
+        [
+            "\"chat\"",
+            "\"attachments.file\"",
+            "\"partial\"",
+            "7",
+            "100"
+        ]
+    );
+    assert!(columns[5].parse::<u64>().unwrap() > 0);
+    assert_eq!(columns[6], "open");
+    assert_eq!(
+        storage_cli(&root, false, true).await,
+        "Removed 1 unfinished uploads\n"
+    );
+    assert!(!part.exists());
+    let mut status = [0; 12];
+    timeout(Duration::from_secs(5), socket.read_exact(&mut status))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(&status, b"HTTP/1.1 410");
+    drop(socket);
+    assert_eq!(fixture.head(&path).await.status(), 404);
+    let path = fixture.open(rules("chat", Some("offline"))).await;
+    assert_offset(&fixture.start_upload(&path, 10, b"some").await, 204, 4);
+    fixture.close().await;
+
+    assert!(
+        storage_cli(&root, true, false)
+            .await
+            .contains("\"offline\"\t4\t10")
+    );
+    assert_eq!(
+        storage_cli(&root, true, true).await,
+        "Removed 1 unfinished uploads\n"
+    );
+    assert_eq!(storage_cli(&root, true, false).await, "");
+    assert_eq!(dir(&root, "uploads").read_dir().unwrap().count(), 0);
+    let fixture = Fixture::start(root.path()).await;
+    assert_file(&fixture, &done, b"keep").await;
+    fixture.close().await;
 }

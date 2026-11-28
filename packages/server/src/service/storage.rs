@@ -1,14 +1,19 @@
 use super::{Command, Coordinator, Server, admit};
-use crate::storage::{self, FileRecord, OpenUpload, Progress, Removed, UploadLease, UploadLink};
+use crate::storage::{
+    self, Claim, FileRecord, OpenUpload, Removed, UploadLink, UploadRecord, UploadStatus,
+};
 use tokio::sync::oneshot;
 
 type Reply<T> = oneshot::Sender<storage::Result<T>>;
 
 pub(crate) enum StorageCommand {
     Open(OpenUpload, Reply<UploadLink>),
-    Claim(String, Reply<UploadLease>),
+    Claim(String, Reply<Claim>),
+    Upload(String, Reply<UploadRecord>),
+    Uploads(Reply<Vec<UploadRecord>>),
+    RemoveUploads(Reply<usize>),
     Finish(String, FileRecord, Reply<()>),
-    Progress(String, Progress, Reply<()>),
+    Progress(UploadRecord, Reply<()>),
     File(String, Reply<Option<FileRecord>>),
     ByPath(String, String, Reply<Option<FileRecord>>),
     List(String, String, Reply<Vec<FileRecord>>),
@@ -55,9 +60,23 @@ impl Server {
             .await
     }
 
-    pub(crate) async fn claim_upload(&self, token: String) -> storage::Result<UploadLease> {
+    pub(crate) async fn claim_upload(&self, token: String) -> storage::Result<Claim> {
         self.storage_call(|reply| StorageCommand::Claim(token, reply))
             .await
+    }
+
+    pub(crate) async fn upload_record(&self, token: String) -> storage::Result<UploadRecord> {
+        self.storage_call(|reply| StorageCommand::Upload(token, reply))
+            .await
+    }
+
+    pub(crate) async fn storage_uploads(&self) -> storage::Result<Vec<UploadStatus>> {
+        let records = self.storage_call(StorageCommand::Uploads).await?;
+        storage::describe_uploads(&self.storage_folder, records).await
+    }
+
+    pub(crate) async fn remove_storage_uploads(&self) -> storage::Result<usize> {
+        self.storage_call(StorageCommand::RemoveUploads).await
     }
 
     pub(crate) async fn finish_upload(
@@ -69,12 +88,8 @@ impl Server {
             .await
     }
 
-    pub(crate) async fn record_upload_progress(
-        &self,
-        upload: &str,
-        progress: Progress,
-    ) -> storage::Result<()> {
-        self.settle_upload(|reply| StorageCommand::Progress(upload.to_owned(), progress, reply))
+    pub(crate) async fn record_upload_progress(&self, record: UploadRecord) -> storage::Result<()> {
+        self.settle_upload(|reply| StorageCommand::Progress(record, reply))
             .await
     }
 
@@ -113,11 +128,31 @@ impl Coordinator {
             StorageCommand::Claim(token, reply) => {
                 let _ = reply.send(records.claim(db, &token).await);
             }
+            StorageCommand::Upload(token, reply) => {
+                let _ = reply.send(records.upload(db, &token).await);
+            }
+            StorageCommand::Uploads(reply) => {
+                let _ = reply.send(records.uploads(db).await);
+            }
+            StorageCommand::RemoveUploads(reply) => {
+                let result = records.remove_uploads(db).await;
+                let folder = self.storage_folder.clone();
+                self.storage_unlinks.spawn(async move {
+                    let result = async {
+                        let removed = result?;
+                        let count = removed.upload_count();
+                        removed.unlink(&folder).await?;
+                        Ok(count)
+                    }
+                    .await;
+                    let _ = reply.send(result);
+                });
+            }
             StorageCommand::Finish(upload, file, reply) => {
                 let _ = reply.send(records.finish(db, &upload, file).await);
             }
-            StorageCommand::Progress(upload, progress, reply) => {
-                let _ = reply.send(records.progress(db, &upload, progress).await);
+            StorageCommand::Progress(record, reply) => {
+                let _ = reply.send(records.progress(db, record).await);
             }
             StorageCommand::File(id, reply) => {
                 let _ = reply.send(records.file(db, &id).await);
