@@ -38,6 +38,7 @@ import {
   type PartObserver,
   type PartRegistry,
 } from "./component-parts";
+export { sendFile, UploadHttpError, __bindUploadOrigin, type SendFileOptions } from "./send-file";
 export { auth, useClient, useQuery } from "./solid";
 export { onQuit, quitBlockers, type QuitBlocker, type QuitCheck } from "./quit";
 export { state, derived, type StateOptions, type WindowDerived, type WindowState } from "./window-state";

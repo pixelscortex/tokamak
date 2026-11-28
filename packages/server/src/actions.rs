@@ -29,6 +29,7 @@ pub(crate) use runner_upstream::runner_hashes;
 pub type RunnerFuture = Pin<Box<dyn Future<Output = Result<Json, engine::CallError>> + Send>>;
 pub(crate) type RunnerDispatch = Arc<dyn Fn(RunnerAction) -> RunnerFuture + Send + Sync>;
 mod http;
+mod storage;
 pub(crate) use http::HttpCalls;
 mod machines;
 use machines::Selection;
@@ -603,16 +604,6 @@ pub(crate) fn operations(
         );
     }
     environment.register(&mut ops)?;
-    if let (Some(loaded), Some(owner), Some(lifetime)) = (&generation, &owner, &context.lifetime) {
-        caller_storage::register(
-            &mut ops,
-            &commands,
-            loaded,
-            owner,
-            &context.runner,
-            lifetime,
-        )?;
-    }
     if let (Some(_), Some(owner)) = (&generation, &owner) {
         context
             .runner
@@ -633,6 +624,7 @@ pub(crate) fn operations(
         context.lifetime.clone(),
     )?;
     if let (Some(loaded), Some(owner)) = (&generation, &owner) {
+        register_storage(&mut ops, &commands, loaded, owner, &context)?;
         register_plugin_call(
             &mut ops,
             loaded.clone(),
@@ -668,6 +660,27 @@ pub(crate) fn operations(
         context,
         environment,
     ))
+}
+
+fn register_storage(
+    ops: &mut OpRegistry,
+    commands: &mpsc::WeakSender<Command>,
+    loaded: &Arc<Loaded>,
+    owner: &str,
+    context: &ActionContext,
+) -> Result<(), engine::Error> {
+    match &context.lifetime {
+        Some(lifetime) => {
+            caller_storage::register(ops, commands, loaded, owner, &context.runner, lifetime)
+        }
+        None => storage::register(
+            ops,
+            commands.clone(),
+            loaded.clone(),
+            owner,
+            context.runner.clone(),
+        ),
+    }
 }
 
 struct ActionPoints {

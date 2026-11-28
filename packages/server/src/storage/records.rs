@@ -126,6 +126,36 @@ impl Records {
         write(tx, result).await
     }
 
+    pub async fn begin_store(
+        &mut self,
+        db: &Database,
+        rules: OpenUpload,
+        length: u64,
+        declared_type: Option<String>,
+    ) -> Result<UploadLease> {
+        let mut record = UploadRecord::new(rules, &random_id()?)?;
+        record.started = true;
+        record.length = Some(length);
+        record.declared_type = declared_type;
+        let mut tx = db.begin().await?;
+        let result = self.tables().insert_upload(&mut tx, &record).await;
+        write(tx, result).await?;
+        Ok(self.lease(record))
+    }
+
+    pub async fn abort_store(&self, db: &Database, id: &str) -> Result<()> {
+        let key = Id::new(self.uploads.clone(), id)?;
+        let mut tx = db.begin().await?;
+        let result = async {
+            if tx.get(&key).await?.is_some() {
+                tx.delete(&key).await?;
+            }
+            Ok(())
+        }
+        .await;
+        write(tx, result).await
+    }
+
     pub async fn upload(&self, db: &Database, token: &str) -> Result<UploadRecord> {
         if !valid_id(token) {
             return Err(Error::UploadNotFound);
@@ -149,17 +179,26 @@ impl Records {
 
     pub async fn claim(&mut self, db: &Database, token: &str) -> Result<Claim> {
         let record = self.upload(db, token).await?;
-        self.active.retain(|_, lease| lease.strong_count() != 0);
-        if self.active.contains_key(&record.id) {
+        if self
+            .active
+            .get(&record.id)
+            .and_then(Weak::upgrade)
+            .is_some()
+        {
             return Ok(Claim::Busy(record));
         }
+        Ok(Claim::Acquired(self.lease(record)))
+    }
+
+    fn lease(&mut self, record: UploadRecord) -> UploadLease {
+        self.active.retain(|_, lease| lease.strong_count() != 0);
         let active = Arc::new(ActiveUpload {
             cancelled: CancellationToken::new(),
             settled: CancellationToken::new(),
         });
         self.active
             .insert(record.id.clone(), Arc::downgrade(&active));
-        Ok(Claim::Acquired(UploadLease { record, active }))
+        UploadLease { record, active }
     }
 
     pub async fn finish(&self, db: &Database, upload_id: &str, file: FileRecord) -> Result<()> {
@@ -304,6 +343,17 @@ impl Records {
 
 impl RecordTables {
     pub async fn open(&self, tx: &mut Transaction, rules: OpenUpload) -> Result<UploadLink> {
+        let token = random_id()?;
+        let record = UploadRecord::new(rules, &token)?;
+        self.insert_upload(tx, &record).await?;
+        Ok(UploadLink {
+            url: format!("/storage/uploads/{token}"),
+            file_id: record.id,
+        })
+    }
+
+    async fn insert_upload(&self, tx: &mut Transaction, record: &UploadRecord) -> Result<()> {
+        let rules = &record.rules;
         if rules.max_size > i64::MAX as u64 {
             return Err(data::Error::Invalid("upload size limit is out of range").into());
         }
@@ -312,26 +362,9 @@ impl RecordTables {
         {
             return Err(Error::PathTaken);
         }
-
-        let token = random_id()?;
-        let record = UploadRecord {
-            id: random_id()?,
-            rules,
-            received: 0,
-            length: None,
-            created_at: now(),
-            started: false,
-            declared_type: None,
-            state: UploadState::Open,
-            token_hash: token_hash(&token),
-        };
         let key = Id::new(self.uploads.clone(), &record.id)?;
-        let fields = encode(&record)?;
-        tx.insert_keyed(&key, fields).await?;
-        Ok(UploadLink {
-            url: format!("/storage/uploads/{token}"),
-            file_id: record.id,
-        })
+        tx.insert_keyed(&key, encode(record)?).await?;
+        Ok(())
     }
 
     pub fn file_key(&self, id: &str) -> Result<Option<Id>> {

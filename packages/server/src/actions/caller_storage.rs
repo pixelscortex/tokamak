@@ -1,9 +1,8 @@
 use super::{Json, Loaded, Machines, OpRegistry};
 use crate::{
     data::Database,
-    schema,
     service::{Command, storage::StorageCommand},
-    storage::{self, FileRecord, OpenUpload, Records},
+    storage::{self, OpenUpload, Records, download_link, present, upload_rules},
 };
 use serde_json::json;
 use std::sync::Arc;
@@ -54,7 +53,7 @@ pub(super) fn register(
                     () = lifetime.cancelled() => Err("Caller action cancelled".into()),
                     result = async {
                         commands.send(Command::Storage(Box::new(StorageCommand::Caller(
-                            Box::new(operation), reply,
+                            loaded, Box::new(operation), reply,
                         )))).await.map_err(|_| "Server closed")?;
                         wait.await.map_err(|_| "Server closed")?
                             .map_err(|error| error.to_string().into())
@@ -109,7 +108,13 @@ impl Operation {
                 prefix: optional_text(payload, "prefix")?.map(str::to_owned),
             },
             "storage.upload" => Self::Upload {
-                rules: open_rules(loaded, owner, payload)?,
+                rules: upload_rules(
+                    &loaded.descriptor,
+                    owner,
+                    text(payload, "field")?,
+                    optional_text(payload, "path")?.map(str::to_owned),
+                    optional_text(payload, "name")?.map(str::to_owned),
+                )?,
                 recover: payload["recover"] == true,
             },
             _ => {
@@ -129,7 +134,7 @@ impl Operation {
                     .filter(|file| file.plugin == owner);
                 match url {
                     Some(origin) => {
-                        json!(file.map(|file| format!("{origin}/storage/files/{}", file.id)))
+                        json!(file.map(|file| download_link(Some(&origin), &file)))
                     }
                     None => file.map_or(Json::Null, present),
                 }
@@ -156,30 +161,6 @@ impl Operation {
             }
         })
     }
-}
-
-pub(crate) fn open_rules(
-    loaded: &Loaded,
-    owner: &str,
-    payload: &Json,
-) -> storage::Result<OpenUpload> {
-    let field = text(payload, "field")?;
-    let rules = schema::file_rules(&loaded.descriptor["schema"][owner], field)?;
-    Ok(OpenUpload {
-        plugin: owner.to_owned(),
-        field: field.to_owned(),
-        path: optional_text(payload, "path")?.map(str::to_owned),
-        name: optional_text(payload, "name")?.map(str::to_owned),
-        max_size: rules.max_size,
-        accept: rules.accept,
-    })
-}
-
-pub(crate) fn present(file: FileRecord) -> Json {
-    json!({
-        "id": file.id, "size": file.size, "type": file.content_type, "name": file.name,
-        "path": file.path, "sha256": file.sha256, "field": file.field, "createdAt": file.created_at,
-    })
 }
 
 fn text<'a>(payload: &'a Json, key: &str) -> storage::Result<&'a str> {

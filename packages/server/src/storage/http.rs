@@ -1,5 +1,5 @@
 use super::{
-    Claim, Error, FileRecord, UploadLease, UploadRecord, UploadState, now, part_size,
+    Claim, Error, UploadLease, UploadRecord, UploadState, declared_type, inspect, now, part_size,
     records::{RESUME_WINDOW_MS, START_WINDOW_MS},
     unlink,
 };
@@ -11,10 +11,9 @@ use axum::{
 };
 use futures_util::StreamExt;
 use serde_json::json;
-use sha2::{Digest, Sha256};
 use std::{io, path::Path, sync::Arc};
 use tokio::{
-    fs::{self, File, OpenOptions},
+    fs::{File, OpenOptions},
     io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt},
 };
 use tokio_util::{io::ReaderStream, task::TaskTracker};
@@ -22,7 +21,6 @@ use tokio_util::{io::ReaderStream, task::TaskTracker};
 pub(crate) const UPLOAD: &str = "/storage/uploads/{token}";
 pub(crate) const CONTROL: &str = "/storage/control/uploads";
 pub(crate) const FILE: &str = "/storage/files/{id}";
-const SNIFF_BYTES: usize = 8192;
 
 pub(crate) async fn head(server: &Server, token: String) -> Response {
     let record = match server.upload_record(token).await {
@@ -185,9 +183,7 @@ async fn begin_upload(
     };
     record.started = true;
     record.length = length.filter(|&length| length <= i64::MAX as u64);
-    record.declared_type = header_str(headers, header::CONTENT_TYPE)
-        .and_then(|value| value.parse::<mime_guess::Mime>().ok())
-        .map(|mime| mime.to_string());
+    record.declared_type = declared_type(header_str(headers, header::CONTENT_TYPE));
     if record.rules.name.is_none() {
         record.rules.name = headers
             .get("x-file-name")
@@ -213,13 +209,12 @@ async fn publish(server: &Server, record: &mut UploadRecord, part: &Path) -> Res
         }
         Err(error) => return failed(server, record, part, internal(error)).await,
     };
-    let blob = server.storage_folder.blob(&file.id);
-    if let Err(error) = fs::rename(part, &blob).await {
-        return failed(server, record, part, internal(error)).await;
-    }
     let id = file.id.clone();
-    if let Err(error) = server.finish_upload(&record.id, file).await {
-        discard(&blob).await;
+    if let Err(error) = super::publish(&server.storage_folder, part, file, |file| {
+        server.finish_upload(&record.id, file)
+    })
+    .await
+    {
         return failed(server, record, part, storage_error(error)).await;
     }
     (
@@ -296,62 +291,6 @@ async fn receive(
     } else {
         Err(UploadError::Interrupted)
     }
-}
-
-async fn inspect(record: &UploadRecord, part: &Path) -> io::Result<Option<FileRecord>> {
-    let mut file = File::open(part).await?;
-    let mut buffer = vec![0; 64 * 1024];
-    let sniff = record.received.min(SNIFF_BYTES as u64) as usize;
-    file.read_exact(&mut buffer[..sniff]).await?;
-    let content_type = infer::get(&buffer[..sniff]).map_or_else(
-        || {
-            record
-                .declared_type
-                .clone()
-                .unwrap_or_else(|| "application/octet-stream".into())
-        },
-        |sniffed| sniffed.mime_type().into(),
-    );
-    if !accepts(&record.rules.accept, &content_type) {
-        return Ok(None);
-    }
-
-    // Read the entire part, including bytes written by previous requests or
-    // server processes. Async reads yield between chunks.
-    let mut hash = Sha256::new();
-    hash.update(&buffer[..sniff]);
-    loop {
-        let len = file.read(&mut buffer).await?;
-        if len == 0 {
-            break;
-        }
-        hash.update(&buffer[..len]);
-    }
-    Ok(Some(FileRecord {
-        id: record.id.clone(),
-        plugin: record.rules.plugin.clone(),
-        field: record.rules.field.clone(),
-        path: record.rules.path.clone(),
-        name: record.rules.name.clone(),
-        content_type,
-        size: record.received,
-        sha256: format!("{:x}", hash.finalize()),
-        created_at: now(),
-    }))
-}
-
-fn accepts(patterns: &[String], content_type: &str) -> bool {
-    let essence = content_type.split(';').next().unwrap_or(content_type);
-    patterns.is_empty()
-        || patterns.iter().any(|pattern| {
-            pattern == "*/*"
-                || essence.eq_ignore_ascii_case(pattern)
-                || pattern.strip_suffix("/*").is_some_and(|kind| {
-                    essence
-                        .split_once('/')
-                        .is_some_and(|(actual, _)| actual.eq_ignore_ascii_case(kind))
-                })
-        })
 }
 
 async fn settle(

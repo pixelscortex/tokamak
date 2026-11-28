@@ -74,6 +74,14 @@ export interface HostOperations {
   };
   "storage.downloadTo": { args: { id: string; localPath: string }; result: null };
   "storage.delete": { args: { id: string }; result: null };
+  "storage.readChunk": { args: { id: string; offset: number }; result: { size: number; chunk: string } };
+  "storage.beginStore": {
+    args: { field: string; length: number; path?: string; name?: string; type?: string };
+    result: string;
+  };
+  "storage.appendStore": { args: { upload: string; chunk: string }; result: null };
+  "storage.finishStore": { args: { upload: string }; result: string };
+  "storage.abortStore": { args: { upload: string }; result: null };
   "machines.list": { args: {}; result: import("./unstable").MachineEntry[] };
   "machines.listAll": { args: {}; result: import("./unstable").MachineEntry[] };
   "machines.create": {
