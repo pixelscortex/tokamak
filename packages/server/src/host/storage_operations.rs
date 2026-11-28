@@ -1,8 +1,7 @@
 use super::*;
 use crate::{
     plugins::Loaded,
-    schema,
-    storage::{self, FileRecord, OpenUpload},
+    storage::{self, present},
 };
 
 pub(super) fn register(
@@ -98,8 +97,7 @@ impl StorageOperation {
                     .filter(|file| file.plugin == owner);
                 Ok(match op {
                     "storage.url" => json!(file.map(|file| {
-                        let origin = self.tx.machines.public_url().unwrap_or_default();
-                        format!("{origin}/storage/files/{}", file.id)
+                        storage::download_link(self.tx.machines.public_url(), &file)
                     })),
                     _ => file.map_or(Json::Null, present),
                 })
@@ -139,34 +137,18 @@ impl StorageOperation {
         }
     }
     async fn open_upload(&self, tx: &mut Transaction, payload: &Json) -> storage::Result<Json> {
-        let field = text(payload, "field")?;
-        let rules = schema::file_rules(&self.plugins.descriptor["schema"][&*self.owner], field)?;
-        let upload = self
-            .tx
-            .storage
-            .open(
-                tx,
-                OpenUpload {
-                    plugin: self.owner.to_string(),
-                    field: field.to_owned(),
-                    path: optional_text(payload, "path")?.map(str::to_owned),
-                    name: optional_text(payload, "name")?.map(str::to_owned),
-                    max_size: rules.max_size,
-                    accept: rules.accept,
-                },
-            )
-            .await?;
+        let rules = storage::upload_rules(
+            &self.plugins.descriptor,
+            &self.owner,
+            text(payload, "field")?,
+            optional_text(payload, "path")?.map(str::to_owned),
+            optional_text(payload, "name")?.map(str::to_owned),
+        )?;
+        let upload = self.tx.storage.open(tx, rules).await?;
         Ok(json!({ "url": upload.url }))
     }
 }
 
 fn optional_text<'a>(payload: &'a Json, key: &str) -> data::Result<Option<&'a str>> {
     payload.get(key).map(|_| text(payload, key)).transpose()
-}
-
-fn present(file: FileRecord) -> Json {
-    json!({
-        "id": file.id, "size": file.size, "type": file.content_type, "name": file.name,
-        "path": file.path, "sha256": file.sha256, "field": file.field, "createdAt": file.created_at,
-    })
 }

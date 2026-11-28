@@ -6121,6 +6121,7 @@ dependencies = [
  "engine",
  "futures-util",
  "getrandom 0.4.3",
+ "hex",
  "http-body-util",
  "hyper",
  "hyper-util",

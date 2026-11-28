@@ -1,6 +1,8 @@
 //! Host-owned file storage. The coordinator owns metadata; HTTP moves bytes.
 pub(crate) mod http;
 mod records;
+mod uploads;
+pub(crate) use uploads::{declared_type, inspect, publish};
 
 pub(crate) use records::{Claim, RecordTables, Records, Removed, UploadLease};
 
@@ -145,6 +147,20 @@ pub(crate) fn now() -> u64 {
 }
 
 impl UploadRecord {
+    fn new(rules: OpenUpload, token: &str) -> Result<Self> {
+        Ok(Self {
+            id: random_id()?,
+            rules,
+            received: 0,
+            length: None,
+            created_at: now(),
+            started: false,
+            declared_type: None,
+            state: UploadState::Open,
+            token_hash: token_hash(token),
+        })
+    }
+
     fn has_started(&self) -> bool {
         // Older upload records already track length and received bytes.
         self.started || self.length.is_some() || self.received != 0
@@ -224,4 +240,34 @@ pub async fn offline_uploads(path: std::path::PathBuf, remove: bool) -> Result<s
     .await;
     db.close().await?;
     result
+}
+
+pub(crate) fn upload_rules(
+    descriptor: &serde_json::Value,
+    owner: &str,
+    field: &str,
+    path: Option<String>,
+    name: Option<String>,
+) -> Result<OpenUpload> {
+    let rules = crate::schema::file_rules(&descriptor["schema"][owner], field)?;
+    Ok(OpenUpload {
+        plugin: owner.to_owned(),
+        field: field.to_owned(),
+        path,
+        name,
+        max_size: rules.max_size,
+        accept: rules.accept,
+    })
+}
+
+pub(crate) fn present(file: FileRecord) -> serde_json::Value {
+    serde_json::json!({
+        "id": file.id, "size": file.size, "type": file.content_type, "name": file.name,
+        "path": file.path, "sha256": file.sha256, "field": file.field, "createdAt": file.created_at,
+    })
+}
+
+pub(crate) fn download_link(origin: Option<&str>, file: &FileRecord) -> String {
+    let origin = origin.unwrap_or_default();
+    format!("{origin}/storage/files/{}", file.id)
 }

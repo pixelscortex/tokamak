@@ -18,6 +18,13 @@ impl HttpCalls {
     ) -> Result<OpRegistry, engine::Error> {
         let mut ops = OpRegistry::new();
         environment.register_env(&mut ops)?;
+        storage::register(
+            &mut ops,
+            self.commands.clone(),
+            self.generation.clone(),
+            &self.owner,
+            self.runner.clone(),
+        )?;
         let calls = Arc::new(self);
         ops.register_call("plugin.call", move |payload| {
             let calls = calls.clone();

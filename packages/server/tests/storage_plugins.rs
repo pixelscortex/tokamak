@@ -1,16 +1,13 @@
-use engine::PoolConfig;
-use reqwest::{Client, Response, StatusCode};
-use serde_json::{Value, json};
-use server::{Backend, Event, Session, data::Storage, websocket};
-use std::{
-    path::{Path, PathBuf},
-    process::Command,
-    sync::Arc,
-    time::Duration,
-};
-use tokio::{net::TcpListener, sync::oneshot, time::timeout};
+#[path = "helpers/storage_plugins.rs"]
+mod storage_plugins;
 
-const PNG: &[u8] = b"\x89PNG\r\n\x1a\nfile bytes";
+use reqwest::StatusCode;
+use serde_json::{Value, json};
+use server::{Event, Session};
+use std::time::Duration;
+use storage_plugins::{Fixture, PNG};
+use tokio::time::timeout;
+
 const PATH: &str = "avatars/kira.png";
 
 #[tokio::test]
@@ -248,112 +245,6 @@ async fn assert_delete(
     assert_eq!(update(watcher, 3).await, Value::Null);
     assert_eq!(fixture.get(id).await.status(), StatusCode::NOT_FOUND);
     assert!(!fixture.blob(id).exists());
-}
-
-struct Fixture {
-    backend: Backend,
-    root: PathBuf,
-    origin: String,
-    client: Client,
-    stop: oneshot::Sender<()>,
-    listener: tokio::task::JoinHandle<std::io::Result<()>>,
-}
-
-impl Fixture {
-    async fn start(root: &Path) -> Self {
-        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let plugins = root.join("plugins");
-        let output = Command::new("proto")
-            .args([
-                "run",
-                "bun",
-                "--",
-                "packages/server/tests/build-storage-plugins.mjs",
-            ])
-            .arg(&plugins)
-            .current_dir(workspace)
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "fixture build:\n{}\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let backend = Backend::start_plugins(
-            Storage::Disk(root.join("db")),
-            PoolConfig::default(),
-            &plugins,
-        )
-        .await
-        .unwrap();
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        let web_dir = root.join("web");
-        std::fs::create_dir(&web_dir).unwrap();
-        std::fs::write(web_dir.join("index.html"), "fixture").unwrap();
-        let web = websocket::HostedWeb::configure(Some(web_dir), address).unwrap();
-        let (stop, shutdown) = oneshot::channel();
-        let listener = tokio::spawn(websocket::serve_with_web(
-            listener,
-            Arc::clone(backend.server()),
-            async move {
-                let _ = shutdown.await;
-            },
-            Some(websocket::LocalAccess {
-                token: "storage-plugin-test-with-32-characters".into(),
-                identity: json!({}),
-            }),
-            web,
-        ));
-        Self {
-            backend,
-            root: root.to_owned(),
-            origin: format!("http://{address}"),
-            client: Client::builder()
-                .timeout(Duration::from_secs(10))
-                .build()
-                .unwrap(),
-            stop,
-            listener,
-        }
-    }
-
-    async fn post(&self, path: &str, bytes: &[u8]) -> Response {
-        self.client
-            .post(format!("{}{path}", self.origin))
-            .body(bytes.to_vec())
-            .send()
-            .await
-            .unwrap()
-    }
-
-    async fn upload(&self, path: &str) -> String {
-        let response = self.post(path, PNG).await;
-        assert_eq!(response.status(), StatusCode::OK);
-        response.json::<Value>().await.unwrap()["id"]
-            .as_str()
-            .unwrap()
-            .to_owned()
-    }
-
-    async fn get(&self, id: &str) -> Response {
-        self.client
-            .get(format!("{}/storage/files/{id}", self.origin))
-            .send()
-            .await
-            .unwrap()
-    }
-
-    fn blob(&self, id: &str) -> PathBuf {
-        self.root.join("storage/files").join(format!("{id}.blob"))
-    }
-
-    async fn close(self) {
-        self.stop.send(()).unwrap();
-        self.listener.await.unwrap().unwrap();
-        self.backend.close().await.unwrap();
-    }
 }
 
 async fn open(session: &mut Session, args: Value) -> String {

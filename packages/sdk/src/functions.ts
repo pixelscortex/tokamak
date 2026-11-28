@@ -5,7 +5,7 @@ import { createDatabase } from "./database";
 import type { DatabaseReader, DatabaseWriter } from "./database";
 import type { HostBridge } from "./host";
 import type { DataModel, ModelFromSchema, SchemaDefinition } from "./schema";
-import { createStorage, type StorageReader, type StorageWriter } from "./storage";
+import { createStorage, type ActionStorage, type StorageReader, type StorageWriter } from "./storage";
 import type { Fields, ObjectValue, Validator, ValidatorDescription } from "./validators";
 import { v, validate } from "./validators";
 import type { Id, JsonObject, JsonValue } from "./values";
@@ -178,6 +178,7 @@ export interface MutationContext<M extends DataModel> extends ContractContext {
 /** Actions have no database capability; each nested call owns its transaction. */
 export interface ActionContext extends ContractContext {
   readonly server: { url(): Promise<string | null> };
+  readonly storage: ActionStorage;
   readonly auth: AuthContext;
   readonly call: CallContext;
   use<T>(api: T): PluginCalls<T, FunctionKind>;
@@ -209,7 +210,7 @@ interface RunAction {
   ): Promise<R | MachineFailure>;
 }
 
-export interface CallerActionContext extends Omit<ActionContext, "server"> {
+export interface CallerActionContext extends Omit<ActionContext, "server" | "storage"> {
   readonly signal: NonNullable<HostBridge["signal"]>;
   readonly retiring?: HostBridge["signal"];
   readonly proc: LocalProcess;
@@ -307,6 +308,10 @@ function actionContext(
   const run = (kind: FunctionKind) => bindActionCall(bridge, kind);
   const context: CallerActionContext = Object.freeze({
     call,
+    storage:
+      !bridge.proc && (on === undefined || on === "server")
+        ? createStorage(bridge, "action")
+        : createStorage(bridge, "caller"),
     ...(on === undefined || on === "server"
       ? { server: Object.freeze({ url: () => besideServer(() => callHost(bridge, "server.url", {})) }) }
       : {}),
@@ -450,7 +455,7 @@ function builder<
                     kind === "query"
                       ? createDatabase<M>(host, false, schema)
                       : createDatabase<M>(host, true, schema),
-                  storage: createStorage(host, kind === "mutation"),
+                  storage: createStorage(host, kind),
                   runQuery: run("query"),
                   ...(kind === "mutation" ? { runMutation: run("mutation") } : {}),
                   [contractScope]: serverContracts(host),
