@@ -5,6 +5,7 @@ use crate::{
     Server,
     identity::{AuthContext, DeviceSocket, Identities, RevokeError, Role, User},
     protocol::Request,
+    storage::http as storage_http,
 };
 use axum::{
     Extension, Router,
@@ -33,7 +34,10 @@ use tokio::{
 };
 
 use subtle::ConstantTimeEq as _;
-use tokio_util::sync::{CancellationToken, WaitForCancellationFutureOwned};
+use tokio_util::{
+    sync::{CancellationToken, WaitForCancellationFutureOwned},
+    task::TaskTracker,
+};
 
 pub use crate::web::HostedWeb;
 
@@ -60,6 +64,7 @@ const LAST_SEEN_FLUSH_INTERVAL: Duration = Duration::from_secs(60);
 struct Adapter {
     server: Arc<Server>,
     stopping: CancellationToken,
+    storage_uploads: TaskTracker,
     connections: Arc<Semaphore>,
     snapshot_streams: Arc<Semaphore>,
     access: Option<LocalAccess>,
@@ -231,6 +236,7 @@ async fn serve_inner(
     let stopping = CancellationToken::new();
     let connections = Arc::new(Semaphore::new(CONNECTIONS as usize));
     let hosted = web.is_some();
+    let storage_uploads = TaskTracker::new();
     let adapter = Adapter {
         server,
         hosted,
@@ -243,6 +249,7 @@ async fn serve_inner(
         sign_in_limit: Arc::default(),
         trusted_sign_in_proxies: trusted_sign_in_proxies()?,
         stopping: stopping.clone(),
+        storage_uploads: storage_uploads.clone(),
         connections: connections.clone(),
         snapshot_streams: Arc::new(Semaphore::new(CONNECTIONS as usize)),
         access,
@@ -277,6 +284,8 @@ async fn serve_inner(
         }
     };
     stopping.cancel();
+    storage_uploads.close();
+    storage_uploads.wait().await;
     // Axum does not wait for upgraded connections. Permits include the upgrade
     // handshake, so none can escape this barrier and outlive storage shutdown.
     let _all = connections.acquire_many(CONNECTIONS).await;
@@ -331,6 +340,8 @@ fn routes(adapter: Adapter, worker: Option<axum::routing::MethodRouter>) -> Rout
         .route("/ws", get(upgrade))
         .route(crate::machine_wire::PATH, get(machine::upgrade))
         .route("/plugins", get(plugins))
+        .route(storage_http::UPLOAD, post(upload_file))
+        .route(storage_http::FILE, get(download_file).head(download_file))
         .route("/plugins/{id}/{revision}/assets/{*name}", get(plugin_asset));
     if adapter.hosted {
         app = app
@@ -432,7 +443,9 @@ async fn authorize(
         .map(MatchedPath::as_str);
     let members_route = adapter.hosted && members::matches_path(path);
     let worker_route = path == Some(RUNNER_WORKER_PATH);
-    let browser_route = worker_route
+    let storage_route = matches!(path, Some(storage_http::UPLOAD | storage_http::FILE));
+    let browser_route = storage_route
+        || worker_route
         || members_route
         || request.uri().path() == "/account"
         || request.uri().path() == "/ws"
@@ -463,9 +476,10 @@ async fn authorize(
     if path == Some(crate::machine_wire::PATH) {
         return next.run(request).await;
     }
-    let public = adapter.hosted
-        && (request.uri().path() == "/health"
-            || matches!(path, Some(sign_in::METHODS | sign_in::SIGN_IN)));
+    let public = storage_route
+        || (adapter.hosted
+            && (request.uri().path() == "/health"
+                || matches!(path, Some(sign_in::METHODS | sign_in::SIGN_IN))));
     if !public {
         let socket_bearer = (worker_route || path == Some("/ws"))
             .then(|| websocket_bearer(&headers))
@@ -506,6 +520,8 @@ async fn authorize(
 
 fn preflight_route(path: Option<&str>) -> Option<(&'static str, &'static str)> {
     match path {
+        Some(storage_http::UPLOAD) => Some(("POST", "content-type, x-file-name")),
+        Some(storage_http::FILE) => Some(("GET, HEAD", "range")),
         Some("/account") => Some(("GET, POST", "authorization")),
         Some(members::MEMBERS) => Some(("GET, POST", "authorization, content-type")),
         Some(members::LIVE) => Some(("GET", "authorization")),
@@ -548,6 +564,31 @@ fn same_http_origin(headers: &HeaderMap, origin: &axum::http::HeaderValue) -> bo
         .and_then(|host| host.to_str().ok())
         .and_then(|host| reqwest::Url::parse(&format!("http://{host}")).ok())
         .is_some_and(|url| origin.as_bytes() == url.origin().ascii_serialization().as_bytes())
+}
+
+async fn upload_file(
+    State(adapter): State<Adapter>,
+    Path(token): Path<String>,
+    headers: HeaderMap,
+    body: axum::body::Body,
+) -> Response {
+    storage_http::post(
+        adapter.server,
+        &adapter.storage_uploads,
+        token,
+        headers,
+        body,
+    )
+    .await
+}
+
+async fn download_file(
+    State(adapter): State<Adapter>,
+    Path(id): Path<String>,
+    method: Method,
+    headers: HeaderMap,
+) -> Response {
+    storage_http::get(&adapter.server, &id, method, headers).await
 }
 
 async fn health(State(adapter): State<Adapter>) -> Response {

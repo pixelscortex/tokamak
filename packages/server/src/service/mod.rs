@@ -122,6 +122,7 @@ impl std::error::Error for Error {}
 /// The caller's Tokio runtime must remain alive through close; embedded storage
 /// belongs on that runtime, outside the JavaScript executors.
 pub struct Server {
+    pub(crate) storage_folder: Arc<crate::storage::Folder>,
     commands: mpsc::Sender<Command>,
     // Shutdown must never compete for space with application calls.
     closing: mpsc::Sender<oneshot::Sender<Result<(), Error>>>,
@@ -199,6 +200,7 @@ impl WindowParent {
 }
 
 pub(crate) enum Command {
+    Storage(Box<storage::StorageCommand>),
     Connect(SessionAuth, oneshot::Sender<Result<Connection, Error>>),
     UpdateUser(crate::identity::User, oneshot::Sender<()>),
     MemberAdded(crate::identity::User, oneshot::Sender<()>),
@@ -295,6 +297,9 @@ struct Client {
 }
 
 struct Coordinator {
+    storage_folder: Arc<crate::storage::Folder>,
+    storage_records: crate::storage::Records,
+    storage_unlinks: tokio_util::task::TaskTracker,
     database: Database,
     pool: Arc<Pool>,
     bundle: Option<Arc<Bundle>>,
@@ -336,6 +341,7 @@ mod requests;
 mod server;
 mod session;
 mod startup;
+mod storage;
 mod subscriptions;
 mod window_state;
 
