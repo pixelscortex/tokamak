@@ -1,4 +1,8 @@
-use super::{Error, FileRecord, Progress, UploadLease, UploadState, now, random_id, unlink};
+use super::{
+    Claim, Error, FileRecord, UploadLease, UploadRecord, UploadState, now, part_size, random_id,
+    records::{RESUME_WINDOW_MS, START_WINDOW_MS},
+    unlink,
+};
 use crate::Server;
 use axum::{
     body::Body,
@@ -16,94 +20,207 @@ use tokio::{
 use tokio_util::{io::ReaderStream, task::TaskTracker};
 
 pub(crate) const UPLOAD: &str = "/storage/uploads/{token}";
+pub(crate) const CONTROL: &str = "/storage/control/uploads";
 pub(crate) const FILE: &str = "/storage/files/{id}";
 const SNIFF_BYTES: usize = 8192;
 
-pub(crate) async fn post(
+pub(crate) async fn head(server: &Server, token: String) -> Response {
+    let record = match server.upload_record(token).await {
+        Ok(record) => record,
+        Err(error) => return storage_error(error),
+    };
+    if expired(&record, false) {
+        return StatusCode::GONE.into_response();
+    }
+    upload_offset(server, &record, StatusCode::NO_CONTENT).await
+}
+
+pub(crate) async fn write(
     server: Arc<Server>,
     uploads: &TaskTracker,
     token: String,
+    method: Method,
     headers: HeaderMap,
     body: Body,
 ) -> Response {
+    let first = method == Method::POST;
     let lease = match server.claim_upload(token).await {
-        Ok(lease) => lease,
+        Ok(Claim::Acquired(lease)) => lease,
+        Ok(Claim::Busy(record)) => {
+            return upload_offset(&server, &record, StatusCode::CONFLICT).await;
+        }
+        Err(Error::UploadNotFound) if first => return StatusCode::GONE.into_response(),
         Err(error) => return storage_error(error),
     };
-    // Keep draining or settling the admitted body when Hyper drops the request
-    // future. In particular, a lost response cannot interrupt publication.
-    match uploads.spawn(upload(server, lease, headers, body)).await {
+    // Let a lost connection settle the bytes already received and let a lost
+    // response leave publication uninterrupted.
+    match uploads
+        .spawn(upload(server, lease, first, headers, body))
+        .await
+    {
         Ok(response) => response,
         Err(error) => internal(error),
     }
 }
 
+fn expired(record: &UploadRecord, first: bool) -> bool {
+    let window = if !first && record.has_started() {
+        RESUME_WINDOW_MS
+    } else {
+        START_WINDOW_MS
+    };
+    record.state == UploadState::Failed || now().saturating_sub(record.created_at) >= window
+}
+
+async fn upload_offset(server: &Server, record: &UploadRecord, status: StatusCode) -> Response {
+    match part_size(&server.storage_folder.part(&record.id)).await {
+        Ok(size) => offset_response(status, size, record.length),
+        Err(error) => internal(error),
+    }
+}
+
+fn offset_response(status: StatusCode, received: u64, length: Option<u64>) -> Response {
+    let mut response = Response::builder()
+        .status(status)
+        .header("upload-offset", received);
+    if let Some(length) = length {
+        response = response.header("upload-length", length);
+    }
+    response.body(Body::empty()).unwrap_or_else(internal)
+}
+
 async fn upload(
     server: Arc<Server>,
-    lease: UploadLease,
+    mut lease: UploadLease,
+    first: bool,
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    let record = &lease.record;
+    let record = &mut lease.record;
+    if expired(record, first) {
+        return StatusCode::GONE.into_response();
+    }
     let part = server.storage_folder.part(&record.id);
-    let length =
-        header_str(&headers, header::CONTENT_LENGTH).and_then(|value| value.parse::<u64>().ok());
-    let mut progress = Progress {
-        received: 0,
-        length: length.filter(|length| *length <= i64::MAX as u64),
-        state: UploadState::Open,
+    let size = match part_size(&part).await {
+        Ok(size) => size,
+        Err(error) => return failed(&server, record, &part, internal(error)).await,
     };
-    let result = receive(
-        &lease,
-        &part,
-        &headers,
-        body,
-        length,
-        &mut progress.received,
-    )
-    .await;
-    let file = match result {
-        Ok(file) => file,
-        Err(error) => {
-            let response = match error {
-                UploadError::TooLarge | UploadError::WrongType => {
-                    progress.state = UploadState::Failed;
-                    progress.received = 0;
-                    discard(&part).await;
-                    let status = match error {
-                        UploadError::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
-                        _ => StatusCode::UNSUPPORTED_MEDIA_TYPE,
-                    };
-                    status.into_response()
-                }
-                UploadError::Interrupted => StatusCode::BAD_REQUEST.into_response(),
-                UploadError::AlreadyStarted => return StatusCode::CONFLICT.into_response(),
-                UploadError::Removed => {
-                    discard(&part).await;
-                    return StatusCode::GONE.into_response();
-                }
-                UploadError::Io(error) => {
-                    progress.state = UploadState::Failed;
-                    // A failed write may have persisted only part of the chunk.
-                    progress.received = fs::metadata(&part).await.map_or(0, |meta| meta.len());
-                    internal(error)
-                }
-            };
-            return settle(&server, &record.id, &part, progress, response).await;
+    let started = record.has_started() || size != 0;
+    if first == started {
+        return offset_response(StatusCode::CONFLICT, size, record.length);
+    }
+    let body_length =
+        header_str(&headers, header::CONTENT_LENGTH).and_then(|value| value.parse::<u64>().ok());
+    if first {
+        if let Err(response) = begin_upload(&server, record, &part, &headers, body_length).await {
+            return response;
         }
+    } else {
+        let Some(offset) = number_header(&headers, "upload-offset") else {
+            return StatusCode::BAD_REQUEST.into_response();
+        };
+        if offset != size {
+            return offset_response(StatusCode::CONFLICT, size, record.length);
+        }
+    }
+    record.received = size;
+    let limit = record
+        .length
+        .unwrap_or(record.rules.max_size)
+        .min(record.rules.max_size);
+    if size > limit || body_length.is_some_and(|length| length > limit - size) {
+        return refuse(&server, record, &part, StatusCode::PAYLOAD_TOO_LARGE).await;
+    }
+    match receive(
+        &part,
+        body,
+        limit,
+        &mut record.received,
+        &lease.active.cancelled,
+    )
+    .await
+    {
+        Ok(()) => {}
+        Err(UploadError::TooLarge) => {
+            return refuse(&server, record, &part, StatusCode::PAYLOAD_TOO_LARGE).await;
+        }
+        Err(UploadError::Interrupted) => {
+            return settle(
+                &server,
+                record,
+                &part,
+                StatusCode::BAD_REQUEST.into_response(),
+            )
+            .await;
+        }
+        Err(UploadError::Removed) => {
+            discard(&part).await;
+            return StatusCode::GONE.into_response();
+        }
+        Err(UploadError::Io(error)) => {
+            return failed(&server, record, &part, internal(error)).await;
+        }
+    }
+    if record.length.is_some_and(|length| record.received < length) {
+        let response = offset_response(StatusCode::NO_CONTENT, record.received, record.length);
+        return settle(&server, record, &part, response).await;
+    }
+    publish(&server, record, &part).await
+}
+
+async fn begin_upload(
+    server: &Server,
+    record: &mut UploadRecord,
+    part: &Path,
+    headers: &HeaderMap,
+    body_length: Option<u64>,
+) -> Result<(), Response> {
+    let length = if headers.contains_key("upload-length") {
+        let Some(length) = number_header(headers, "upload-length") else {
+            return Err(StatusCode::BAD_REQUEST.into_response());
+        };
+        Some(length)
+    } else {
+        body_length
+    };
+    record.started = true;
+    record.length = length.filter(|&length| length <= i64::MAX as u64);
+    record.declared_type = header_str(headers, header::CONTENT_TYPE)
+        .and_then(|value| value.parse::<mime_guess::Mime>().ok())
+        .map(|mime| mime.to_string());
+    if record.rules.name.is_none() {
+        record.rules.name = headers
+            .get("x-file-name")
+            .and_then(|value| std::str::from_utf8(value.as_bytes()).ok())
+            .map(str::to_owned);
+    }
+    if length.is_some_and(|length| length > record.rules.max_size) {
+        return Err(refuse(server, record, part, StatusCode::PAYLOAD_TOO_LARGE).await);
+    }
+    // Preserve the total and declared metadata even if the process stops
+    // before the first body has been fully received.
+    server
+        .record_upload_progress(record.clone())
+        .await
+        .map_err(storage_error)
+}
+
+async fn publish(server: &Server, record: &mut UploadRecord, part: &Path) -> Response {
+    let file = match inspect(record, part).await {
+        Ok(Some(file)) => file,
+        Ok(None) => {
+            return refuse(server, record, part, StatusCode::UNSUPPORTED_MEDIA_TYPE).await;
+        }
+        Err(error) => return failed(server, record, part, internal(error)).await,
     };
     let blob = server.storage_folder.blob(&file.id);
-    if let Err(error) = fs::rename(&part, &blob).await {
-        progress.state = UploadState::Failed;
-        return settle(&server, &record.id, &part, progress, internal(error)).await;
+    if let Err(error) = fs::rename(part, &blob).await {
+        return failed(server, record, part, internal(error)).await;
     }
-
     let id = file.id.clone();
     if let Err(error) = server.finish_upload(&record.id, file).await {
         discard(&blob).await;
-        progress.state = UploadState::Failed;
-        progress.received = 0;
-        return settle(&server, &record.id, &part, progress, storage_error(error)).await;
+        return failed(server, record, part, storage_error(error)).await;
     }
     (
         StatusCode::OK,
@@ -113,11 +230,18 @@ async fn upload(
         .into_response()
 }
 
+fn number_header(headers: &HeaderMap, name: &'static str) -> Option<u64> {
+    let mut values = headers.get_all(name).iter();
+    let value = values.next()?.to_str().ok()?;
+    if values.next().is_some() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    value.parse().ok()
+}
+
 enum UploadError {
     TooLarge,
-    WrongType,
     Interrupted,
-    AlreadyStarted,
     Removed,
     Io(io::Error),
 }
@@ -129,92 +253,91 @@ impl From<io::Error> for UploadError {
 }
 
 async fn receive(
-    lease: &UploadLease,
     part: &Path,
-    headers: &HeaderMap,
     body: Body,
-    length: Option<u64>,
+    limit: u64,
     received: &mut u64,
-) -> Result<FileRecord, UploadError> {
-    let record = &lease.record;
-    let mut file = match OpenOptions::new()
-        .write(true)
-        .create_new(true)
+    cancelled: &tokio_util::sync::CancellationToken,
+) -> Result<(), UploadError> {
+    // The lease covers opening and closing the file, so maintenance can await
+    // its release before unlinking the part.
+    let mut file = OpenOptions::new()
+        .append(true)
+        .create(true)
         .open(part)
-        .await
-    {
-        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-            return Err(UploadError::AlreadyStarted);
-        }
-        result => result?,
-    };
-    if length.is_some_and(|length| length > record.rules.max_size) {
-        return Err(UploadError::TooLarge);
-    }
-    let mut hash = Sha256::new();
-    let mut prefix = Vec::with_capacity(SNIFF_BYTES);
+        .await?;
     let mut chunks = body.into_data_stream();
-    loop {
-        // Opening the part is outside this select: cancelling an in-flight
-        // filesystem open could create it after the cleanup already ran.
+    let complete = loop {
         let chunk = tokio::select! {
             biased;
-            _ = lease.cancelled.cancelled() => return Err(UploadError::Removed),
+            _ = cancelled.cancelled() => {
+                file.flush().await?;
+                return Err(UploadError::Removed);
+            }
+
             chunk = chunks.next() => chunk,
         };
-        let Some(chunk) = chunk else {
-            break;
+        let chunk = match chunk {
+            None => break true,
+            Some(Err(_)) => break false,
+            Some(Ok(chunk)) => chunk,
         };
-        let Ok(chunk) = chunk else {
-            file.flush().await?;
-            return Err(UploadError::Interrupted);
-        };
-        if chunk.len() as u64 > record.rules.max_size - *received {
+        if chunk.len() as u64 > limit - *received {
             file.flush().await?;
             return Err(UploadError::TooLarge);
         }
         file.write_all(&chunk).await?;
         *received += chunk.len() as u64;
-        hash.update(&chunk);
-        let sniff = (SNIFF_BYTES - prefix.len()).min(chunk.len());
-        prefix.extend_from_slice(&chunk[..sniff]);
-    }
+    };
     file.flush().await?;
-    if length.is_some_and(|length| length != *received) {
-        return Err(UploadError::Interrupted);
+    file.sync_data().await?;
+    if complete {
+        Ok(())
+    } else {
+        Err(UploadError::Interrupted)
     }
+}
 
-    let content_type = infer::get(&prefix).map_or_else(
+async fn inspect(record: &UploadRecord, part: &Path) -> io::Result<Option<FileRecord>> {
+    let mut file = File::open(part).await?;
+    let mut buffer = vec![0; 64 * 1024];
+    let sniff = record.received.min(SNIFF_BYTES as u64) as usize;
+    file.read_exact(&mut buffer[..sniff]).await?;
+    let content_type = infer::get(&buffer[..sniff]).map_or_else(
         || {
-            header_str(headers, header::CONTENT_TYPE)
-                .and_then(|value| value.parse::<mime_guess::Mime>().ok())
-                .map_or_else(
-                    || "application/octet-stream".into(),
-                    |mime| mime.to_string(),
-                )
+            record
+                .declared_type
+                .clone()
+                .unwrap_or_else(|| "application/octet-stream".into())
         },
         |sniffed| sniffed.mime_type().into(),
     );
     if !accepts(&record.rules.accept, &content_type) {
-        return Err(UploadError::WrongType);
+        return Ok(None);
     }
-    file.sync_all().await?;
-    Ok(FileRecord {
+
+    // Read the entire part, including bytes written by previous requests or
+    // server processes. Async reads yield between chunks.
+    let mut hash = Sha256::new();
+    hash.update(&buffer[..sniff]);
+    loop {
+        let len = file.read(&mut buffer).await?;
+        if len == 0 {
+            break;
+        }
+        hash.update(&buffer[..len]);
+    }
+    Ok(Some(FileRecord {
         id: random_id()?,
         plugin: record.rules.plugin.clone(),
         field: record.rules.field.clone(),
         path: record.rules.path.clone(),
-        name: record.rules.name.clone().or_else(|| {
-            let value = headers.get("x-file-name")?;
-            std::str::from_utf8(value.as_bytes())
-                .ok()
-                .map(str::to_owned)
-        }),
+        name: record.rules.name.clone(),
         content_type,
-        size: *received,
+        size: record.received,
         sha256: format!("{:x}", hash.finalize()),
         created_at: now(),
-    })
+    }))
 }
 
 fn accepts(patterns: &[String], content_type: &str) -> bool {
@@ -233,12 +356,11 @@ fn accepts(patterns: &[String], content_type: &str) -> bool {
 
 async fn settle(
     server: &Server,
-    id: &str,
+    record: &UploadRecord,
     part: &Path,
-    progress: Progress,
     response: Response,
 ) -> Response {
-    match server.record_upload_progress(id, progress).await {
+    match server.record_upload_progress(record.clone()).await {
         Ok(()) => response,
         Err(Error::Gone) => {
             discard(part).await;
@@ -246,6 +368,33 @@ async fn settle(
         }
         Err(error) => storage_error(error),
     }
+}
+
+async fn failed(
+    server: &Server,
+    record: &mut UploadRecord,
+    part: &Path,
+    response: Response,
+) -> Response {
+    record.state = UploadState::Failed;
+    record.received = part_size(part).await.unwrap_or(record.received);
+    settle(server, record, part, response).await
+}
+
+async fn refuse(
+    server: &Server,
+    record: &mut UploadRecord,
+    part: &Path,
+    status: StatusCode,
+) -> Response {
+    // Commit the refusal before discarding bytes so a restart cannot revive it.
+    record.state = UploadState::Failed;
+    record.received = 0;
+    let response = settle(server, record, part, status.into_response()).await;
+    if response.status() == status {
+        discard(part).await;
+    }
+    response
 }
 
 async fn discard(path: &Path) {
@@ -384,9 +533,10 @@ fn header_str(headers: &HeaderMap, name: impl header::AsHeaderName) -> Option<&s
     headers.get(name)?.to_str().ok()
 }
 
-fn storage_error(error: Error) -> Response {
+pub(crate) fn storage_error(error: Error) -> Response {
     match error {
-        Error::PathTaken | Error::UploadStarted => StatusCode::CONFLICT.into_response(),
+        Error::PathTaken => StatusCode::CONFLICT.into_response(),
+        Error::UploadNotFound => StatusCode::NOT_FOUND.into_response(),
         Error::Gone => StatusCode::GONE.into_response(),
         Error::Service(crate::Error::Closed | crate::Error::Overloaded) => {
             StatusCode::SERVICE_UNAVAILABLE.into_response()

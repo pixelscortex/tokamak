@@ -10,13 +10,19 @@ use tokio_util::sync::CancellationToken;
 const BY_PLUGIN: &str = "by_plugin";
 const BY_PATH: &str = "by_path";
 const BY_TOKEN: &str = "by_token";
-const TOKEN_LIFETIME_MS: u64 = 60 * 60 * 1000;
+pub(super) const START_WINDOW_MS: u64 = 60 * 60 * 1000;
+pub(super) const RESUME_WINDOW_MS: u64 = 24 * START_WINDOW_MS;
 
 pub(crate) struct Records {
     files: Table,
     uploads: Table,
-    // A second POST must never truncate or append to the first one's part.
-    active: HashMap<String, Weak<CancellationToken>>,
+    // Only one request may write each part at a time.
+    active: HashMap<String, Weak<ActiveUpload>>,
+}
+
+pub(crate) enum Claim {
+    Acquired(UploadLease),
+    Busy(UploadRecord),
 }
 
 /// The table handles can enter plugin calls without sharing HTTP leases.
@@ -28,22 +34,32 @@ pub(crate) struct RecordTables {
 
 pub(crate) struct UploadLease {
     pub record: UploadRecord,
-    pub cancelled: Arc<CancellationToken>,
+    pub active: Arc<ActiveUpload>,
 }
 
-pub(crate) struct Progress {
-    pub received: u64,
-    pub length: Option<u64>,
-    pub state: UploadState,
+pub(crate) struct ActiveUpload {
+    pub cancelled: CancellationToken,
+    settled: CancellationToken,
+}
+
+impl Drop for UploadLease {
+    fn drop(&mut self) {
+        self.active.settled.cancel();
+    }
 }
 
 #[derive(Default)]
 pub(crate) struct Removed {
     files: Vec<String>,
     uploads: Vec<String>,
+    settling: Vec<CancellationToken>,
 }
 
 impl Removed {
+    pub fn upload_count(&self) -> usize {
+        self.uploads.len()
+    }
+
     pub fn files(files: Vec<String>) -> Self {
         Self {
             files,
@@ -52,6 +68,9 @@ impl Removed {
     }
 
     pub async fn unlink(self, folder: &Folder) -> io::Result<()> {
+        for settled in self.settling {
+            settled.cancelled().await;
+        }
         let mut result = Ok(());
         for path in self
             .files
@@ -107,11 +126,10 @@ impl Records {
         write(tx, result).await
     }
 
-    pub async fn claim(&mut self, db: &Database, token: &str) -> Result<UploadLease> {
+    pub async fn upload(&self, db: &Database, token: &str) -> Result<UploadRecord> {
         if !valid_id(token) {
-            return Err(Error::Gone);
+            return Err(Error::UploadNotFound);
         }
-
         let mut tx = db.read_only().await?;
         let rows = tx
             .query(&self.uploads)
@@ -121,26 +139,27 @@ impl Records {
             .collect()
             .await;
         tx.rollback().await?;
-        let record: UploadRecord = rows?
+        rows?
             .into_iter()
             .next()
             .map(decode)
             .transpose()?
-            .ok_or(Error::Gone)?;
-        if now().saturating_sub(record.created_at) >= TOKEN_LIFETIME_MS
-            || record.state == UploadState::Failed
-        {
-            return Err(Error::Gone);
-        }
+            .ok_or(Error::UploadNotFound)
+    }
 
+    pub async fn claim(&mut self, db: &Database, token: &str) -> Result<Claim> {
+        let record = self.upload(db, token).await?;
         self.active.retain(|_, lease| lease.strong_count() != 0);
-        if record.received != 0 || self.active.contains_key(&record.id) {
-            return Err(Error::UploadStarted);
+        if self.active.contains_key(&record.id) {
+            return Ok(Claim::Busy(record));
         }
-        let cancelled = Arc::new(CancellationToken::new());
+        let active = Arc::new(ActiveUpload {
+            cancelled: CancellationToken::new(),
+            settled: CancellationToken::new(),
+        });
         self.active
-            .insert(record.id.clone(), Arc::downgrade(&cancelled));
-        Ok(UploadLease { record, cancelled })
+            .insert(record.id.clone(), Arc::downgrade(&active));
+        Ok(Claim::Acquired(UploadLease { record, active }))
     }
 
     pub async fn finish(&self, db: &Database, upload_id: &str, file: FileRecord) -> Result<()> {
@@ -167,19 +186,41 @@ impl Records {
         write(tx, result).await
     }
 
-    pub async fn progress(&self, db: &Database, upload_id: &str, progress: Progress) -> Result<()> {
-        let upload = Id::new(self.uploads.clone(), upload_id)?;
+    pub async fn progress(&self, db: &Database, record: UploadRecord) -> Result<()> {
+        let upload = Id::new(self.uploads.clone(), &record.id)?;
         let mut tx = db.begin().await?;
         let result = async {
-            let mut record: UploadRecord = decode(tx.get(&upload).await?.ok_or(Error::Gone)?)?;
-            record.received = progress.received;
-            record.length = progress.length;
-            record.state = progress.state;
+            if tx.get(&upload).await?.is_none() {
+                return Err(Error::Gone);
+            }
             tx.replace(&upload, encode(&record)?).await?;
             Ok(())
         }
         .await;
         write(tx, result).await
+    }
+
+    pub async fn uploads(&self, db: &Database) -> Result<Vec<UploadRecord>> {
+        let mut tx = db.read_only().await?;
+        let rows = tx.query(&self.uploads).collect().await;
+        tx.rollback().await?;
+        rows?.into_iter().map(decode).collect()
+    }
+
+    pub async fn remove_uploads(&mut self, db: &Database) -> Result<Removed> {
+        let mut tx = db.begin().await?;
+        let result = async {
+            let mut removed = Removed::default();
+            for row in tx.query(&self.uploads).collect().await? {
+                tx.delete(&row.id).await?;
+                removed.uploads.push(row.id.key().to_owned());
+            }
+            Ok(removed)
+        }
+        .await;
+        let mut removed = write(tx, result).await?;
+        self.cancel_uploads(&mut removed);
+        Ok(removed)
     }
 
     pub async fn file(&self, db: &Database, id: &str) -> Result<Option<FileRecord>> {
@@ -242,12 +283,17 @@ impl Records {
         }
         .await;
         write(tx, result).await?;
+        self.cancel_uploads(&mut removed);
+        Ok(removed)
+    }
+
+    fn cancel_uploads(&mut self, removed: &mut Removed) {
         for id in &removed.uploads {
             if let Some(lease) = self.active.remove(id).and_then(|lease| lease.upgrade()) {
-                lease.cancel();
+                lease.cancelled.cancel();
+                removed.settling.push(lease.settled.clone());
             }
         }
-        Ok(removed)
     }
 }
 
@@ -269,6 +315,8 @@ impl RecordTables {
             received: 0,
             length: None,
             created_at: now(),
+            started: false,
+            declared_type: None,
             state: UploadState::Open,
             token_hash: token_hash(&token),
         };
