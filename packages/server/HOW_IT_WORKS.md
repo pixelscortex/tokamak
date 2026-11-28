@@ -97,6 +97,28 @@ action: summarize
 
 Actions run on their **own lane**, so a 2-minute AI call never blocks your notes. They never hold a database transaction open.
 
+## Flow 4: a file (built)
+
+```
+UI:  const { url } = await openUpload({ name })     // a plugin mutation
+     const { id } = await sendFile(url, file)
+     await addAttachment({ name, file: id })
+
+1  mutation           ctx.storage.upload("attachments.file") writes an upload
+                      record and returns a short-lived upload URL
+2  window → server    the bytes, over HTTP on the same port (never the
+                      WebSocket); a broken upload continues from where it stopped
+3  server             streams to the storage folder, checks size and type,
+                      computes SHA-256, writes the FILE RECORD, answers the id
+4  mutation           saves the id in a row
+5  any window         a query reads the row and ctx.storage.url(id); the window
+                      fetches the bytes by that link
+```
+
+The bytes sit in the storage folder beside the database; the database holds only the file record. Bytes never change: a new upload is a new id. File records are live like rows, so a screen updates when a file is added or deleted. Anyone who has a link can read the file.
+
+The local part moves files on a person's disk with `ctx.storage.uploadFile` and `ctx.storage.downloadTo`; the Runner streams them natively and checks the SHA-256 on download.
+
 ## Plugins calling plugins
 
 Plugin A can call plugin B only through the functions B lists in its `exports` file. The call joins A's transaction, so if A fails afterwards, B's writes are undone too. Plugins never read each other's tables.
@@ -134,3 +156,4 @@ We're building **our own runtime that sits on the database**: SurrealDB stores, 
 - `packages/runtime/ROUTING.md`: window routing.
 - `packages/runtime/PLUGINS.md`: the desktop plugin loader (paged catalog, lazy UI, hot reload).
 - `packages/engine/WEB_APIS.md`: the web APIs that actions get.
+- [File storage](src/storage/README.md): upload and download routes, file records, and disk layout.

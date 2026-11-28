@@ -5,6 +5,7 @@ use crate::{
     Server,
     identity::{AuthContext, DeviceSocket, Identities, RevokeError, Role, User},
     protocol::Request,
+    storage::http as storage_http,
 };
 use axum::{
     Extension, Router,
@@ -33,7 +34,10 @@ use tokio::{
 };
 
 use subtle::ConstantTimeEq as _;
-use tokio_util::sync::{CancellationToken, WaitForCancellationFutureOwned};
+use tokio_util::{
+    sync::{CancellationToken, WaitForCancellationFutureOwned},
+    task::TaskTracker,
+};
 
 pub use crate::web::HostedWeb;
 
@@ -60,6 +64,7 @@ const LAST_SEEN_FLUSH_INTERVAL: Duration = Duration::from_secs(60);
 struct Adapter {
     server: Arc<Server>,
     stopping: CancellationToken,
+    storage_uploads: TaskTracker,
     connections: Arc<Semaphore>,
     snapshot_streams: Arc<Semaphore>,
     access: Option<LocalAccess>,
@@ -231,6 +236,7 @@ async fn serve_inner(
     let stopping = CancellationToken::new();
     let connections = Arc::new(Semaphore::new(CONNECTIONS as usize));
     let hosted = web.is_some();
+    let storage_uploads = TaskTracker::new();
     let adapter = Adapter {
         server,
         hosted,
@@ -243,6 +249,7 @@ async fn serve_inner(
         sign_in_limit: Arc::default(),
         trusted_sign_in_proxies: trusted_sign_in_proxies()?,
         stopping: stopping.clone(),
+        storage_uploads: storage_uploads.clone(),
         connections: connections.clone(),
         snapshot_streams: Arc::new(Semaphore::new(CONNECTIONS as usize)),
         access,
@@ -277,6 +284,8 @@ async fn serve_inner(
         }
     };
     stopping.cancel();
+    storage_uploads.close();
+    storage_uploads.wait().await;
     // Axum does not wait for upgraded connections. Permits include the upgrade
     // handshake, so none can escape this barrier and outlive storage shutdown.
     let _all = connections.acquire_many(CONNECTIONS).await;
@@ -331,6 +340,11 @@ fn routes(adapter: Adapter, worker: Option<axum::routing::MethodRouter>) -> Rout
         .route("/ws", get(upgrade))
         .route(crate::machine_wire::PATH, get(machine::upgrade))
         .route("/plugins", get(plugins))
+        .route(
+            storage_http::UPLOAD,
+            post(upload_file).patch(upload_file).head(upload_status),
+        )
+        .route(storage_http::FILE, get(download_file).head(download_file))
         .route("/plugins/{id}/{revision}/assets/{*name}", get(plugin_asset));
     if adapter.hosted {
         app = app
@@ -347,6 +361,12 @@ fn routes(adapter: Adapter, worker: Option<axum::routing::MethodRouter>) -> Rout
         app = app
             .route("/shutdown", post(stop))
             .route("/plugins/{id}/reload", post(reload_plugin));
+    }
+    if adapter.access.is_some() || adapter.runner_control.is_some() {
+        app = app.route(
+            storage_http::CONTROL,
+            get(list_uploads).post(remove_uploads),
+        );
     }
     #[cfg(not(feature = "local-runtime"))]
     {
@@ -432,7 +452,9 @@ async fn authorize(
         .map(MatchedPath::as_str);
     let members_route = adapter.hosted && members::matches_path(path);
     let worker_route = path == Some(RUNNER_WORKER_PATH);
-    let browser_route = worker_route
+    let storage_route = matches!(path, Some(storage_http::UPLOAD | storage_http::FILE));
+    let browser_route = storage_route
+        || worker_route
         || members_route
         || request.uri().path() == "/account"
         || request.uri().path() == "/ws"
@@ -463,9 +485,10 @@ async fn authorize(
     if path == Some(crate::machine_wire::PATH) {
         return next.run(request).await;
     }
-    let public = adapter.hosted
-        && (request.uri().path() == "/health"
-            || matches!(path, Some(sign_in::METHODS | sign_in::SIGN_IN)));
+    let public = storage_route
+        || (adapter.hosted
+            && (request.uri().path() == "/health"
+                || matches!(path, Some(sign_in::METHODS | sign_in::SIGN_IN))));
     if !public {
         let socket_bearer = (worker_route || path == Some("/ws"))
             .then(|| websocket_bearer(&headers))
@@ -476,15 +499,12 @@ async fn authorize(
             .and_then(|v| v.strip_prefix("Bearer "));
         // A control credential authorizes exactly these operations and never
         // establishes a workspace identity or authenticates a socket.
-        if matches!(
-            (request.method(), path),
-            (&Method::GET, Some("/plugins")) | (&Method::POST, Some("/plugins/{id}/reload"))
-        ) && bearer
-            .zip(adapter.runner_control.as_deref())
-            .is_some_and(|(actual, expected)| {
-                bool::from(actual.as_bytes().ct_eq(expected.as_bytes()))
-            })
-        {
+        if runner_control_authorized(
+            request.method(),
+            path,
+            bearer,
+            adapter.runner_control.as_deref(),
+        ) {
             return with_origin(next.run(request).await, origin);
         }
         let actual = bearer.or(socket_bearer.as_deref()).unwrap_or_default();
@@ -494,7 +514,8 @@ async fn authorize(
             return with_origin(StatusCode::UNAUTHORIZED.into_response(), origin);
         };
         let path = request.uri().path();
-        if ((path == "/shutdown" || path.ends_with("/reload")) && auth.user.role != Role::Owner)
+        if ((path == "/shutdown" || path == storage_http::CONTROL || path.ends_with("/reload"))
+            && auth.user.role != Role::Owner)
             || (members_route && !members::can_manage(auth.user.role))
         {
             return with_origin(StatusCode::FORBIDDEN.into_response(), origin);
@@ -504,8 +525,30 @@ async fn authorize(
     with_origin(next.run(request).await, origin)
 }
 
+fn runner_control_authorized(
+    method: &Method,
+    path: Option<&str>,
+    bearer: Option<&str>,
+    control: Option<&str>,
+) -> bool {
+    let allowed = match *method {
+        Method::GET => matches!(path, Some("/plugins" | storage_http::CONTROL)),
+        Method::POST => matches!(path, Some("/plugins/{id}/reload" | storage_http::CONTROL)),
+        _ => false,
+    };
+    allowed
+        && bearer.zip(control).is_some_and(|(actual, expected)| {
+            bool::from(actual.as_bytes().ct_eq(expected.as_bytes()))
+        })
+}
+
 fn preflight_route(path: Option<&str>) -> Option<(&'static str, &'static str)> {
     match path {
+        Some(storage_http::UPLOAD) => Some((
+            "POST, PATCH, HEAD",
+            "upload-offset, upload-length, content-type, x-file-name",
+        )),
+        Some(storage_http::FILE) => Some(("GET, HEAD", "range")),
         Some("/account") => Some(("GET, POST", "authorization")),
         Some(members::MEMBERS) => Some(("GET, POST", "authorization, content-type")),
         Some(members::LIVE) => Some(("GET", "authorization")),
@@ -548,6 +591,70 @@ fn same_http_origin(headers: &HeaderMap, origin: &axum::http::HeaderValue) -> bo
         .and_then(|host| host.to_str().ok())
         .and_then(|host| reqwest::Url::parse(&format!("http://{host}")).ok())
         .is_some_and(|url| origin.as_bytes() == url.origin().ascii_serialization().as_bytes())
+}
+
+async fn upload_file(
+    State(adapter): State<Adapter>,
+    Path(token): Path<String>,
+    method: Method,
+    headers: HeaderMap,
+    body: axum::body::Body,
+) -> Response {
+    expose_upload_headers(
+        storage_http::write(
+            adapter.server,
+            &adapter.storage_uploads,
+            token,
+            method,
+            headers,
+            body,
+        )
+        .await,
+    )
+}
+
+async fn upload_status(State(adapter): State<Adapter>, Path(token): Path<String>) -> Response {
+    expose_upload_headers(storage_http::head(&adapter.server, token).await)
+}
+
+fn expose_upload_headers(mut response: Response) -> Response {
+    response.headers_mut().insert(
+        "access-control-expose-headers",
+        axum::http::HeaderValue::from_static("Upload-Offset, Upload-Length"),
+    );
+    response
+}
+
+async fn list_uploads(State(adapter): State<Adapter>) -> Response {
+    match adapter.server.storage_uploads().await {
+        Ok(uploads) => match serde_json::to_string(&uploads) {
+            Ok(body) => storage_control_response(body),
+            Err(error) => storage_http::storage_error(error.into()),
+        },
+        Err(error) => storage_http::storage_error(error),
+    }
+}
+
+async fn remove_uploads(State(adapter): State<Adapter>) -> Response {
+    match adapter.server.remove_storage_uploads().await {
+        Ok(removed) => {
+            storage_control_response(serde_json::json!({ "removed": removed }).to_string())
+        }
+        Err(error) => storage_http::storage_error(error),
+    }
+}
+
+fn storage_control_response(body: String) -> Response {
+    ([("content-type", "application/json")], body).into_response()
+}
+
+async fn download_file(
+    State(adapter): State<Adapter>,
+    Path(id): Path<String>,
+    method: Method,
+    headers: HeaderMap,
+) -> Response {
+    storage_http::get(&adapter.server, &id, method, headers).await
 }
 
 async fn health(State(adapter): State<Adapter>) -> Response {

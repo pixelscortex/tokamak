@@ -258,6 +258,48 @@ An action result is one wire response under the same inclusive 1 MiB limit: an
 oversized result fails only that call. No Node/Bun runtime, plugin grant prompt,
 marketplace, signing, Wasm or untrusted sandbox ships here.
 
+### File storage
+
+Use a top-level `v.file({ accept?, maxSize? })` field for a file ID, for example
+`attachments: defineTable({ file: v.file({ accept: ["image/*"], maxSize: 20_000_000 }) })`.
+Omit `accept` to allow any type. The default `maxSize` is 100,000,000 bytes.
+The server resolves the calling plugin's rules when it opens an upload. POST
+the bytes to the returned URL; the response contains the file ID. A rejected
+type returns HTTP 415, and a file over the size limit returns HTTP 413.
+
+| Call                                                              | Where                   | Result                                                                  |
+| ----------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
+| `ctx.storage.upload("table.field", { path?, name? })`             | Mutation, action        | `{ url }` with a short-lived upload path                                |
+| `ctx.storage.get(id)`, `ctx.storage.byPath(path)`                 | Query, mutation, action | File record or `null`                                                   |
+| `ctx.storage.list({ prefix? })`                                   | Query, mutation, action | Files in path order, with unnamed files last when no prefix is supplied |
+| `ctx.storage.url(id)`                                             | Query, mutation, action | Download link or `null`                                                 |
+| `ctx.storage.delete(id)`                                          | Mutation                | Removes the file when the mutation commits                              |
+| `ctx.storage.bytes(id)`, `ctx.storage.text(id)`                   | Action                  | `Uint8Array` or UTF-8 string                                            |
+| `ctx.storage.store(data, "table.field", { path?, name?, type? })` | Action                  | Stores a `Uint8Array` or string and returns its file ID                 |
+
+Here, action means a server action or HTTP action. An action running on a
+Runner cannot use these content methods. `store` applies the field's size and
+type rules and refuses a path already taken by the plugin. It uses the
+declared `type` when it cannot identify the type from the bytes. `text` and
+`bytes` fail if the file does not exist in the calling plugin. All three
+content methods have a 32 MiB limit. Use the upload URL and download link for
+bigger files.
+
+```ts
+const id = await ctx.storage.store("month,total\n2026-11,42", "reports.file", {
+  path: "reports/2026-11.csv",
+  name: "2026-11.csv",
+  type: "text/csv",
+});
+const text = await ctx.storage.text(id);
+```
+
+Metadata is scoped to the calling plugin. Subscribed queries refresh when
+their file reads change. Rows store IDs, never URLs; the SDK checks that each
+ID exists and belongs to that field. Bytes never change. Anyone with the
+download link can read the file. The link uses the public server origin when
+known.
+
 ## Caller identity
 
 The core query `auth:caller` takes `{}` and returns the current connection's

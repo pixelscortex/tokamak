@@ -5,6 +5,7 @@
 use crate::data::{self, DataSpace, Order, Table, Transaction, json_equal, json_object};
 use crate::identity::CallNote;
 use crate::protocol::{CallError, failure_kind};
+use crate::storage::{Folder, RecordTables, Removed};
 use engine::{Bundle, Determinism, ModuleCall, OpRegistry, Pool};
 use serde_json::{Value as Json, json};
 use std::sync::Arc;
@@ -25,10 +26,16 @@ struct TransactionContext {
     active_stages: Arc<std::sync::Mutex<Vec<TimeoutLabel>>>,
     reads: Arc<Mutex<ReadSet>>,
     machines: Arc<crate::actions::Machines>,
+    storage: RecordTables,
+    removed_files: Arc<Mutex<Vec<String>>>,
 }
 
 impl TransactionContext {
-    fn new(tx: Transaction, machines: Arc<crate::actions::Machines>) -> Self {
+    fn new(
+        tx: Transaction,
+        machines: Arc<crate::actions::Machines>,
+        storage: RecordTables,
+    ) -> Self {
         Self {
             shared: Arc::new(Mutex::new(Some(tx))),
             observations: Arc::default(),
@@ -37,6 +44,8 @@ impl TransactionContext {
             active_stages: Arc::default(),
             reads: Arc::default(),
             machines,
+            storage,
+            removed_files: Arc::default(),
         }
     }
 
@@ -142,6 +151,8 @@ pub(crate) struct Invocation<'a> {
     pub determinism: Determinism,
     pub note: CallNote,
     pub machines: Arc<crate::actions::Machines>,
+    pub storage: RecordTables,
+    pub storage_folder: &'a Folder,
 }
 
 pub(crate) async fn invoke(db: &data::Database, pool: &Pool, invocation: Invocation<'_>) -> Call {
@@ -155,6 +166,8 @@ pub(crate) async fn invoke(db: &data::Database, pool: &Pool, invocation: Invocat
         determinism,
         note,
         machines,
+        storage,
+        storage_folder,
     } = invocation;
     let note = match plugins.as_ref().and_then(|loaded| loaded.targets.get(name)) {
         Some(target) => note.with_root_args(&target.args, &args),
@@ -179,7 +192,7 @@ pub(crate) async fn invoke(db: &data::Database, pool: &Pool, invocation: Invocat
         }
     };
 
-    let context = TransactionContext::new(tx, machines);
+    let context = TransactionContext::new(tx, machines, storage);
 
     let ops = operations(
         context.clone(),
@@ -210,6 +223,15 @@ pub(crate) async fn invoke(db: &data::Database, pool: &Pool, invocation: Invocat
 
     let result = context.result(result, mutation, &observed);
     let result = finish_transaction(tx, result, mutation, &mut observed).await;
+    if mutation
+        && result
+            .as_ref()
+            .is_ok_and(|value| failure_kind(value).is_none())
+    {
+        let removed = std::mem::take(&mut *context.removed_files.lock().await);
+        // The metadata is committed; unlink logs any failure without changing the call result.
+        let _ = Removed::files(removed).unlink(storage_folder).await;
+    }
     Call {
         result,
         reads: std::mem::take(&mut *context.reads.lock().await),
@@ -249,20 +271,21 @@ impl CallScope {
     fn nest(
         self,
         child: Self,
-        shared: SharedTransaction,
+        transaction: TransactionContext,
         mutation: bool,
         call: ModuleCall,
     ) -> ModuleCall {
-        let opening = shared.clone();
+        let opening = transaction.clone();
         call.with_scope(
             async move {
                 let guard = self.enter().await?;
                 let savepoint = if mutation {
-                    let mut shared = opening.lock().await;
+                    let mut shared = opening.shared.lock().await;
                     let tx = shared
                         .as_mut()
                         .ok_or("invocation transaction is finished")?;
-                    Some(Box::pin(tx.savepoint()).await.map_err(|e| e.to_string())?)
+                    let mark = Box::pin(tx.savepoint()).await.map_err(|e| e.to_string())?;
+                    Some((mark, opening.removed_files.lock().await.len()))
                 } else {
                     None
                 };
@@ -272,14 +295,22 @@ impl CallScope {
                 let _parent = parent;
                 // Settle this scope before other calls can enter the parent.
                 child.close().await;
-                if let Some(mark) = savepoint {
-                    let mut shared = shared.lock().await;
+                if let Some((mark, removed_count)) = savepoint {
+                    let mut shared = transaction.shared.lock().await;
                     let tx = shared
                         .as_mut()
                         .ok_or("invocation transaction is finished")?;
-                    Box::pin(tx.finish_savepoint(mark, failure_kind(&value).is_some()))
+                    let rollback = failure_kind(&value).is_some();
+                    Box::pin(tx.finish_savepoint(mark, rollback))
                         .await
                         .map_err(|e| e.to_string())?;
+                    if rollback {
+                        transaction
+                            .removed_files
+                            .lock()
+                            .await
+                            .truncate(removed_count);
+                    }
                 }
                 Ok(value)
             },
@@ -310,6 +341,7 @@ fn operations(
     }
 
     if let Some((plugins, owner)) = graph {
+        storage_operations::register(&mut ops, &tx, &scope, writable, plugins.clone(), &owner);
         tx.machines
             .register_list(&mut ops, owner.clone(), &note)
             .expect("unique operation");
@@ -367,7 +399,7 @@ fn operations(
                 };
                 Ok(scope
                     .clone()
-                    .nest(child_scope, tx.shared.clone(), target.mutation, call))
+                    .nest(child_scope, tx.clone(), target.mutation, call))
             })();
 
             if let Err(error) = &resolved {
@@ -385,6 +417,7 @@ use database_operations::{field, text};
 
 mod database_queries;
 pub(crate) mod hooks;
+mod storage_operations;
 pub(crate) mod triggers;
 
 pub(crate) mod process_frames;

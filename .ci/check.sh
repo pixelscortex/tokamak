@@ -107,7 +107,7 @@ case "$1" in
     cargo test --locked -p server --lib runner_assets_follow_the_build
     echo "Timing Rust integration: Runner"
     time CI=1 cargo test --locked -p server \
-      --test caller_actions --test runner_routing --test action_placement \
+      --test caller_actions --test runner_routing --test action_placement --test storage_local \
       --test connected_runner --test plugin_machines --test http_actions
 
     # The lifecycle executable exercises launch_runner; the Runner itself

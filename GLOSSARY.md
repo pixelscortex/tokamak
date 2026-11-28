@@ -114,6 +114,24 @@ _Avoid_: Checkpoint, backup, diff.
 The points before and after agent work at which other plugins can act on a turn. They run in the provider’s plugin process; cancellation is delivered to the hook’s own signal.
 _Avoid_: Interceptors, middleware, callbacks (when referring to the extension points).
 
+### Files
+
+**File**:
+Bytes a plugin stored on the server, known by a server-issued id. The bytes never change.
+_Avoid_: Blob, object, attachment (when the stored bytes are meant).
+
+**File record**:
+The row the server keeps for a file: id, size, type, name, path and SHA-256.
+_Avoid_: Metadata, file row, storage entry.
+
+**Upload**:
+One transfer of bytes to the server that ends in a file. It can stop and continue.
+_Avoid_: Multipart upload, transfer, session.
+
+**Storage folder**:
+The folder beside the database where the server keeps file bytes.
+_Avoid_: Bucket, volume, blob store.
+
 ### Plugins
 
 **Contract**:

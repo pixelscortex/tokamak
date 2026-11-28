@@ -35,6 +35,8 @@ impl Coordinator {
                 &self.pool,
                 host::Invocation {
                     machines: self.runner.clone(),
+                    storage: self.storage_records.tables(),
+                    storage_folder: &self.storage_folder,
                     bundle: self.bundle.clone(),
                     name,
                     args: args.clone(),

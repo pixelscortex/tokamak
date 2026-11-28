@@ -6,6 +6,7 @@ import type { Id, JsonValue } from "./values";
 
 export type ValidatorDescription =
   | { kind: "string" | "number" | "boolean" | "null" | "any" }
+  | { kind: "file"; accept: readonly string[]; maxSize: number }
   | { kind: "literal"; value: string | number | boolean | null }
   | { kind: "id" | "ref"; table: string }
   | { kind: "array"; item: ValidatorDescription }
@@ -71,7 +72,19 @@ function validator<T>(description: ValidatorDescription): Validator<T> {
   });
 }
 
+export interface FileOptions {
+  accept?: readonly string[];
+  maxSize?: number;
+}
+
 export const v = {
+  file: ({ accept = [], maxSize = 100_000_000 }: FileOptions = {}) => {
+    if (!Number.isSafeInteger(maxSize) || maxSize < 0)
+      throw new Error("v.file maxSize must be a nonnegative safe integer");
+    if (!Array.isArray(accept) || [...accept].some((pattern) => typeof pattern !== "string"))
+      throw new Error("v.file accept must be an array of MIME patterns");
+    return validator<string>({ kind: "file", accept: Object.freeze([...accept]), maxSize });
+  },
   string: () => validator<string>({ kind: "string" }),
   number: () => validator<number>({ kind: "number" }),
   boolean: () => validator<boolean>({ kind: "boolean" }),
@@ -120,17 +133,20 @@ export const v = {
 };
 
 export function containsRef(description: ValidatorDescription): boolean {
+  return containsKind(description, "ref");
+}
+
+export function containsKind(description: ValidatorDescription, kind: "ref" | "file"): boolean {
+  if (description.kind === kind) return true;
   switch (description.kind) {
-    case "ref":
-      return true;
     case "array":
-      return containsRef(description.item);
+      return containsKind(description.item, kind);
     case "optional":
-      return containsRef(description.inner);
+      return containsKind(description.inner, kind);
     case "object":
-      return Object.values(description.fields).some(containsRef);
+      return Object.values(description.fields).some((child) => containsKind(child, kind));
     case "union":
-      return description.members.some(containsRef);
+      return description.members.some((child) => containsKind(child, kind));
     default:
       return false;
   }
@@ -187,6 +203,9 @@ function validateScalar(description: ValidatorDescription, value: unknown, path:
     throw new Error(`${path}: expected ${expected}`);
   };
   switch (description.kind) {
+    case "file":
+      if (typeof value !== "string") fail("file id string");
+      return;
     case "string":
       if (typeof value !== "string") fail("string");
       return;

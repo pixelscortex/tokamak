@@ -37,7 +37,7 @@ export const add = mutation({
 Direct `query` and `mutation` exports also work without schema-bound table
 checking. Validators infer handler/client argument types; arguments default to
 an empty, strict object. `v` supports string, finite number, boolean, null,
-literal, id, array, object, optional object fields, union, and any JSON value.
+literal, id, file, array, object, optional object fields, union, and any JSON value.
 Validation runs before the handler and names the failing argument path.
 
 Queries have a read-only `ctx.db` at both the type and runtime levels. Mutations
@@ -47,6 +47,86 @@ immutable, use repeated `.where(field, '=', value)` for equality AND, order by
 creation time with `.order('asc' | 'desc')` (default asc), and execute only with
 `take(n)`, `first()` or `collect()`. There is no SQL expression, pagination,
 or implicit thenable.
+
+### Store files
+
+Declare a top-level file field with `v.file({ accept?, maxSize? })`. It holds a
+file ID string. `accept` is a list of MIME patterns (for example `image/*` or
+`application/pdf`); omit it to accept any type. `maxSize` defaults to
+100,000,000 bytes.
+
+```ts
+const schema = defineSchema({
+  attachments: defineTable({ name: v.string(), file: v.file({ accept: ["image/*"] }) }),
+});
+const { mutation } = createFunctions(schema);
+export const openAvatarUpload = mutation({
+  handler: (ctx) => ctx.storage.upload("attachments.file", { path: "avatars/kira.png", name: "kira.png" }),
+});
+```
+
+In window code, use `sendFile` from `@tokamak/sdk/client` to send a `File` or
+`Blob`. It resolves the relative upload URL against the connected server.
+
+```ts
+import { sendFile } from "@tokamak/sdk/client";
+
+const { url } = await api.attachments.openUpload({ name: file.name });
+const { id } = await sendFile(url, file, { onProgress: (sent, total) => {}, signal });
+await api.attachments.add({ name: file.name, file: id });
+```
+
+The helper sends files up to 8 MiB in one request and splits larger files into
+parts. If the connection drops or the server returns a 5xx, it waits and asks
+the server how much it received before retrying, with up to five attempts per
+part. A 409 triggers one offset check per part. Progress counts bytes the server
+has confirmed, and aborting the signal stops the upload and rejects the promise.
+Other HTTP errors reject with an `UploadHttpError` carrying `status` and any
+message the server returned, for example 413 for size, 415 for type, or 410 for
+an expired upload. If the server finishes the file but its final response is
+lost, the upload URL can no longer recover the ID; open a new upload to retry.
+
+Pass `name: file.name` when opening the upload to preserve names with non-ASCII
+characters. The server uses that name before the encoded fallback header.
+
+Rows store IDs, never URLs. Insert, patch and replace refuse a missing file
+or one uploaded for a different field. A file's bytes never change. Anyone
+with the download link can read the file.
+
+| Call                                                  | Where                   | Result                                                                  |
+| ----------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
+| `upload("table.field", { path?, name? })`             | Mutation, action        | `{ url }` with a short-lived upload path                                |
+| `get(id)`, `byPath(path)`                             | Query, mutation, action | File record or `null`                                                   |
+| `list({ prefix? })`                                   | Query, mutation, action | Files in path order, with unnamed files last when no prefix is supplied |
+| `url(id)`                                             | Query, mutation, action | Download link or `null`                                                 |
+| `delete(id)`                                          | Mutation                | Removes the file when the mutation commits                              |
+| `bytes(id)`, `text(id)`                               | Action                  | `Uint8Array` or UTF-8 string                                            |
+| `store(data, "table.field", { path?, name?, type? })` | Action                  | Stores a `Uint8Array` or string and returns its file ID                 |
+
+Here, action means a server action or HTTP action. An action running on a
+Runner cannot use these content methods. `store` applies the field's size and
+type rules and refuses a path already taken by the plugin. It uses the
+declared `type` when it cannot identify the type from the bytes. `text` and
+`bytes` fail if the file does not exist in the calling plugin. All three
+content methods have a 32 MiB limit. Use the upload URL and download link for
+bigger files.
+
+```ts
+const id = await ctx.storage.store("month,total\n2026-11,42", "reports.file", {
+  path: "reports/2026-11.csv",
+  name: "2026-11.csv",
+  type: "text/csv",
+});
+const text = await ctx.storage.text(id);
+```
+
+A file record has `id`, `size`, `type`, `name`, `path`, `sha256`, `field`, and
+`createdAt`. Both `name` and `path` may be `null`. Reads see only the calling
+plugin's files, and subscribed queries update when their files change.
+The download link uses the public server origin when known, otherwise it starts
+with `/storage/files/`. The upload URL always starts with `/storage/uploads/`.
+
+### Indexes
 
 Declare indexes on tables before loading the plugin:
 
@@ -602,6 +682,29 @@ Root local calls also get `ctx.retiring`. It aborts when the window
 replaces the plugin's own build. The call can still use its context to settle
 work until the old connection closes. Routed provider calls do not
 receive this signal.
+
+### Moving files from the local part
+
+A caller action can move files between the Runner's disk and its plugin's
+server storage. Both local paths must be absolute.
+
+```ts
+const id = await ctx.storage.uploadFile("/repo/.sync/pack-1.pack", "packs.file", {
+  path: "threads/t1/pack-1.pack",
+});
+await ctx.storage.downloadTo(id, "/repo/.sync/pack-1.pack");
+```
+
+`uploadFile` enforces the file field's rules and uses the local base name unless
+you pass `name`. Both calls resume interrupted transfers with bounded retries.
+`downloadTo` writes to a temporary file in the destination's existing folder.
+It checks the byte count and SHA-256 against the server record, syncs the file
+to disk, and atomically renames it. If it fails, it removes the temporary file
+and leaves the destination unchanged.
+
+The local part also has `ctx.storage.get`, `byPath`, `list`, `url`, and `upload`,
+scoped to the calling plugin. `uploadFile` and `downloadTo` are available only
+in caller actions.
 
 ### Server actions
 
