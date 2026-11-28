@@ -1,0 +1,36 @@
+packages/sdk/send-file.ts
+  s_066f748d90d149::t_18e92d3fe41939 1-13,18-41,43-64,76,82-86,88-94,99-100,102-106,152,154-175
+  s_066f748d90d149::t_4831e1f3247ecf 81,87
+  s_066f748d90d149::t_19d8817c58accd 42,65-75,77-80,95-98,101,107-151,153
+  s_066f748d90d149::t_2796d12b9c3749 14-17
+packages/sdk/client.tsx
+  s_066f748d90d149::t_18e92d3fe41939 41
+packages/sdk/tests/send-file.test.mjs
+  s_066f748d90d149::t_d28d30ae5dfc24 50-51,53
+  s_066f748d90d149::t_2796d12b9c3749 1-49,52,54-186
+packages/sdk/README.md
+  s_066f748d90d149::t_2796d12b9c3749 68-94
+app/src/plugins/views.tsx
+  s_066f748d90d149::t_18e92d3fe41939 19,67
+packages/server/tests/storage-upload-driver.mjs
+  s_066f748d90d149::t_2796d12b9c3749 15-18
+  s_066f748d90d149::t_572a8326099073 1-14,19-25
+packages/server/tests/storage_plugins.rs
+  s_066f748d90d149::t_36b649f8b4e17f 45,340-363
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b8b3222dbad88f827c2f74d4cffaf5fb025c3d02",
+  "prompts": {},
+  "sessions": {
+    "s_066f748d90d149": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a223d9-58db-7513-bba7-dfacf4214c33",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
