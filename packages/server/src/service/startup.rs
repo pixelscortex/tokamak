@@ -240,9 +240,12 @@ async fn initialize_host_state(
             .await
             .map_err(|error| Error::Invalid(error.to_string()))?,
     );
-    let mut records = Box::pin(crate::storage::Records::initialize(database))
-        .await
-        .map_err(storage_error)?;
+    let mut records = Box::pin(crate::storage::Records::initialize(
+        database,
+        plugins.is_some(),
+    ))
+    .await
+    .map_err(storage_error)?;
     Box::pin(window_state::initialize(database, plugins.is_some()))
         .await
         .map_err(Error::Invalid)?;

@@ -88,10 +88,20 @@ impl Removed {
 }
 
 impl Records {
-    pub async fn initialize(db: &Database) -> Result<Self> {
+    /// A server loaded without a plugin catalog has no plugin that can store
+    /// files, so it skips the index definitions. They need the catalog to
+    /// itself, and such a server may be loaded while writes are still open.
+    pub async fn initialize(db: &Database, has_catalog: bool) -> Result<Self> {
         let host = DataSpace::plugin("tokamaq.host")?;
         let files = host.table(&Table::new("storage_files")?)?;
         let uploads = host.table(&Table::new("storage_uploads")?)?;
+        if !has_catalog {
+            return Ok(Self {
+                files,
+                uploads,
+                active: HashMap::new(),
+            });
+        }
         let mut tx = db.begin().await?;
         let result = async {
             tx.define_index(&files, BY_PLUGIN, &["plugin"], false)
