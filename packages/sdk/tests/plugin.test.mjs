@@ -34,8 +34,8 @@ test("plugin capability descriptors are immutable JSON snapshots", () => {
   const source = {
     id: "acme.notes",
     version: "1.0.0",
-    api: "tokamak@^0.1",
-    depends: { "tokamak.core": "^0.1" },
+    api: "tokamaq@^0.1",
+    depends: { "tokamaq.core": "^0.1" },
     optional: { "acme.ai": "*" },
     breaks: { "acme.legacy": "<1" },
     permissions: ["net:example.com"],
@@ -43,9 +43,9 @@ test("plugin capability descriptors are immutable JSON snapshots", () => {
     exports: "./api.ts",
   };
   const plugin = definePlugin(source);
-  source.depends["tokamak.core"] = "*";
+  source.depends["tokamaq.core"] = "*";
   source.contributes.view[0].route = "/changed";
-  expect(plugin.depends["tokamak.core"]).toBe("^0.1");
+  expect(plugin.depends["tokamaq.core"]).toBe("^0.1");
   expect(plugin.contributes.view[0].route).toBe("/");
   expect(Object.isFrozen(plugin.contributes.view[0])).toBe(true);
   for (const patch of [

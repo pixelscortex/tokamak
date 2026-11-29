@@ -45,11 +45,11 @@ fn local_ownership(directory: &Path) -> Result<File, Box<dyn std::error::Error>>
 }
 
 fn local_directory() -> Result<PathBuf, Box<dyn std::error::Error>> {
-    application_directory("Tokamak")
+    application_directory("Tokamaq")
 }
 
 fn application_directory(name: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    Ok(std::env::var_os("TOKAMAK_SERVER_DIR")
+    Ok(std::env::var_os("TOKAMAQ_SERVER_DIR")
         .map(PathBuf::from)
         .or_else(|| {
             directories::ProjectDirs::from("com", "pixelscortex", name)
@@ -74,7 +74,7 @@ async fn plugin_command(args: Vec<String>) -> Result<(), Box<dyn std::error::Err
         }
         _ => {
             return Err(
-                "Expected: tokamak-server plugin create <folder> | tokamak-server plugin list | tokamak-server plugin reload <id>".into(),
+                "Expected: tokamaq-server plugin create <folder> | tokamaq-server plugin list | tokamaq-server plugin reload <id>".into(),
             );
         }
     };
@@ -96,7 +96,7 @@ async fn storage_command(
         [command, flag] if command == "uploads" && flag == "--remove" => true,
         _ => {
             return Err(
-                "Expected: tokamak-server [--data <path>] storage uploads [--remove]".into(),
+                "Expected: tokamaq-server [--data <path>] storage uploads [--remove]".into(),
             );
         }
     };
@@ -193,12 +193,12 @@ struct Configuration {
     web: Option<PathBuf>,
 }
 
-const USAGE: &str = "tokamak-server (--plugins <directory> | --bundle <legacy feature.mjs>) [--local-dir <private directory>] [--local-path | --dev-local-path] [--build-id] [--data <path>] [--listen <127.0.0.1:3000>] [--web <directory>] [--workers <n>] [--queue <n>] [--heap-bytes <n>] [--call-ms <n>] [--load-ms <n>]\nMembers: tokamak-server members | revoke <id> --server <https://address> [--token <owner key>] (or TOKAMAK_TOKEN)\nControl: tokamak-server plugin create <folder> | tokamak-server plugin list | tokamak-server plugin reload <id> (TOKAMAK_SERVER_DIR selects local server)\nStorage: tokamak-server [--data <path>] storage uploads [--remove]";
+const USAGE: &str = "tokamaq-server (--plugins <directory> | --bundle <legacy feature.mjs>) [--local-dir <private directory>] [--local-path | --dev-local-path] [--build-id] [--data <path>] [--listen <127.0.0.1:3000>] [--web <directory>] [--workers <n>] [--queue <n>] [--heap-bytes <n>] [--call-ms <n>] [--load-ms <n>]\nMembers: tokamaq-server members | revoke <id> --server <https://address> [--token <owner key>] (or TOKAMAQ_TOKEN)\nControl: tokamaq-server plugin create <folder> | tokamaq-server plugin list | tokamaq-server plugin reload <id> (TOKAMAQ_SERVER_DIR selects local server)\nStorage: tokamaq-server [--data <path>] storage uploads [--remove]";
 
 async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Error>> {
     let mut data = None;
     let mut listen = None;
-    let mut web = std::env::var_os("TOKAMAK_WEB_DIR").map(PathBuf::from);
+    let mut web = std::env::var_os("TOKAMAQ_WEB_DIR").map(PathBuf::from);
     let mut bundle = None;
     let mut plugins = None;
     let mut local = None;
@@ -223,7 +223,7 @@ async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Er
         }
         if flag == "--local-path" || flag == "--dev-local-path" {
             let path = if flag == "--dev-local-path" {
-                application_directory("Tokamak.dev")?
+                application_directory("Tokamaq.dev")?
             } else {
                 local_directory()?
             };
@@ -267,7 +267,7 @@ async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Er
         "127.0.0.1:3000".parse()?
     };
     Ok(Some(Configuration {
-        data: data.unwrap_or_else(|| PathBuf::from("tokamak.db")),
+        data: data.unwrap_or_else(|| PathBuf::from("tokamaq.db")),
         listen,
         bundle,
         plugins,
@@ -348,17 +348,17 @@ fn hosted_token(hosted: bool) -> Result<Option<String>, Box<dyn std::error::Erro
     if !hosted {
         return Ok(None);
     }
-    let token = std::env::var("TOKAMAK_ACCESS_TOKEN")
-        .map_err(|_| "Hosted mode requires TOKAMAK_ACCESS_TOKEN (at least 32 characters)")?;
+    let token = std::env::var("TOKAMAQ_ACCESS_TOKEN")
+        .map_err(|_| "Hosted mode requires TOKAMAQ_ACCESS_TOKEN (at least 32 characters)")?;
     if token.chars().count() < 32 {
-        return Err("TOKAMAK_ACCESS_TOKEN must contain at least 32 characters".into());
+        return Err("TOKAMAQ_ACCESS_TOKEN must contain at least 32 characters".into());
     }
     Ok(Some(token))
 }
 
 fn log_listening(address: SocketAddr, authenticated: bool, hosted: bool) {
     println!(
-        "Tokamak listening on ws://{}/ws ({}, no TLS)",
+        "Tokamaq listening on ws://{}/ws ({}, no TLS)",
         address,
         if authenticated {
             if hosted {
@@ -389,7 +389,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let hosted = web.is_some();
     let hosted_token = hosted_token(hosted)?;
     if !listen.ip().is_loopback() && !hosted {
-        return Err("Non-loopback listeners require --web and TOKAMAK_ACCESS_TOKEN".into());
+        return Err("Non-loopback listeners require --web and TOKAMAQ_ACCESS_TOKEN".into());
     }
     let web = websocket::HostedWeb::configure(web, listen)?;
     if bundle.is_some() == plugins.is_some() {

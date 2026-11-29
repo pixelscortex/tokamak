@@ -140,10 +140,10 @@ fn artifact(variant: &Variant) -> PathBuf {
         .join(format!("{}-{}", std::process::id(), variant.key));
     let _ = std::fs::remove_dir_all(&target);
     std::fs::create_dir_all(target.join("src/server")).unwrap();
-    std::fs::create_dir_all(target.join("node_modules/@tokamak")).unwrap();
+    std::fs::create_dir_all(target.join("node_modules/@tokamaq")).unwrap();
     std::os::unix::fs::symlink(
         root.join("packages/sdk"),
-        target.join("node_modules/@tokamak/sdk"),
+        target.join("node_modules/@tokamaq/sdk"),
     )
     .unwrap();
     for entry in std::fs::read_dir(source.join("src/server")).unwrap() {
@@ -178,7 +178,7 @@ fn artifact(variant: &Variant) -> PathBuf {
     std::fs::write(
         target.join("vite.config.ts"),
         format!(
-            "import {{tokamak}} from {}; export default {{plugins:[tokamak({})]}};",
+            "import {{tokamaq}} from {}; export default {{plugins:[tokamaq({})]}};",
             json!(root.join("packages/build/src/vite.ts")),
             json!({"ui":false,"plugin":{"id":variant.id,"version":variant.version}})
         ),
@@ -799,7 +799,7 @@ async fn assert_base_generation_intact(client: &mut Client, rows: &Value) {
 }
 
 async fn grant_exists(database: &Database, key: &str) -> bool {
-    let table = DataSpace::plugin("tokamak.host")
+    let table = DataSpace::plugin("tokamaq.host")
         .unwrap()
         .table(&Table::new("grants").unwrap())
         .unwrap();
@@ -1498,7 +1498,7 @@ async fn local_startup_log(installation: &Installation) -> String {
     let token = "a".repeat(64);
     std::fs::write(&token_path, &token).unwrap();
     std::fs::set_permissions(&token_path, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_tokamak-server"))
+    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_tokamaq-server"))
         .arg("--local-dir")
         .arg(&installation.root)
         .arg("--plugins")

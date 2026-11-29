@@ -1,6 +1,6 @@
-import path from "tokamak:path";
+import path from "tokamaq:path";
 
-export * from "tokamak:path";
+export * from "tokamaq:path";
 
 // LLRT defines these on the default object but leaves the named exports unset.
 export const { sep, delimiter } = path;

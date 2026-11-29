@@ -1,5 +1,5 @@
-import type {} from "@tokamak/sdk/web";
-import { action, httpAction, mutation, query, v } from "@tokamak/sdk";
+import type {} from "@tokamaq/sdk/web";
+import { action, httpAction, mutation, query, v } from "@tokamaq/sdk";
 
 const id = v.file();
 

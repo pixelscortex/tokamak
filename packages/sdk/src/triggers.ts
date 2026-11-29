@@ -4,7 +4,7 @@ import type { DataModel, ModelFromSchema, SchemaDefinition } from "./schema";
 import type { TableDocument, TableReference } from "./validators";
 import type { Id, JsonObject, JsonValue } from "./values";
 
-const triggerBrand = Symbol("tokamak.trigger");
+const triggerBrand = Symbol("tokamaq.trigger");
 
 export type TriggerChange<Doc extends { _id: string }> = { id: Doc["_id"] } & (
   | { operation: "insert"; oldDoc: null; newDoc: Doc }

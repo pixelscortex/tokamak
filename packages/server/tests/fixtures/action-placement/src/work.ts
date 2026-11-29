@@ -1,5 +1,5 @@
-import { action, fail, internalQuery, isFailure, mutation, point, query, v } from "@tokamak/sdk";
-import { machines } from "@tokamak/sdk/unstable";
+import { action, fail, internalQuery, isFailure, mutation, point, query, v } from "@tokamaq/sdk";
+import { machines } from "@tokamaq/sdk/unstable";
 import { readProjectFile } from "./read-project";
 import { api } from "./_generated/api";
 import { internal } from "./_generated/internal";

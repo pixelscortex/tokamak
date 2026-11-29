@@ -1,4 +1,4 @@
-import { action, mutation, query, v } from "@tokamak/sdk";
+import { action, mutation, query, v } from "@tokamaq/sdk";
 
 export const upload = action({
   on: "caller",

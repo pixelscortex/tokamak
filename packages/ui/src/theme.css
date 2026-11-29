@@ -1,9 +1,9 @@
 /*
-  Tokamak tokens and helpers. Import after Tailwind:
+  Tokamaq tokens and helpers. Import after Tailwind:
 
     @layer ui-sdk;
     @import "tailwindcss";
-    @import "@tokamak/ui/theme.css";
+    @import "@tokamaq/ui/theme.css";
 
   Dark is the default; data-theme="light" on any element swaps every colour
   inside it. Default scales are cleared, so off-scale classes do not exist.

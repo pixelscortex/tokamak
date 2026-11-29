@@ -1,8 +1,8 @@
 import { For, Show, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { within } from "@tokamak/sdk";
-import { quitBlockers, type QuitBlocker } from "@tokamak/sdk/client";
-import { Button, Dialog } from "@tokamak/ui";
+import { within } from "@tokamaq/sdk";
+import { quitBlockers, type QuitBlocker } from "@tokamaq/sdk/client";
+import { Button, Dialog } from "@tokamaq/ui";
 import { cancelQuit, confirmQuit, holdQuit, listenForQuit } from "../host/quit";
 
 /** Stop and quit gives up waiting after this long; quitting closes whatever is left. */

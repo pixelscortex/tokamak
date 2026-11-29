@@ -229,7 +229,7 @@ export function requireActionMachine(message = "This needs a machine"): never {
   throw new NoMachineError(message);
 }
 
-const definitionBrand = Symbol("tokamak.function");
+const definitionBrand = Symbol("tokamaq.function");
 
 export interface FunctionDefinition<
   K extends FunctionKind = FunctionKind,
@@ -635,7 +635,7 @@ export function createFunctions<S extends SchemaDefinition>(
 export type FunctionRegistry = Readonly<Record<string, FunctionDefinition>>;
 
 // Worker dispatch and the plugin registry can be bundled separately.
-const registryPoints = Symbol.for("tokamak.registryPoints");
+const registryPoints = Symbol.for("tokamaq.registryPoints");
 type PointRegistry = FunctionRegistry & {
   readonly [registryPoints]?: Record<string, readonly string[]>;
 };

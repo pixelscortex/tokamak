@@ -413,7 +413,7 @@ struct Download {
 async fn download(client: &Client, url: Url, path: &Path, record: Download) -> Result<()> {
     let parent = path.parent().context("Expected a destination file path")?;
     let (file, temp) = tempfile::Builder::new()
-        .prefix(".tokamak-download-")
+        .prefix(".tokamaq-download-")
         .tempfile_in(parent)
         .context("Could not create a temporary file in the destination folder")?
         .into_parts();

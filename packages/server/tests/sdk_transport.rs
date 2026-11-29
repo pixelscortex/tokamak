@@ -115,7 +115,7 @@ fn actual_sdk_over_native_sessions_without_a_port() {
 #[test]
 fn headless_binary_two_real_sdk_clients_and_disk_reopen() {
     let result = bun_script("sdk-transport-driver.mjs")
-        .args(["headless", env!("CARGO_BIN_EXE_tokamak-server")])
+        .args(["headless", env!("CARGO_BIN_EXE_tokamaq-server")])
         .output()
         .unwrap();
     assert!(
@@ -130,7 +130,7 @@ fn headless_binary_two_real_sdk_clients_and_disk_reopen() {
 fn headless_binary_supports_internal_calls_and_typed_failures() {
     for scenario in ["internal", "internal-worker"] {
         let result = bun_script("sdk-transport-driver.mjs")
-            .args([scenario, env!("CARGO_BIN_EXE_tokamak-server")])
+            .args([scenario, env!("CARGO_BIN_EXE_tokamaq-server")])
             .output()
             .unwrap();
         assert!(
@@ -347,7 +347,7 @@ fn headless_shutdown_bounds_partial_websocket_upgrade_peer() {
 
 fn shutdown_driver(scenario: &str) {
     let output = bun_script("shutdown-driver.mjs")
-        .args([scenario, env!("CARGO_BIN_EXE_tokamak-server")])
+        .args([scenario, env!("CARGO_BIN_EXE_tokamaq-server")])
         .output()
         .unwrap();
     assert!(
@@ -549,7 +549,7 @@ type PauseGate = Arc<
 fn headless_binary_discovers_and_calls_contract_providers_across_reload() {
     run(async {
         let status = tokio::process::Command::from(bun_script("contracts-driver.mjs"))
-            .arg(env!("CARGO_BIN_EXE_tokamak-server"))
+            .arg(env!("CARGO_BIN_EXE_tokamaq-server"))
             .arg(local_runtime::runner())
             .kill_on_drop(true)
             .status()
@@ -613,7 +613,7 @@ fn core_discovers_private_sign_in_methods_before_creating_a_session() {
 fn typed_refs_validate_and_cascade_atomically_without_granting_database_access() {
     run(async {
         let status = tokio::process::Command::from(bun_script("refs-driver.mjs"))
-            .arg(env!("CARGO_BIN_EXE_tokamak-server"))
+            .arg(env!("CARGO_BIN_EXE_tokamaq-server"))
             .kill_on_drop(true)
             .status()
             .await

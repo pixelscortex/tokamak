@@ -1,6 +1,6 @@
 // Compile actual generated refs: exact result, argument, kind, and table inference
 // must survive module discovery, aliasing, optional fields, and async void.
-import { contract, TokamakClient, type ArgsOf, type ResultOf, type FunctionReference, type Id, type Doc, type ModelFromSchema } from '@tokamak/sdk';
+import { contract, TokamaqClient, type ArgsOf, type ResultOf, type FunctionReference, type Id, type Doc, type ModelFromSchema } from '@tokamaq/sdk';
 import { api } from '../feature/_generated/api';
 import schema from '../feature/schema';
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
@@ -11,7 +11,7 @@ export type InsertResult = Assert<Equal<ResultOf<typeof api.tasks.add>, Id<'task
 export type VoidResult = Assert<Equal<ResultOf<typeof api.tasks.noResult>, null>>;
 export type ListResult = Assert<Equal<ResultOf<typeof api.nested.views.dashboard>['recent'], Doc<ModelFromSchema<typeof schema>, 'tasks'>[]>>;
 export type Input = Assert<Equal<Simplify<ArgsOf<typeof api.tasks.edit>>, { id: Id<'tasks'>; done: boolean }>>;
-export async function consume(client: TokamakClient) {
+export async function consume(client: TokamaqClient) {
   const id: Id<'tasks'> = await client.mutation(api.tasks.add, { title: 'Ship', priority: 2 });
   await client.mutation(api.tasks.add, { title: 'Ship', priority: 2, note: 'soon' });
   const task = await client.query(api.tasks.get, { id });

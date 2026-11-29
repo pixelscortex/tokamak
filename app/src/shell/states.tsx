@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Button, Icon, StatusIcon, icons } from "@tokamak/ui";
+import { Button, Icon, StatusIcon, icons } from "@tokamaq/ui";
 import { useShell } from "./context";
 import { shellIcons } from "./icons";
 import { shellPages } from "./pages";
@@ -36,7 +36,7 @@ export function Notice(props: {
 export function Connecting(): JSX.Element {
   return (
     <div class="m-auto flex items-center gap-2 text-row text-ink-3" role="status" aria-label="Connecting">
-      <StatusIcon status="running" label="Connecting to the Tokamak server" />
+      <StatusIcon status="running" label="Connecting to the Tokamaq server" />
       <span>Connecting</span>
     </div>
   );
@@ -117,7 +117,7 @@ export function NoPlugins(): JSX.Element {
         <Button onClick={() => shell.navigation.openView(shellPages.plugins)}>Open Settings → Plugins</Button>
       }
     >
-      Everything in Tokamak comes from a plugin. Settings → Plugins shows the folder they load from.
+      Everything in Tokamaq comes from a plugin. Settings → Plugins shows the folder they load from.
     </Notice>
   );
 }

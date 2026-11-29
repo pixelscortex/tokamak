@@ -32,7 +32,7 @@ test("a table import preserves the owner's public query hook and qualified IDs",
   await writeFile(
     join(dependent, "src/hook.ts"),
     `
-    import { hook, type Id } from "@tokamak/sdk";
+    import { hook, type Id } from "@tokamaq/sdk";
     import { api } from "plugin:owner/server";
     export const inspect = hook(api.get, {
       before(_ctx, args) {

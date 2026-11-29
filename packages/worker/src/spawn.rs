@@ -230,7 +230,7 @@ mod tests {
 
     #[tokio::test]
     async fn worker_inherits_its_control_socket_only() {
-        const FDS: &str = "TOKAMAK_TEST_SPAWN_FDS";
+        const FDS: &str = "TOKAMAQ_TEST_SPAWN_FDS";
         if let Ok(fds) = std::env::var(FDS) {
             let (extra, control) = fds.split_once(',').unwrap();
             let extra = extra.parse::<i32>().unwrap();

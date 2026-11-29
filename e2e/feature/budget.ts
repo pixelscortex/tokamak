@@ -1,5 +1,5 @@
 /** Isolated server budget-recovery fixture. */
-import { mutation } from "@tokamak/sdk";
+import { mutation } from "@tokamaq/sdk";
 
 export const endless = mutation({
   handler: (): null => {

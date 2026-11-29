@@ -329,7 +329,7 @@ fn validate_ref_target(
     table: &str,
     targets: &RefTargets<'_>,
 ) -> Result<(), Error> {
-    let reason = if owner == "tokamak.host" {
+    let reason = if owner == "tokamaq.host" {
         "the host is reserved"
     } else if !targets.depends.contains_key(owner) {
         "the owner must be in depends"

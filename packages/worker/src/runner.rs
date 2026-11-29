@@ -14,8 +14,8 @@ use tokio::{
 };
 use tokio_util::{sync::CancellationToken, task::AbortOnDropHandle};
 
-pub const STORE_BUSY: &str = "Tokamak store busy: ";
-const READY: &str = "Tokamak listening on ws://";
+pub const STORE_BUSY: &str = "Tokamaq store busy: ";
+const READY: &str = "Tokamaq listening on ws://";
 const START_TIMEOUT: Duration = Duration::from_secs(30);
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -26,8 +26,8 @@ pub struct Folders {
 }
 
 impl Folders {
-    /// Uses the platform data folder for `Tokamak.dev` in debug builds and
-    /// `Tokamak` in release builds, unless `server_dir` overrides it. Creates
+    /// Uses the platform data folder for `Tokamaq.dev` in debug builds and
+    /// `Tokamaq` in release builds, unless `server_dir` overrides it. Creates
     /// the plugins folder under that data folder unless `plugin_dir` overrides it.
     pub fn resolve(
         debug: bool,
@@ -39,9 +39,9 @@ impl Folders {
         use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 
         let name = if debug {
-            "Tokamak.dev"
+            "Tokamaq.dev"
         } else {
-            "Tokamak"
+            "Tokamaq"
         };
         let data = server_dir
             .or_else(|| default_data(name))
@@ -374,7 +374,7 @@ mod tests {
 
     #[tokio::test]
     async fn crash_invalidates_readiness_before_the_log_pipe_drains() {
-        const HOLD: &str = "TOKAMAK_TEST_HOLD_RUNNER_LOG_PIPE";
+        const HOLD: &str = "TOKAMAQ_TEST_HOLD_RUNNER_LOG_PIPE";
         if std::env::var_os(HOLD).is_some() {
             // SAFETY: The fixture starts this subprocess as a non-leader. Its
             // own session lets it retain the stderr pipe past group cleanup.
@@ -395,8 +395,8 @@ mod tests {
         .unwrap();
         let runner = fixture(
             dir.path(),
-            r#"echo 'Tokamak listening on ws://127.0.0.1:43210/ws'
-TOKAMAK_TEST_HOLD_RUNNER_LOG_PIPE=1 ./pipe-holder --exact runner::tests::crash_invalidates_readiness_before_the_log_pipe_drains >/dev/null &
+            r#"echo 'Tokamaq listening on ws://127.0.0.1:43210/ws'
+TOKAMAQ_TEST_HOLD_RUNNER_LOG_PIPE=1 ./pipe-holder --exact runner::tests::crash_invalidates_readiness_before_the_log_pipe_drains >/dev/null &
 while [ ! -f crash ]; do sleep 0.01; done
 exit 1"#,
         );
@@ -426,7 +426,7 @@ exit 1"#,
         let runner = fixture(
             dir.path(),
             r#"echo $$ > pid
-echo 'Tokamak listening on ws://127.0.0.1:43210/ws'
+echo 'Tokamaq listening on ws://127.0.0.1:43210/ws'
 head -c 1048576 /dev/zero
 touch drained
 cat >/dev/null

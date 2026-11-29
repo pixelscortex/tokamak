@@ -7,16 +7,16 @@ const root = resolve(import.meta.dirname, "..");
 const directory = await mkdtemp(`${root}/app/.dev/serve-`);
 try {
   const child = spawn(
-    `${root}/target/debug/tokamak-server`,
+    `${root}/target/debug/tokamaq-server`,
     [
       "--local-dir",
-      process.env.TOKAMAK_SERVER_DIR!,
+      process.env.TOKAMAQ_SERVER_DIR!,
       "--data",
       `${directory}/store`,
       "--listen",
       "127.0.0.1:43123",
       "--plugins",
-      process.env.TOKAMAK_PLUGIN_DIR!,
+      process.env.TOKAMAQ_PLUGIN_DIR!,
     ],
     {
       // The server treats stdin closing as its parent going away.

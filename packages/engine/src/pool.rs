@@ -128,7 +128,7 @@ impl Pool {
                 .build()
                 .map_err(|e| Error::Engine(format!("cannot start JS executor: {e}")))?;
             let worker = thread::Builder::new()
-                .name(format!("tokamak-js-{id}"))
+                .name(format!("tokamaq-js-{id}"))
                 .spawn(move || {
                     run_worker(receiver, closing, factory, executor);
                 })

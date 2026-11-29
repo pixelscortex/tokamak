@@ -254,7 +254,7 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
           const declared = name && checker.getSymbolAtLocation(name);
           const publicName = isDefault ? "default" : declared && exported.get(declared);
           const parameter = node.parameters[0];
-          const props = parameter ? `__tokamakProps${++captures}` : scope.props;
+          const props = parameter ? `__tokamaqProps${++captures}` : scope.props;
           const outer = scope;
           let group: ReturnType<typeof child>;
           const identity = () =>
@@ -314,8 +314,8 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
         if (builtin && solidBuiltins.has(builtin)) {
           const callback = builtin === "For" || builtin === "Index" ? childCallback(node) : undefined;
           if (callback && !callback.parameters.some((p) => p.dotDotDotToken)) {
-            const item = `__tokamakItem${++captures}`;
-            const index = `__tokamakIndex${captures}`;
+            const item = `__tokamaqItem${++captures}`;
+            const index = `__tokamaqIndex${captures}`;
             let rowType: string | undefined;
             const parent = scope.row;
             const row: Row = {
@@ -482,7 +482,7 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
           const prefix = segments.slice(0, 2).join(".");
           let group = addresses.get(prefix);
           if (!group) {
-            group = { variable: `__tokamakAddresses${addresses.size + 1}`, suffixes: [] };
+            group = { variable: `__tokamaqAddresses${addresses.size + 1}`, suffixes: [] };
             addresses.set(prefix, group);
           }
           const index = group.suffixes.push(segments.slice(2).join(".")) - 1;
@@ -499,7 +499,7 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
           if (!part.target) continue; // Left out of the tree: nothing can attach to it.
           if (erased(node)) continue;
           const props = part.props === "{}" ? "" : `, ${part.props}`;
-          setup.set(node, `${setup.get(node) ?? ""}__tokamakAttach(${address(part)}${props});`);
+          setup.set(node, `${setup.get(node) ?? ""}__tokamaqAttach(${address(part)}${props});`);
         }
         for (const [node, code] of setup) {
           if (ts.isBlock(node)) output.appendLeft(node.getStart(source) + 1, code);
@@ -587,12 +587,12 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
               // Let Solid keep special native element semantics, such as
               // resynchronizing a select when its option's text changes.
               const special = /^(option|textarea|script|style|title)$/.test(tag);
-              output.prependLeft(value.getStart(source), special ? "[" : "__tokamakScalarText(");
+              output.prependLeft(value.getStart(source), special ? "[" : "__tokamaqScalarText(");
               output.appendLeft(value.end, special ? "]" : ")");
             }
             if (ref !== null) {
               const opening = ts.isJsxElement(node) ? node.openingElement : node;
-              output.appendLeft(opening.attributes.end, ` ref={(__el) => { __tokamakRefs[${ref}] = __el; }}`);
+              output.appendLeft(opening.attributes.end, ` ref={(__el) => { __tokamaqRefs[${ref}] = __el; }}`);
             }
             for (const hole of site.holes) holes.set(hole, grouped!);
             const children = site.children.map((child) =>
@@ -601,7 +601,7 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
             if (root) return `[${children.join(",")}]`;
             return `[${address(site.part)},${JSON.stringify(site.part.fingerprint ?? null)},[${children.join(",")}]${ref !== null || grouped !== null ? `,${ref},${grouped}` : ""}]`;
           }
-          const name = `__tokamakIsland${nativeRoots.size + 1}`;
+          const name = `__tokamaqIsland${nativeRoots.size + 1}`;
           const data = serialize(site, null, true);
           tables.push(`const ${name} = ${data};`);
           nativeRoots.set(node, { table: name, rootHole: !!site.holes.length });
@@ -619,7 +619,7 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
           const container = ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent);
           output.appendLeft(
             node.getStart(source),
-            `${container ? "{" : ""}__tokamakRenderNativePart(${partArguments(part, address(part))}, (__tokamakRefs, __tokamakHole) => `,
+            `${container ? "{" : ""}__tokamaqRenderNativePart(${partArguments(part, address(part))}, (__tokamaqRefs, __tokamaqHole) => `,
           );
           output.appendLeft(
             node.end,
@@ -631,7 +631,7 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
           [...addresses]
             .map(
               ([prefix, { variable, suffixes }]) =>
-                `const ${variable} = __tokamakPartPaths(${JSON.stringify(prefix)}, ${JSON.stringify(suffixes)});\n`,
+                `const ${variable} = __tokamaqPartPaths(${JSON.stringify(prefix)}, ${JSON.stringify(suffixes)});\n`,
             )
             .join(""),
         );
@@ -640,12 +640,12 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
           if (!erased(node)) output.appendLeft(node.end, `)(${item}, ${index})`);
         }
         output.prepend(
-          'import { __renderComponentPart as __tokamakRenderComponentPart, __renderPlainPart as __tokamakRenderPlainPart, __renderNativePart as __tokamakRenderNativePart, __partPaths as __tokamakPartPaths, __attachRenderFunction as __tokamakAttach } from "@tokamak/sdk/client";\n',
+          'import { __renderComponentPart as __tokamaqRenderComponentPart, __renderPlainPart as __tokamaqRenderPlainPart, __renderNativePart as __tokamaqRenderNativePart, __partPaths as __tokamaqPartPaths, __attachRenderFunction as __tokamaqAttach } from "@tokamaq/sdk/client";\n',
         );
       }
       if (source === entry)
         output.append(
-          `\nimport { __defineScreenFind } from "@tokamak/sdk/client";\nconst __tokamakFind = __defineScreenFind(${JSON.stringify(plugin)}, ${JSON.stringify(packed)});\nexport { __tokamakFind as find };\n`,
+          `\nimport { __defineScreenFind } from "@tokamaq/sdk/client";\nconst __tokamaqFind = __defineScreenFind(${JSON.stringify(plugin)}, ${JSON.stringify(packed)});\nexport { __tokamaqFind as find };\n`,
         );
       return !!(elements.size || renderFunctions?.size) || source === entry;
     },
@@ -710,7 +710,7 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
           ? 'import type { ComponentProps as C } from "@solidjs/web";\n'
           : "";
       const helpers = modules.size
-        ? 'import type { ComponentAttributes as A } from "@tokamak/sdk/client";\n'
+        ? 'import type { ComponentAttributes as A } from "@tokamaq/sdk/client";\n'
         : "";
       const previous = readOptional(path);
       const declarations =
@@ -718,11 +718,11 @@ export function componentParts(entry: ts.SourceFile, program: ts.Program, plugin
         [...aliases]
           .map(([shape, name]) => `type ${name} = Extract<NonNullable<${shape}>, object>;\n`)
           .join("");
-      const next = `// Generated plugin screen search types. Commit this file.\nexport * from ${entryImport};\n${types}${helpers}${declarations}export declare const find: import("@tokamak/sdk/client").ScreenFind<{\n${elementShape}}, ${functionShape}, ${attributes}>;\n`;
+      const next = `// Generated plugin screen search types. Commit this file.\nexport * from ${entryImport};\n${types}${helpers}${declarations}export declare const find: import("@tokamaq/sdk/client").ScreenFind<{\n${elementShape}}, ${functionShape}, ${attributes}>;\n`;
       const reported = new Set<string>();
       const catalogs = new Set([
         dirname(root),
-        process.env.TOKAMAK_PLUGIN_DIR,
+        process.env.TOKAMAQ_PLUGIN_DIR,
         catalog && resolve(root, catalog),
       ]);
       for (const directory of catalogs) {
@@ -838,12 +838,12 @@ function transformElement(
   const child = ts.isJsxElement(parent) || ts.isJsxFragment(parent);
   const opening = ts.isJsxElement(node) ? node.openingElement : node;
   const component = !/^[a-z][\w-]*$/.test(opening.tagName.getText(source));
-  const entry = component ? "__tokamakRenderComponentPart" : "__tokamakRenderPlainPart";
-  const prefix = `${child ? "{" : ""}${hole === undefined ? "" : `__tokamakHole(${hole}, () => `}${entry}(${partArguments(part, target)}, (__tokamakContents) => `;
+  const entry = component ? "__tokamaqRenderComponentPart" : "__tokamaqRenderPlainPart";
+  const prefix = `${child ? "{" : ""}${hole === undefined ? "" : `__tokamaqHole(${hole}, () => `}${entry}(${partArguments(part, target)}, (__tokamaqContents) => `;
   const suffix = `)${hole === undefined ? "" : ")"}${child ? "}" : ""}`;
   output.appendLeft(
     node.getStart(source),
-    prefix + (mount?.prefix ?? "") + (component ? "__tokamakComponent(" : ""),
+    prefix + (mount?.prefix ?? "") + (component ? "__tokamaqComponent(" : ""),
   );
   const endMount = (component ? ")" : "") + (mount?.suffix ?? "");
 
@@ -859,7 +859,7 @@ function transformElement(
     const spread = node.attributes.properties.filter(ts.isJsxSpreadAttribute).at(-1);
     if (!attribute && spread) {
       // A caller can supply children through forwarded attributes, such as a render prop.
-      output.prependLeft(spread.expression.getStart(source), "__tokamakContents.spread(");
+      output.prependLeft(spread.expression.getStart(source), "__tokamaqContents.spread(");
       output.appendLeft(spread.expression.end, ")");
       output.appendLeft(node.end, endMount + suffix);
       return;
@@ -877,7 +877,7 @@ function transformElement(
     // <Region /> → <Region>{contents()}</Region> to allow inside additions.
     // <For children={row => …} /> → <For>{row => contents(() => renderRow(row))}</For>.
     const callback = childCallback(node);
-    const contents = callback && authored ? renderProp(callback, authored) : "__tokamakContents()";
+    const contents = callback && authored ? renderProp(callback, authored) : "__tokamaqContents()";
     const original = authored && !callback ? `, () => (${authored})` : "";
     output.overwrite(node.end - 2, node.end, `>{${contents}}</${tag}>${endMount}${original}${suffix}`);
     return;
@@ -893,7 +893,7 @@ function transformElement(
   } else {
     // <div><b>Text</b></div> → renderPart(…, contents => <div>{contents()}</div>,
     // () => <><b>Text</b></>): hide and replace can now skip the original children.
-    output.prependLeft(opening.end, `{__tokamakContents()}</${tag}>${endMount}, () => <>`);
+    output.prependLeft(opening.end, `{__tokamaqContents()}</${tag}>${endMount}, () => <>`);
     output.overwrite(close.getStart(source), close.end, `</>${suffix}`);
   }
 }
@@ -908,10 +908,10 @@ function renderPropCall(callback: ts.ArrowFunction | ts.FunctionExpression) {
     (parameter) => parameter.initializer || parameter.dotDotDotToken,
   );
   const required = optional === -1 ? callback.parameters.length : optional;
-  const args = Array.from({ length: required }, (_, i) => `__tokamakArg${i}`);
-  const params = [...args, "...__tokamakRest"].join(", ");
+  const args = Array.from({ length: required }, (_, i) => `__tokamaqArg${i}`);
+  const params = [...args, "...__tokamaqRest"].join(", ");
   return {
-    prefix: `(${params}) => __tokamakContents(() => (`,
+    prefix: `(${params}) => __tokamaqContents(() => (`,
     suffix: `)(${params}))`,
   };
 }

@@ -1,3 +1,3 @@
-import { contract, type AuthContext } from "@tokamak/sdk";
+import { contract, type AuthContext } from "@tokamaq/sdk";
 
 export const identity = contract<{ current(): Promise<AuthContext> }>("identity", { on: "caller" });

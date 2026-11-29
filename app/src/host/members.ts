@@ -1,4 +1,4 @@
-import type { User } from "@tokamak/sdk";
+import type { User } from "@tokamaq/sdk";
 import { bearerHeaders } from "./auth";
 import type { Endpoint } from "./endpoint";
 

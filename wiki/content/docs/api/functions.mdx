@@ -9,7 +9,7 @@ also write, and everything one mutation writes commits together. Arguments are
 validated before the handler runs.
 
 ```ts title="todos.ts"
-import { createFunctions, v } from "@tokamak/sdk";
+import { createFunctions, v } from "@tokamaq/sdk";
 import schema from "./schema";
 const { query, mutation } = createFunctions(schema);
 
@@ -41,7 +41,7 @@ Queries, mutations and actions receive `ctx.auth.user`
 (`id`, `name`, `role`) and `ctx.auth.device` (`id`, `name`) from the
 signed-in connection. Subscriptions retain their caller,
 and nested action calls and plugin-to-plugin calls preserve the original user.
-Local mode supplies the owner `local`, named `You` (or `TOKAMAK_OWNER_NAME`).
+Local mode supplies the owner `local`, named `You` (or `TOKAMAQ_OWNER_NAME`).
 
 <api-declaration path="../../../../packages/sdk/src/functions.ts" name="User" />
 

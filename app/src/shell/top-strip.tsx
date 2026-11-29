@@ -1,6 +1,6 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Button, Icon, icons, Row, Tooltip } from "@tokamak/ui";
+import { Button, Icon, icons, Row, Tooltip } from "@tokamaq/ui";
 import { showRail } from "./config";
 import { keys, useShell } from "./context";
 import { Control, TipText } from "./control";

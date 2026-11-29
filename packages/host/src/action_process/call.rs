@@ -229,7 +229,7 @@ impl Resolver for Builtins {
         name: &str,
         _: Option<ImportAttributes<'js>>,
     ) -> rquickjs::Result<String> {
-        if base == "node:path" && name == "tokamak:path" {
+        if base == "node:path" && name == "tokamaq:path" {
             return Ok(name.to_owned());
         }
 

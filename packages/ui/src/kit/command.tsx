@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { Command, Kbd, Menu } from "@tokamak/ui";
+import { Command, Kbd, Menu } from "@tokamaq/ui";
 import { Caption, Section } from "./frame.tsx";
 
 export function CommandList(props: { theme: string }): JSX.Element {

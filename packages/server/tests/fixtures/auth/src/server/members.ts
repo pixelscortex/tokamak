@@ -1,4 +1,4 @@
-import { createFunctions, onMember, v } from "@tokamak/sdk";
+import { createFunctions, onMember, v } from "@tokamaq/sdk";
 import * as auth from "plugin:auth/contracts";
 import schema from "./schema";
 

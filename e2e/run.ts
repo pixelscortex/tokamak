@@ -3,7 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TokamakClient, WebSocketTransport, createApi } from "../packages/sdk/src/index";
+import { TokamaqClient, WebSocketTransport, createApi } from "../packages/sdk/src/index";
 import type { ApiFromModule, SubscriptionEvent } from "../packages/sdk/src/index";
 const api = createApi<{
   record: ApiFromModule<typeof import("../packages/server/tests/fixtures/record/src/server/record")>;
@@ -49,7 +49,7 @@ export async function headless(
   options: { args?: string[]; env?: NodeJS.ProcessEnv; timeout?: number; killed?: boolean } = {},
 ) {
   const child = spawn(
-    resolve("target/debug/tokamak-server"),
+    resolve("target/debug/tokamaq-server"),
     [...(options.args ?? ["--bundle", bundle]), "--data", data, "--listen", "127.0.0.1:0", "--workers", "1"],
     { cwd: repository, env: { ...env, ...options.env }, stdio: ["pipe", "pipe", "pipe"] },
   );
@@ -66,7 +66,7 @@ export async function headless(
       failed(new Error("headless output exceeded 1 MiB"));
       child.kill("SIGKILL");
     }
-    const match = output.match(/Tokamak listening on (ws:\/\/127\.0\.0\.1:\d+\/ws)/);
+    const match = output.match(/Tokamaq listening on (ws:\/\/127\.0\.0\.1:\d+\/ws)/);
     if (match) ready(match[1]);
   };
   child.stdout.on("data", capture);
@@ -105,7 +105,7 @@ export async function connect(address: string, token?: string) {
   const url = new URL(address);
   const socket = new WebSocket(
     url,
-    token ? ["tokamak", `tokamak.bearer.${encodeURIComponent(token)}`] : undefined,
+    token ? ["tokamaq", `tokamaq.bearer.${encodeURIComponent(token)}`] : undefined,
   );
   try {
     await bounded(
@@ -119,7 +119,7 @@ export async function connect(address: string, token?: string) {
       "WebSocket connect",
     );
     const transport = new WebSocketTransport(socket);
-    return { transport, client: new TokamakClient(transport) };
+    return { transport, client: new TokamaqClient(transport) };
   } catch (error) {
     socket.close();
     throw error;
@@ -129,7 +129,7 @@ export async function connect(address: string, token?: string) {
 type Rows = Awaited<ReturnType<RecordRead>>;
 type RecordRead = () => Promise<Array<{ _id: string; _creationTime: number; title: string; done: boolean }>>;
 
-function observer(client: TokamakClient) {
+function observer(client: TokamaqClient) {
   let latest: Rows | undefined;
   let failure: Error | undefined;
   const pending = new Set<{
@@ -173,7 +173,7 @@ const root = await mkdtemp(resolve("target/e2e/run-"));
 let feature: string | undefined;
 try {
   command([process.execPath, "check", "--no-script", "--project", "e2e/tsconfig.json"]);
-  command(["cargo", "build", "--locked", "--package", "server", "-p", "tokamak-plugin-host", "--jobs", "2"]);
+  command(["cargo", "build", "--locked", "--package", "server", "-p", "tokamaq-plugin-host", "--jobs", "2"]);
   feature = await buildFeature({
     source: resolve("packages/server/tests/fixtures/record/src/server"),
     parent: root,

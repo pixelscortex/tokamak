@@ -1,4 +1,4 @@
-// Tokamak's own lint rules, in the ESLint plugin format (Oxlint loads it as a
+// Tokamaq's own lint rules, in the ESLint plugin format (Oxlint loads it as a
 // JS plugin).
 // concentric-radius: inside a rounded parent, a rounded child's radius equals
 // max(0, parent radius − parent padding). It applies when the child sits
@@ -334,7 +334,7 @@ const noRawButton = {
         if (elementName(element) === "button")
           context.report({
             node: element.openingElement,
-            message: 'Use Button from @tokamak/ui, or Row with as="button" for list rows.',
+            message: 'Use Button from @tokamaq/ui, or Row with as="button" for list rows.',
           });
       },
     };
@@ -398,7 +398,7 @@ const noTextStyleInButton = {
 };
 
 export const plugin = {
-  meta: { name: "tokamak" },
+  meta: { name: "tokamaq" },
   rules: {
     "concentric-radius": concentricRadius,
     "density-inward": densityInward,

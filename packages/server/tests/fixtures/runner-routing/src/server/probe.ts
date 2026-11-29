@@ -1,4 +1,4 @@
-import { action, mutation, provide, query, v, type JsonValue } from "@tokamak/sdk";
+import { action, mutation, provide, query, v, type JsonValue } from "@tokamaq/sdk";
 import { identity } from "../contracts";
 import { api } from "./_generated/api";
 

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { startHostedFixture } from "../hosted-fixture";
 import { out, screen, shot } from "./screen-capture";
 
-test.skip(!out, "set TOKAMAK_SCREENS to a folder to take the screenshots");
+test.skip(!out, "set TOKAMAQ_SCREENS to a folder to take the screenshots");
 
 test("shell screens", async ({ browser }) => {
   test.setTimeout(180_000);

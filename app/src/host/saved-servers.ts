@@ -29,7 +29,7 @@ export interface SavedState {
   displayName?: string;
 }
 
-const key = "tokamak.servers";
+const key = "tokamaq.servers";
 
 export function loadServers(storage: Storage = localStorage): SavedState {
   try {

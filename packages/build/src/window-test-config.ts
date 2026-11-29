@@ -39,7 +39,7 @@ export function windowTestConfig(
     optimizeDeps: { exclude: ["@ui-sdk/core"] },
     test: {
       environment: "jsdom",
-      setupFiles: [require.resolve("@tokamak/ui/test-setup")],
+      setupFiles: [require.resolve("@tokamaq/ui/test-setup")],
       css: false,
       testTimeout: 60000,
       include: ["tests/**/*.test.{ts,tsx}"],

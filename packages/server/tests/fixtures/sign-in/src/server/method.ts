@@ -1,4 +1,4 @@
-import { fail, internalAction, provide } from "@tokamak/sdk";
+import { fail, internalAction, provide } from "@tokamaq/sdk";
 import * as auth from "plugin:auth/contracts";
 import { internal } from "./_generated/internal";
 import { changePassword, createAccount, createOwner, resetPassword, signInFields } from "./accounts";

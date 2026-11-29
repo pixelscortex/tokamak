@@ -1,4 +1,4 @@
-import { contract } from "@tokamak/sdk";
+import { contract } from "@tokamaq/sdk";
 
 export const callLoop = contract<{ next(): Promise<null> }>("callLoop");
 

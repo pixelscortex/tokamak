@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Tokamak",
+  "productName": "Tokamaq",
   "version": "0.1.0",
-  "identifier": "com.pixelscortex.Tokamak",
+  "identifier": "com.pixelscortex.Tokamaq",
   "build": {
     "beforeDevCommand": "proto run bun -- scripts/prepare-host.ts && proto run bun -- run dev",
     "beforeBuildCommand": "proto run bun -- scripts/prepare-host.ts --release && proto run bun -- run build",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Tokamak",
+        "title": "Tokamaq",
         "width": 1100,
         "height": 800,
         "minWidth": 900,
@@ -44,6 +44,6 @@
     "targets": ["app"],
     "macOS": { "minimumSystemVersion": "14.0" },
     "icon": [],
-    "externalBin": ["dist/tokamak-runner", "dist/tokamak-plugin-host"]
+    "externalBin": ["dist/tokamaq-runner", "dist/tokamaq-plugin-host"]
   }
 }

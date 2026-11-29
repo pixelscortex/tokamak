@@ -1,4 +1,4 @@
-import { action, createApi, mutation, query, type ApiFromModule } from "@tokamak/sdk";
+import { action, createApi, mutation, query, type ApiFromModule } from "@tokamaq/sdk";
 
 export const read = query({
   handler: (ctx) => ({ auth: ctx.auth }),

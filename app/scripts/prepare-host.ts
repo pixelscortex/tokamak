@@ -23,8 +23,8 @@ run("cargo", [
   "build",
   "--locked",
   "-p",
-  "tokamak-runner",
-  ...(hostRequired ? ["-p", "tokamak-plugin-host"] : []),
+  "tokamaq-runner",
+  ...(hostRequired ? ["-p", "tokamaq-plugin-host"] : []),
   ...(cross ? ["--target", target] : []),
   "--target-dir",
   "target",
@@ -34,7 +34,7 @@ run("cargo", [
 const directory = `${root}app/src-tauri/dist`;
 const build = `${root}target/${cross ? target + "/" : ""}${release ? "release" : "debug"}`;
 await mkdir(directory, { recursive: true });
-for (const binary of ["tokamak-runner", ...(hostRequired ? ["tokamak-plugin-host"] : [])]) {
+for (const binary of ["tokamaq-runner", ...(hostRequired ? ["tokamaq-plugin-host"] : [])]) {
   const source = `${build}/${binary}${suffix}`;
   try {
     await cp(source, `${directory}/${binary}-${target}${suffix}`);

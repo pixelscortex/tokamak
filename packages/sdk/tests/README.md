@@ -24,7 +24,7 @@ registration/rerun failure, observer exceptions, idempotent teardown, capacity
 release, malformed WebSocket frames, and socket backpressure. Fake connections
 are used only to force these boundary failures; real native/WS/backend parity
 and two-client live updates run under `moon run server:test` using the identical
-public `TokamakClient` workflow in `packages/server/tests/sdk-transport-driver.mjs`.
+public `TokamaqClient` workflow in `packages/server/tests/sdk-transport-driver.mjs`.
 
 The recording host deliberately does not implement storage or sort rows in JS.
 It verifies the canonical host operation names, JSON payloads, AND filters,

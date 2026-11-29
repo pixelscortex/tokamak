@@ -6,13 +6,13 @@ import { isInternalReferenceModule, serverDirectory } from "../../sdk/tools/serv
 
 export function pluginBoundary(root: () => string): Plugin {
   return {
-    name: "tokamak-plugin-boundary",
+    name: "tokamaq-plugin-boundary",
     enforce: "pre",
     async resolveId(id, importer) {
       if (id.startsWith("plugin:")) {
         const client = /^plugin:([^/]+)\/client$/.exec(id);
         if (client) return { id: `@plugins/${client[1]}/ui`, external: true };
-        return `\0tokamak-reference:${id}`;
+        return `\0tokamaq-reference:${id}`;
       }
       if (importer?.startsWith("\0")) return;
       const resolved = await this.resolve(id, importer, { skipSelf: true });
@@ -41,8 +41,8 @@ export function pluginBoundary(root: () => string): Plugin {
       return resolved;
     },
     load(id) {
-      if (id.startsWith("\0tokamak-reference:"))
-        return pluginReferenceSource(root(), id.slice("\0tokamak-reference:".length), { publicOnly: true });
+      if (id.startsWith("\0tokamaq-reference:"))
+        return pluginReferenceSource(root(), id.slice("\0tokamaq-reference:".length), { publicOnly: true });
     },
   };
 }

@@ -144,7 +144,7 @@ function validateMetadata(definition: PluginDefinition) {
       throw new Error(`Invalid plugin ${field}`);
   if (
     definition.api !== undefined &&
-    (typeof definition.api !== "string" || !definition.api.startsWith("tokamak@"))
+    (typeof definition.api !== "string" || !definition.api.startsWith("tokamaq@"))
   ) {
     throw new Error("Invalid host API requirement");
   }

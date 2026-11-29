@@ -1,7 +1,7 @@
 import { For } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { TooltipTrigger } from "@ui-sdk/solid/tooltip";
-import { Icon, Tooltip } from "@tokamak/ui";
+import { Icon, Tooltip } from "@tokamaq/ui";
 import type { PluginView } from "../plugins/views";
 import { useShell } from "./context";
 import { TipText } from "./control";

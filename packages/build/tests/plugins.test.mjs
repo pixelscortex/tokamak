@@ -42,7 +42,7 @@ test("a generated function reference requires callers to handle typed failures",
     await mkdir(server);
     await writeFile(
       resolve(server, "ops.ts"),
-      `import { fail, query, v } from "@tokamak/sdk";
+      `import { fail, query, v } from "@tokamaq/sdk";
 export const title = query({
   args: { text: v.string() },
   handler: (_, { text }) => text.length > 3 ? fail("TooLong", { max: 3 }) : { title: text },
@@ -53,7 +53,7 @@ export const text = query({
 });`,
     );
     const caller = resolve(server, "_caller.ts");
-    const imports = `import { isFailure, type ResultOf } from "@tokamak/sdk";
+    const imports = `import { isFailure, type ResultOf } from "@tokamaq/sdk";
 import { api } from "./_generated/api";
 type Result = ResultOf<typeof api.ops.title>;`;
     await writeFile(
@@ -104,7 +104,7 @@ test("internal definitions stay out of the generated public API and window bundl
     await mkdir(server);
     await writeFile(
       resolve(server, "ops.ts"),
-      `import { action, internalQuery } from "@tokamak/sdk";
+      `import { action, internalQuery } from "@tokamaq/sdk";
 import { internal } from "./_generated/internal";
 export const secret = internalQuery({ handler: () => "internal-handler-sentinel" });
 export const read = action({ handler: (ctx) => ctx.runQuery(internal.ops.secret, {}) });`,
@@ -138,7 +138,7 @@ export const read = action({ handler: (ctx) => ctx.runQuery(internal.ops.secret,
 
     await writeFile(
       resolve(path, "plugin.ts"),
-      'export default definePlugin({ id: "internal-test", version: "1.0.0" });\nimport { definePlugin } from "@tokamak/sdk";',
+      'export default definePlugin({ id: "internal-test", version: "1.0.0" });\nimport { definePlugin } from "@tokamaq/sdk";',
     );
     await writeFile(resolve(server, "api.ts"), 'export { secret as reexported } from "./ops";');
     const reexport = build();
@@ -172,7 +172,7 @@ test("server artifacts omit UI, verify final hashes and preserve unchanged bytes
     expect(PLUGIN_UI_BUILD_ENABLED).toBe(true);
     await writeFile(
       resolve(root, "vite.config.ts"),
-      `import {tokamak} from "${workspace}/packages/build/src/vite.ts"; export default {plugins:[tokamak({ui:false})]};`,
+      `import {tokamaq} from "${workspace}/packages/build/src/vite.ts"; export default {plugins:[tokamaq({ui:false})]};`,
     );
     build();
     const manifest = JSON.parse(await readFile(resolve(root, "dist/manifest.json"), "utf8"));
@@ -201,7 +201,7 @@ test("a plugin using the old server context fails to compile", async () => {
     await mkdir(resolve(path, "src/server"));
     await writeFile(
       resolve(path, "src/server/ops.ts"),
-      `import { query } from "@tokamak/sdk";
+      `import { query } from "@tokamaq/sdk";
 export const oldUser = query({ handler: (ctx) => ctx.user });
 export const oldProviders = query({ handler: (ctx) => ctx.providers("old.interface") });`,
     );
@@ -219,7 +219,7 @@ test("a plugin importing a slot or contribution helper fails to compile", async 
     const path = await source(
       root,
       "old-window",
-      `export { defineSlot, fill, itemRenderer, toolbar, command, entityCard, ChatMachineContext } from "@tokamak/sdk/client";`,
+      `export { defineSlot, fill, itemRenderer, toolbar, command, entityCard, ChatMachineContext } from "@tokamaq/sdk/client";`,
     );
     const check = spawnSync(
       process.execPath,
@@ -247,7 +247,7 @@ test("the SDK has no component marking helper and actions require a part", async
       root,
       "old-component",
       `
-import { component, layer, replace, wrap } from "@tokamak/sdk/client";
+import { component, layer, replace, wrap } from "@tokamaq/sdk/client";
 const Card = () => <div />;
 export const badTarget = layer(Card, () => null);
 `,

@@ -1,6 +1,6 @@
 // TKM7 shutdown regression: an awaited write remains uncommitted while real
 // synchronous JS occupies the worker. Shutdown must drain it, not abort storage.
-import { mutation, v } from "@tokamak/sdk";
+import { mutation, v } from "@tokamaq/sdk";
 
 export const slowInsert = mutation({
   args: { iterations: v.number(), dryRun: v.optional(v.boolean()) },

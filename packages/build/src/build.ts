@@ -3,7 +3,7 @@ import { build } from "vite";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { tokamak } from "./vite";
+import { tokamaq } from "./vite";
 
 const args = process.argv.slice(2);
 if (
@@ -25,9 +25,9 @@ const result = await build({
   ...(config ? { configFile: config } : { root, configFile: false }),
   build: { write: false },
   plugins: [
-    ...(!config ? [tokamak()] : []),
+    ...(!config ? [tokamaq()] : []),
     {
-      name: "tokamak-output",
+      name: "tokamaq-output",
       configResolved(config) {
         if (config.build.write !== false) throw new Error("Generate all output before publishing");
         directory = resolve(config.root, config.build.outDir);

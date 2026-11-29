@@ -11,7 +11,7 @@ import {
   type ClientTransport,
   type JsonValue,
   type LocalTransport,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 import { declaresAccessTo } from "../../sdk/src/plugin";
 import { WORKER_CAPACITY, WORKER_FRAME_BYTES } from "../../sdk/src/worker-limits";
 
@@ -365,7 +365,7 @@ export class LocalFunctions implements LocalTransport {
         throw new Error("Server transport cannot continue a Runner call");
       return this.server.continueLocalCall(
         "query",
-        "tokamak:callerMachines",
+        "tokamaq:callerMachines",
         { plugin: callerId },
         continuation,
       );
@@ -436,7 +436,7 @@ export class LocalFunctions implements LocalTransport {
           throw new Error("Window storage requires an active server action continuation");
         return this.server.continueLocalCall(
           operation === "storage.upload" ? "mutation" : "query",
-          "tokamak:callerStorage",
+          "tokamaq:callerStorage",
           { plugin: callerId, operation, payload },
           continuation,
         );

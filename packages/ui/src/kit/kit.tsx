@@ -6,7 +6,7 @@
 */
 import { Show, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Button, Tabs } from "@tokamak/ui";
+import { Button, Tabs } from "@tokamaq/ui";
 import { Buttons, Facts, Fields, OnSurfaces } from "./controls.tsx";
 import { Disclosure } from "./disclosure.tsx";
 import { Inputs } from "./inputs.tsx";
@@ -21,7 +21,7 @@ export function Kit(): JSX.Element {
     <div id="kit" data-theme="dark" class="surface-window">
       <Tabs.Root defaultValue="tokens">
         <div class="flex items-center gap-4 bg-window px-8 pt-6 pb-4">
-          <h2 class="text-read font-semibold text-ink">Tokamak UI kit</h2>
+          <h2 class="text-read font-semibold text-ink">Tokamaq UI kit</h2>
           <Tabs.List aria-label="Kit sections">
             <Tabs.Tab value="tokens">Tokens</Tabs.Tab>
             <Tabs.Tab value="controls">Controls</Tabs.Tab>

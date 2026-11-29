@@ -17,7 +17,7 @@ use std::{
 use arc_swap::ArcSwapOption;
 use engine::{Bundle, OpRegistry};
 use serde_json::{Value, json};
-use tokamak_worker::{HEALTHY_UPTIME, RestartBackoff as Restart, WORKER_CAPACITY};
+use tokamaq_worker::{HEALTHY_UPTIME, RestartBackoff as Restart, WORKER_CAPACITY};
 use tokio::{
     runtime::Handle,
     sync::{Mutex, OwnedSemaphorePermit, Semaphore, mpsc, oneshot},
@@ -89,7 +89,7 @@ impl Source {
     }
 
     pub(crate) async fn inspect(&self) -> Result<(), crate::Error> {
-        if tokamak_worker::require_plugin_platform(std::env::consts::OS).is_err() {
+        if tokamaq_worker::require_plugin_platform(std::env::consts::OS).is_err() {
             return Ok(());
         }
         let validators = inspection::inspect_action(self.path(), self.worker_entry)

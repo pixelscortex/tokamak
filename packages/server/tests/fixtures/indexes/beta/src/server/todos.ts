@@ -1,5 +1,5 @@
 // Second plugin for the isolation regression in schema_indexes.rs.
-import { createFunctions, v } from "@tokamak/sdk";
+import { createFunctions, v } from "@tokamaq/sdk";
 import schema from "./schema";
 
 const { query, mutation } = createFunctions(schema);

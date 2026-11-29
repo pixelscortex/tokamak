@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Icon, cn } from "@tokamak/ui";
+import { Icon, cn } from "@tokamaq/ui";
 
 /**
  * A 48 px one-line field: a translucent well with an edge, a 16 px lead, the input

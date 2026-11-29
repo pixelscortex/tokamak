@@ -1,8 +1,8 @@
 import { Match, Show, Switch, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Outlet } from "@tanstack/solid-router";
-import { RegionOutlet, usePageTitleValue, useRegionFilled } from "@tokamak/sdk/client";
-import { Icon, Resizable, ScrollArea, StatusIcon, icons } from "@tokamak/ui";
+import { RegionOutlet, usePageTitleValue, useRegionFilled } from "@tokamaq/sdk/client";
+import { Icon, Resizable, ScrollArea, StatusIcon, icons } from "@tokamaq/ui";
 import { showRail } from "./config";
 import { useShell } from "./context";
 import { Palette } from "./palette";
@@ -57,7 +57,7 @@ export function Frame(): JSX.Element {
           <Rail />
         </Show>
         {/* Two groups, so opening or closing the panel never changes the sidebar's width. */}
-        <Resizable.Root autoSaveId="tokamak-frame" class="flex-1">
+        <Resizable.Root autoSaveId="tokamaq-frame" class="flex-1">
           <Show when={sidebarShown()}>
             <Resizable.Panel id="sidebar" defaultSize="244px" minSize="200px" maxSize="420px">
               {sidebar}
@@ -65,7 +65,7 @@ export function Frame(): JSX.Element {
             <Resizable.Handle aria-label="Resize sidebar" class="mb-2" />
           </Show>
           <Resizable.Panel id="main" minSize="360px">
-            <Resizable.Root autoSaveId="tokamak-panel" class="flex-1">
+            <Resizable.Root autoSaveId="tokamaq-panel" class="flex-1">
               <Resizable.Panel id="stage" minSize="360px" ref={followStageEdge()}>
                 <div class={panelFilled() ? "flex min-w-0 flex-1 pb-1" : "flex min-w-0 flex-1 pe-2 pb-2"}>
                   <Stage />

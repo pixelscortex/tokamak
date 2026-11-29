@@ -7,10 +7,10 @@ import { constants } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
-/** The pinned Bun: this process under Bun, else what the runner passed in TOKAMAK_E2E_BUN. */
+/** The pinned Bun: this process under Bun, else what the runner passed in TOKAMAQ_E2E_BUN. */
 export function bunPath() {
-  const bun = process.versions.bun ? process.execPath : process.env.TOKAMAK_E2E_BUN;
-  if (!bun) throw new Error("Run under Bun or set TOKAMAK_E2E_BUN");
+  const bun = process.versions.bun ? process.execPath : process.env.TOKAMAQ_E2E_BUN;
+  if (!bun) throw new Error("Run under Bun or set TOKAMAQ_E2E_BUN");
   return bun;
 }
 
@@ -23,9 +23,9 @@ export function bunPath() {
  */
 export function localLauncher(binary, installed, env, observe) {
   const host = resolve(
-    process.env.TOKAMAK_TEST_PLUGIN_HOST ??
-      process.env.TOKAMAK_PLUGIN_HOST ??
-      join(dirname(binary), "tokamak-plugin-host"),
+    process.env.TOKAMAQ_TEST_PLUGIN_HOST ??
+      process.env.TOKAMAQ_PLUGIN_HOST ??
+      join(dirname(binary), "tokamaq-plugin-host"),
   );
 
   async function verified(artifact) {
@@ -43,7 +43,7 @@ export function localLauncher(binary, installed, env, observe) {
   }
   return async (artifact, receive, closed) => {
     const root = await verified(artifact);
-    assert.equal(basename(host), "tokamak-plugin-host", `Expected the QuickJS plugin host, got ${host}`);
+    assert.equal(basename(host), "tokamaq-plugin-host", `Expected the QuickJS plugin host, got ${host}`);
     assert.ok(
       await stat(host)
         .then((file) => file.isFile())

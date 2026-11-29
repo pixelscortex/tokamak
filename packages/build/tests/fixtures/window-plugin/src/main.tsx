@@ -1,5 +1,5 @@
 import { Show, createSignal as signal } from "solid-js";
-import { state } from "@tokamak/sdk/client";
+import { state } from "@tokamaq/sdk/client";
 
 function Counter(props: { name: string }) {
   const [count, setCount] = signal(0);

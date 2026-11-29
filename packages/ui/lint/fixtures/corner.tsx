@@ -1,4 +1,4 @@
-import { Button, Menu } from "@tokamak/ui";
+import { Button, Menu } from "@tokamaq/ui";
 
 export const Corner = () => (
   <div class="rounded-lg bg-tray p-1">

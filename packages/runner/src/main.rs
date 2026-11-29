@@ -46,7 +46,7 @@ impl Config {
             match flag.to_str() {
                 Some("--help") => {
                     println!(
-                        "tokamak-runner --plugins <directory> --data <path> --token-file <private file> [--listen <127.0.0.1:3000>]\ntokamak-runner --server <address> --key-file <private file> --plugins <directory> --data <directory>"
+                        "tokamaq-runner --plugins <directory> --data <path> --token-file <private file> [--listen <127.0.0.1:3000>]\ntokamaq-runner --server <address> --key-file <private file> --plugins <directory> --data <directory>"
                     );
                     return Ok(None);
                 }
@@ -179,7 +179,7 @@ async fn signals(stop: CancellationToken) -> std::io::Result<()> {
 async fn check_plugin_host() -> anyhow::Result<()> {
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
-        tokamak_worker::require_local_host(&std::env::current_exe()?)
+        tokamaq_worker::require_local_host(&std::env::current_exe()?)
             .await
             .map_err(anyhow::Error::msg)?;
     }
@@ -261,7 +261,7 @@ async fn run_embedded(config: Config, stop: CancellationToken) -> anyhow::Result
             return Err(error);
         }
     };
-    println!("Tokamak listening on {ws}");
+    println!("Tokamaq listening on {ws}");
     let serving = websocket::serve_runner(
         listener,
         backend.server().clone(),
@@ -288,7 +288,7 @@ fn store_in_use(desktop: bool, holder: Option<(u32, &'static str)>) -> anyhow::R
     let message =
         format!("Store is in use{detail}. Close the process before starting this Runner again.");
     if desktop {
-        println!("{}{message}", tokamak_worker::runner::STORE_BUSY);
+        println!("{}{message}", tokamaq_worker::runner::STORE_BUSY);
     }
     Err(anyhow::Error::msg(message))
 }

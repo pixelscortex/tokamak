@@ -1,4 +1,4 @@
-import type { JsonValue } from "@tokamak/sdk";
+import type { JsonValue } from "@tokamaq/sdk";
 import { WORKER_FRAME_BYTES } from "../../sdk/src/worker-limits";
 import { RunnerUnavailable, type LaunchLocalWorker, type LocalArtifact } from "./local";
 
@@ -29,7 +29,7 @@ export function runnerLauncher(
       throw new RunnerUnavailable(String(error), { cause: error });
     });
     if (!token) throw new RunnerUnavailable("Missing Runner secret");
-    const socket = new WebSocket(new URL("/local-worker", ws), ["tokamak", `tokamak.bearer.${token}`]);
+    const socket = new WebSocket(new URL("/local-worker", ws), ["tokamaq", `tokamaq.bearer.${token}`]);
     const origin = new URL(ws);
     const worker = new RunnerWorker(
       socket,

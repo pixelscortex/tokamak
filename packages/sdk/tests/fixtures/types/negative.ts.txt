@@ -1,10 +1,10 @@
 // Every marked line must produce a real compiler diagnostic, not an unused
 // suppression. The harness verifies diagnostic lines as well as nonzero exit.
-import { action, TokamakClient, createFunctions, type Id } from '@tokamak/sdk';
-import { machines } from '@tokamak/sdk/unstable';
+import { action, TokamaqClient, createFunctions, type Id } from '@tokamaq/sdk';
+import { machines } from '@tokamaq/sdk/unstable';
 import { api } from '../feature/_generated/api';
 import schema from '../feature/schema';
-declare const client: TokamakClient;
+declare const client: TokamaqClient;
 declare const taskId: Id<'tasks'>;
 declare const projectId: Id<'projects'>;
 client.mutation(api.tasks.add, { title: 1, priority: 1 }); // reject

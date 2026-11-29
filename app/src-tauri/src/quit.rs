@@ -23,7 +23,7 @@ use tauri::{Manager, ipc::Channel};
 pub const ANSWER_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// The id of the Quit menu item that replaces the platform's own (see `menu`).
-pub const MENU_ID: &str = "tokamak-quit";
+pub const MENU_ID: &str = "tokamaq-quit";
 
 /// Where a quit stands. The commands below are thin wrappers over these methods.
 #[derive(Default)]
@@ -160,7 +160,7 @@ pub fn quit_confirm(app: tauri::AppHandle) {
 pub fn menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem};
     let menu = Menu::default(app)?;
-    // Tauri's own name for its Quit item ("Quit Tokamak"), so ours reads the same.
+    // Tauri's own name for its Quit item ("Quit Tokamaq"), so ours reads the same.
     let quit_text = PredefinedMenuItem::quit(app, None)?.text()?;
     for item in menu.items()? {
         let MenuItemKind::Submenu(submenu) = item else {

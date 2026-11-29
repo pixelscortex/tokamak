@@ -25,7 +25,7 @@ proto run bun -- e2e/browser.ts app.spec.ts servers.spec.ts sign-in.spec.ts quit
 ```
 
 On Linux use `playwright install --with-deps --no-shell chromium webkit` through the same
-pinned Bun command. Ports 1420, 1421, 43123 and 43124 must be free (set `TOKAMAK_E2E_PORT` to override 1420); the runner refuses to
+pinned Bun command. Ports 1420, 1421, 43123 and 43124 must be free (set `TOKAMAQ_E2E_PORT` to override 1420); the runner refuses to
 reuse a running app. It builds the server and plugins, builds Vite in production
 mode, and serves it with Vite preview. Every run owns a
 fresh store, private capability and plugin installation. Fixture source edits happen in a disposable
@@ -34,7 +34,7 @@ stores are removed on exit. No credentials or external agents are needed.
 
 The browser suite installs only the integration fixture, the other-draft
 fixture, and the fixture Password provider. To capture shell screenshots, set
-`TOKAMAK_SCREENS` to an output directory and select `screens.spec.ts`.
+`TOKAMAQ_SCREENS` to an output directory and select `screens.spec.ts`.
 
 Add tests in `e2e/browser/*.spec.ts`. Select by role and accessible name; keep
 layout and styling out of assertions. Wait for live state with Playwright's

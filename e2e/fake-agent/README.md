@@ -1,6 +1,6 @@
 # Shared fixture helpers
 
-These helpers drive the real Tokamak Server and Runner with test fixture plugins
+These helpers drive the real Tokamaq Server and Runner with test fixture plugins
 and disposable data. They do not load installed plugins or need agent logins.
 
 - `harness.mjs` builds and copies fixture sources, starts the Server, connects

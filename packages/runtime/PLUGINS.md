@@ -24,14 +24,14 @@ The server catalog retains manifest metadata and adds `revision`, `uiUrl` and
 `/plugins/<id>/<revision>/assets/<name>`. The app's `plugins/adapter.ts` resolves
 these against the endpoint from `host/endpoint.ts` and authenticates with the
 device key. The same key authenticates the WebSocket. Server CORS permits only
-configured app origins (`TOKAMAK_ALLOWED_ORIGINS`).
+configured app origins (`TOKAMAQ_ALLOWED_ORIGINS`).
 
 The runtime's `createPluginLoader` retains catalog paging, contribution lookup
 and reload/invalidation. The app's `WebPluginHost` fetches modules and rewrites
 cross-plugin and relative imports to revision-owned blobs. Host SDK/Solid
 contexts are shared through one import map; no eval is needed. Reload revokes
 blobs, removes stylesheets and disposes view/query owners, including affected
-importers. Publish complete builds before requesting `tokamak-server plugin reload <id>`;
+importers. Publish complete builds before requesting `tokamaq-server plugin reload <id>`;
 there is no automatic file watcher. Retired revisions reject stale assets.
 
 `createPluginShell` and `PluginViews` in `app/src/plugins/views.tsx` expose a
@@ -43,7 +43,7 @@ compiler-built disposable fixture used to check live queries and revision swaps.
 ## View regions
 
 Inside a view, render `Region.Sidebar`, `Region.Header`, or `Region.Panel` from
-`@tokamak/sdk/client` with children to place content in the shell's sidebar, page
+`@tokamaq/sdk/client` with children to place content in the shell's sidebar, page
 header, or side panel. The shell supplies `RegionProvider` and `RegionOutlet`
 with names `"sidebar"`, `"header"`, and `"panel"`; `useRegionFilled(name)` returns
 an accessor for hiding empty regions. Content waits for its outlet, retains the

@@ -18,7 +18,7 @@ pub(crate) async fn run(path: &Path) -> Result<()> {
 
 async fn inspect(path: &Path) -> Result<Value> {
     let source = std::fs::read_to_string(path).context("Read verified server bundle")?;
-    if let Ok(options) = std::env::var("TOKAMAK_ACTION_INSPECT") {
+    if let Ok(options) = std::env::var("TOKAMAQ_ACTION_INSPECT") {
         let (heap, worker_entry) = options
             .split_once(':')
             .context("Invalid action inspection options")?;

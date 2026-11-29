@@ -4,7 +4,7 @@ import { test, expect } from "bun:test";
 import { mkdtemp, mkdir, rm, cp, readdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, join, dirname, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { query, mutation, point, v, TokamakClient, createApi, FALLBACK_LOCAL_DEVICE } from "../src/index.ts";
+import { query, mutation, point, v, TokamaqClient, createApi, FALLBACK_LOCAL_DEVICE } from "../src/index.ts";
 
 const callerHost = { op: () => null };
 
@@ -227,11 +227,11 @@ test("moon bundles one importable ESM feature with canonical CRUD/query dispatch
   // bundled dispatcher without importing backend handlers into the reference.
   const apiSource = await readFile(join(feature, "_generated/api.ts"), "utf8");
   expect(new Bun.Transpiler({ loader: "ts" }).scan(apiSource).imports.map((item) => item.path)).toEqual([
-    "@tokamak/sdk",
+    "@tokamaq/sdk",
   ]);
   const { api } = await import(pathToFileURL(join(feature, "_generated/api.ts")).href);
 
-  const client = new TokamakClient({
+  const client = new TokamaqClient({
     query: (name, args) => built.invoke({ name, args }, host),
     mutation: (name, args) => built.invoke({ name, args }, host),
   });
@@ -253,7 +253,7 @@ test("moon bundles one importable ESM feature with canonical CRUD/query dispatch
     const config = (files) =>
       JSON.stringify({
         extends: join(workspace, "tsconfig.json"),
-        compilerOptions: { paths: { "@tokamak/sdk": [join(sdk, "src/index.ts")] } },
+        compilerOptions: { paths: { "@tokamaq/sdk": [join(sdk, "src/index.ts")] } },
         files,
         include: [],
       });
@@ -326,7 +326,7 @@ test("injected client routes calls, preserves transport delivery order, and clos
   let deliver,
     stopped = 0;
   const captured = [];
-  const client = new TokamakClient({
+  const client = new TokamaqClient({
     query(name, args) {
       captured.push(["query", name, args]);
       return new Promise((resolve) => pending.push(resolve));
@@ -385,7 +385,7 @@ test("injected client routes calls, preserves transport delivery order, and clos
   ]);
   await expect(client.query(api.tasks.get, { bad: undefined })).rejects.toThrow("JSON");
   expect(captured).toHaveLength(4);
-  const bad = new TokamakClient({ query: async () => Infinity, mutation: async () => new Date() });
+  const bad = new TokamaqClient({ query: async () => Infinity, mutation: async () => new Date() });
   await expect(bad.query(api.tasks.get, {})).rejects.toThrow("JSON");
   await expect(bad.mutation(api.tasks.add, {})).rejects.toThrow("JSON");
 });
@@ -398,12 +398,12 @@ test("bundle and generated API consumer consistently enforce default schema impo
     await writeFile(
       join(root, "schema.ts"),
       `
-      import { defineSchema, defineTable, v } from '@tokamak/sdk';
+      import { defineSchema, defineTable, v } from '@tokamaq/sdk';
       export default defineSchema({ tasks: defineTable({ title: v.string() }) });
     `,
     );
     const tasksSource = `
-      import { createFunctions } from '@tokamak/sdk';
+      import { createFunctions } from '@tokamaq/sdk';
       import schema from './schema';
       const { query } = createFunctions(schema);
       export const list = query({ handler: ctx => ctx.db.query('tasks').collect() });
@@ -420,9 +420,9 @@ test("bundle and generated API consumer consistently enforce default schema impo
     await writeFile(
       join(root, "_ui/consumer.ts"),
       `
-      import { TokamakClient } from '@tokamak/sdk';
+      import { TokamaqClient } from '@tokamaq/sdk';
       import { api } from '../_generated/api';
-      declare const client: TokamakClient;
+      declare const client: TokamaqClient;
       async function readTitles(): Promise<string[]> {
         const rows = await client.query(api.tasks.list, {});
         return rows.map(row => row.title);
@@ -471,7 +471,7 @@ test("feature bundling preserves inherited tsconfig helper aliases alongside SDK
     await writeFile(
       join(root, "tasks.ts"),
       `
-      import { query, v } from '@tokamak/sdk';
+      import { query, v } from '@tokamaq/sdk';
       import { title } from '@helpers/title';
       export const display = query({ args: { text: v.string() }, handler: (_ctx, args) => title(args.text) });
     `,
@@ -498,7 +498,7 @@ test("synchronous initial subscriber failure cleans acquired transport listener 
     stops = 0,
     callbacks = 0;
   const steps = [];
-  const client = new TokamakClient({
+  const client = new TokamaqClient({
     subscribe(_name, _args, callback) {
       listeners++;
       deliver = callback;
@@ -611,7 +611,7 @@ test("negative type diagnostics retain all source locations in agent environment
       join(root, "negative.json"),
       JSON.stringify({
         extends: join(workspace, "tsconfig.json"),
-        compilerOptions: { paths: { "@tokamak/sdk": [join(sdk, "src/index.ts")] } },
+        compilerOptions: { paths: { "@tokamaq/sdk": [join(sdk, "src/index.ts")] } },
         files: ["types/negative.ts"],
         include: [],
       }),

@@ -5,8 +5,8 @@ process runs server actions. Both use QuickJS. On Windows, these calls report
 “Plugin code is not supported on Windows yet.” See the SDK's
 [plugin process and action process guide](../sdk/README.md#plugin-process-and-action-process)
 for compatibility.
-The Runner looks for `tokamak-plugin-host` next to its executable. For development, run
-`cargo build --locked -p tokamak-plugin-host` and set `TOKAMAK_PLUGIN_HOST`
+The Runner looks for `tokamaq-plugin-host` next to its executable. For development, run
+`cargo build --locked -p tokamaq-plugin-host` and set `TOKAMAQ_PLUGIN_HOST`
 if the executable lives elsewhere.
 
 Bun bundles the shared SDK dispatcher at build time. The Runner starts the host in its own process group
@@ -79,7 +79,7 @@ The cap prevents plugins that write
 faster than the program reads from growing the queue without bound.
 
 The QuickJS heap defaults to 256 MiB. Override it with the positive integer
-`TOKAMAK_PLUGIN_HOST_HEAP_MIB`. The launcher passes that setting to the host.
+`TOKAMAQ_PLUGIN_HOST_HEAP_MIB`. The launcher passes that setting to the host.
 A reportable allocation failure is returned to its invocation. If memory
 runs so low that QuickJS cannot run the rejection handler, the call can
 still be cancelled. Process exit fails outstanding calls, and the next call
@@ -112,8 +112,8 @@ The cloud Server ships the same executable name built with
 host. The local dispatcher, filesystem modules, program launcher and JavaScript
 `process` global aren't compiled into it.
 
-When QuickJS is selected, the server looks for `tokamak-plugin-host`
-at startup, next to its executable unless `TOKAMAK_PLUGIN_HOST` overrides that
+When QuickJS is selected, the server looks for `tokamaq-plugin-host`
+at startup, next to its executable unless `TOKAMAQ_PLUGIN_HOST` overrides that
 path. It starts one action process in `--actions` mode on the first action call.
 The action process has no file or program capability.
 
@@ -147,7 +147,7 @@ calls in the action process. Action JavaScript does not expose the server
 process itself to such a bug. The server still authorizes database, identity,
 and other host operations.
 
-The heap limit defaults to 64 MiB per call; set `TOKAMAK_ACTION_HEAP_MIB` to a
+The heap limit defaults to 64 MiB per call; set `TOKAMAQ_ACTION_HEAP_MIB` to a
 positive integer to change it. The process-wide worst case is 128 running calls
 times the per-call limit (8 GiB by default), reached only if every call fills
 its heap. On Linux the allocator may keep some freed memory per thread.

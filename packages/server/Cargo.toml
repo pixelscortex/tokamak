@@ -6,7 +6,7 @@ edition.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "tokamak-server"
+name = "tokamaq-server"
 path = "src/main.rs"
 
 [[bin]]
@@ -16,7 +16,7 @@ required-features = ["protocol-codegen"]
 
 [features]
 default = ["local-runtime"]
-local-runtime = ["tokamak-worker/local-runtime"]
+local-runtime = ["tokamaq-worker/local-runtime"]
 protocol-codegen = ["dep:ts-rs"]
 
 [dependencies]
@@ -60,7 +60,7 @@ surrealdb-idx = { version = "=4.0.0", default-features = false, features = ["vec
 surrealdb-kvs = { version = "=4.0.0", default-features = false }
 surrealdb-kvs-any = { version = "=4.0.0", default-features = false, features = ["kv-mem", "kv-surrealkv"] }
 engine = { path = "../engine" }
-tokamak-worker = { path = "../worker", default-features = false }
+tokamaq-worker = { path = "../worker", default-features = false }
 # Decode the plugin host's JSON frames without changing their JavaScript numbers.
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 tokio = { version = "1.54.1", default-features = false, features = [

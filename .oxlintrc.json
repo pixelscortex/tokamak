@@ -3,9 +3,9 @@
   "extends": ["./packages/ui/lint/oxlint.json"],
   "settings": {
     "shadcn": {
-      "ui": "@tokamak/ui",
-      "themeImports": ["^@tokamak/ui/"],
-      "note": "Tokamak design rules: wiki docs/design. Tokens: @tokamak/ui/theme.css."
+      "ui": "@tokamaq/ui",
+      "themeImports": ["^@tokamaq/ui/"],
+      "note": "Tokamaq design rules: wiki docs/design. Tokens: @tokamaq/ui/theme.css."
     }
   },
   "ignorePatterns": [
@@ -53,7 +53,7 @@
       "files": ["**/tests/**", "**/*.test.*", "**/*.spec.*", "**/fixtures/**"],
       "excludeFiles": ["packages/ui/lint/fixtures/**"],
       "rules": {
-        "tokamak/no-raw-button": "off"
+        "tokamaq/no-raw-button": "off"
       }
     },
     {

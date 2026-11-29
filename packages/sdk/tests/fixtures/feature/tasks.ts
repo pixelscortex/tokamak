@@ -1,5 +1,5 @@
 // Nontrivial feature exercises typed CRUD and reusable, immutable query plans.
-import { createFunctions, v } from "@tokamak/sdk";
+import { createFunctions, v } from "@tokamaq/sdk";
 import schema from "./schema";
 import { normalizeTitle } from "./_helpers/title";
 

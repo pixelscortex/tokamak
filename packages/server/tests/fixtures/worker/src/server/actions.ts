@@ -1,5 +1,5 @@
-import type {} from "@tokamak/sdk/web";
-import { action, query, v } from "@tokamak/sdk";
+import type {} from "@tokamaq/sdk/web";
+import { action, query, v } from "@tokamaq/sdk";
 import { api } from "./_generated/api";
 
 // Probe an intentionally unsupported global without bringing in Node types.

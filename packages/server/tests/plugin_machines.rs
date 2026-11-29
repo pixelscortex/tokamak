@@ -14,7 +14,7 @@ fn owned_machine_lifecycle_and_action_routing() {
             "--",
             "packages/server/tests/plugin-machines.mjs",
         ])
-        .arg(env!("CARGO_BIN_EXE_tokamak-server"))
+        .arg(env!("CARGO_BIN_EXE_tokamaq-server"))
         .arg(local_runtime::runner())
         .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .output()

@@ -88,11 +88,11 @@ jobs:
       - name: Archive macOS bundle
         run: |
           mkdir -p .ci-results
-          ditto -c -k --sequesterRsrc --keepParent target/release/bundle/macos/Tokamak.app .ci-results/Tokamak-macos.zip
+          ditto -c -k --sequesterRsrc --keepParent target/release/bundle/macos/Tokamaq.app .ci-results/Tokamaq-macos.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: desktop-mac-${{ runner.arch }}
-          path: .ci-results/Tokamak-macos.zip
+          path: .ci-results/Tokamaq-macos.zip
           if-no-files-found: error
           retention-days: 7
       - if: always()
@@ -173,7 +173,7 @@ jobs:
           bash .ci/check.sh cloud-graph
           moon run workspace:build-release
           mkdir -p .ci-results
-          tar -czf .ci-results/server-linux-${{ matrix.arch }}.tar.gz -C target/cloud/release tokamak-server tokamak-plugin-host
+          tar -czf .ci-results/server-linux-${{ matrix.arch }}.tar.gz -C target/cloud/release tokamaq-server tokamaq-plugin-host
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: server-linux-${{ matrix.arch }}

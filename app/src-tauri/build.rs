@@ -7,8 +7,8 @@ fn main() {
     } else {
         ""
     };
-    let sidecar = format!("dist/tokamak-runner-{target}{suffix}");
-    let plugin_host = format!("dist/tokamak-plugin-host-{target}");
+    let sidecar = format!("dist/tokamaq-runner-{target}{suffix}");
+    let plugin_host = format!("dist/tokamaq-plugin-host-{target}");
     let host_required = matches!(target_os.as_str(), "macos" | "linux");
     let has_runner = std::path::Path::new(&sidecar).is_file();
     if host_required && (has_runner || !tauri_build::is_dev()) {

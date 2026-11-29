@@ -1,6 +1,6 @@
 import { For, Match, Show, Switch, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Button, Icon, icons, Row } from "@tokamak/ui";
+import { Button, Icon, icons, Row } from "@tokamaq/ui";
 import { useShell } from "../context";
 import { shellIcons } from "../icons";
 import { shellPages } from "../pages";

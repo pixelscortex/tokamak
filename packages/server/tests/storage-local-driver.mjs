@@ -26,8 +26,8 @@ const cleanup = [];
 const servers = [];
 const env = {
   HOME: home,
-  TOKAMAK_APP_DATA_DIR: join(scratch, "app-data"),
-  TOKAMAK_PLUGIN_HOST: process.env.TOKAMAK_TEST_PLUGIN_HOST,
+  TOKAMAQ_APP_DATA_DIR: join(scratch, "app-data"),
+  TOKAMAQ_PLUGIN_HOST: process.env.TOKAMAQ_TEST_PLUGIN_HOST,
 };
 
 async function fixture(id) {

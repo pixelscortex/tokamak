@@ -1,6 +1,6 @@
 # Design
 
-Tokamak draws the shell. Its design note is [shell.md](shell.md) and its Paper
+Tokamaq draws the shell. Its design note is [shell.md](shell.md) and its Paper
 page is `App 1:1 · Shell`.
 
 Each plugin's design note lives in its own folder in
@@ -27,7 +27,7 @@ edit those nodes. Whoever changes the UI keeps the `App 1:1` pages in sync.
 The `App 1:1` artboards are plain copies of the app at 1728 × 1117 in the dark
 theme, with no extra outlines or labels.
 
-1. `TOKAMAK_SCREENS=<folder> TOKAMAK_E2E_PORT=1550 CARGO_BUILD_JOBS=2 proto run bun -- e2e/browser.ts screens.spec.ts --project chromium`
+1. `TOKAMAQ_SCREENS=<folder> TOKAMAQ_E2E_PORT=1550 CARGO_BUILD_JOBS=2 proto run bun -- e2e/browser.ts screens.spec.ts --project chromium`
    captures the shell with fixture plugins and writes each screenshot as a PNG
    alongside its laid-out tree and computed styles as JSON.
 2. `proto run bun -- e2e/paper-html.ts <folder>/<name>.json` turns a tree into

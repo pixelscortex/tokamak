@@ -20,10 +20,10 @@ use crate::{
     watchdog::Watchdog,
 };
 
-const HEAP_ENV: &str = "TOKAMAK_PLUGIN_HOST_HEAP_MIB";
+const HEAP_ENV: &str = "TOKAMAQ_PLUGIN_HOST_HEAP_MIB";
 
 pub fn heap_bytes() -> Result<usize> {
-    tokamak_worker::configured_heap_bytes(HEAP_ENV).map_err(anyhow::Error::msg)
+    tokamaq_worker::configured_heap_bytes(HEAP_ENV).map_err(anyhow::Error::msg)
 }
 
 type Dispatch = Persistent<Function<'static>>;
@@ -163,7 +163,7 @@ async fn initialize<'js>(
 
     let (module, evaluated) = Module::declare(
         ctx.clone(),
-        "tokamak:entry",
+        "tokamaq:entry",
         include_str!(concat!(env!("OUT_DIR"), "/entry.js")),
     )?
     .eval()?;

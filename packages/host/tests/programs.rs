@@ -6,7 +6,7 @@ use std::{collections::BTreeMap, future::pending, process::Stdio, time::Duration
 
 use serde_json::{Value, json};
 use support::{Host, fixture};
-use tokamak_worker::Process;
+use tokamaq_worker::Process;
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
     net::UnixDatagram,
@@ -185,10 +185,10 @@ async fn sigkill_of_the_launcher_kills_the_host_and_its_program_tree() {
     let started = Instant::now();
     let mut parent = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "parent_fixture", "--ignored", "--nocapture"])
-        .env("TOKAMAK_PROGRAM_PARENT_FIXTURE", "1")
+        .env("TOKAMAQ_PROGRAM_PARENT_FIXTURE", "1")
         .env(
-            "TOKAMAK_PLUGIN_HOST",
-            env!("CARGO_BIN_EXE_tokamak-plugin-host"),
+            "TOKAMAQ_PLUGIN_HOST",
+            env!("CARGO_BIN_EXE_tokamaq-plugin-host"),
         )
         .stdout(Stdio::piped())
         .kill_on_drop(true)
@@ -217,7 +217,7 @@ async fn sigkill_of_the_launcher_kills_the_host_and_its_program_tree() {
 #[tokio::test]
 #[ignore = "subprocess fixture for the launcher death test"]
 async fn parent_fixture() {
-    if std::env::var_os("TOKAMAK_PROGRAM_PARENT_FIXTURE").is_none() {
+    if std::env::var_os("TOKAMAQ_PROGRAM_PARENT_FIXTURE").is_none() {
         return;
     }
 

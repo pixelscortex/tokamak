@@ -183,7 +183,7 @@ fn spawn_child(
         if let Some(env) = env {
             command.env_clear().envs(env);
         }
-        tokamak_worker::inherit_only(command.as_std_mut(), None)?;
+        tokamaq_worker::inherit_only(command.as_std_mut(), None)?;
         command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -208,7 +208,7 @@ fn spawn_child(
         fallback.args([
             "-c",
             r#"printf '%s: exec: %s: %s\n' "$0" "$1" "$2" >&2; exit "$3""#,
-            "tokamak-program",
+            "tokamaq-program",
             executable,
             reason,
             code,
@@ -250,7 +250,7 @@ fn spawn_guardian() -> io::Result<Child> {
             Ok(())
         });
     }
-    tokamak_worker::inherit_only(guardian.as_std_mut(), None)?;
+    tokamaq_worker::inherit_only(guardian.as_std_mut(), None)?;
     guardian.spawn()
 }
 

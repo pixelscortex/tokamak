@@ -6,7 +6,7 @@ mod local_runtime;
 
 #[test]
 fn a_window_routes_runner_queries_and_mutations_to_the_shared_server() {
-    let server = std::path::Path::new(env!("CARGO_BIN_EXE_tokamak-server"));
+    let server = std::path::Path::new(env!("CARGO_BIN_EXE_tokamaq-server"));
     let runner = local_runtime::runner();
     let mut command = Command::new("proto");
     command
@@ -24,8 +24,8 @@ fn a_window_routes_runner_queries_and_mutations_to_the_shared_server() {
         command.arg("--server-build");
         if cfg!(any(target_os = "linux", target_os = "macos")) {
             assert!(
-                std::env::var_os("TOKAMAK_TEST_RUNNER_HOST").is_some(),
-                "Set TOKAMAK_TEST_RUNNER_HOST to a plugin host built with local-runtime"
+                std::env::var_os("TOKAMAQ_TEST_RUNNER_HOST").is_some(),
+                "Set TOKAMAQ_TEST_RUNNER_HOST to a plugin host built with local-runtime"
             );
         }
     }

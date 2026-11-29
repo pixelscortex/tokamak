@@ -4,7 +4,7 @@ import { jsonBytes } from "../src/agent-reports.ts";
 import { WORKER_DATA_BYTES } from "../src/worker-limits.ts";
 
 const row = (text) => ({ role: "user", name: "Sam", text });
-const note = (text) => ({ role: "note", name: "Tokamak", text });
+const note = (text) => ({ role: "note", name: "Tokamaq", text });
 const oneOmitted = note("1 earlier message of this thread is left out.");
 const tenOmitted = note("10 earlier messages of this thread are left out.");
 const newest = row("newest");

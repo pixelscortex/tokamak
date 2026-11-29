@@ -14,8 +14,8 @@ type ResolveSymbol = (node: ts.Node) => ts.Symbol | undefined;
 type Helper = "createSignal" | "state" | "view" | "component";
 type CallHelper = (call: ts.CallExpression) => Helper | undefined;
 
-const scope = "__tokamakWindowState";
-const instance = "__tokamakStateInstance";
+const scope = "__tokamaqWindowState";
+const instance = "__tokamaqStateInstance";
 
 export function windowStateTransform(
   root: string,
@@ -83,7 +83,7 @@ function collectHelpers(
 ) {
   const imports = new Map<string, readonly Helper[]>([
     ["solid-js", ["createSignal"]],
-    ["@tokamak/sdk/client", ["state", "view", "component"]],
+    ["@tokamaq/sdk/client", ["state", "view", "component"]],
   ]);
   const helpers = new Map<ts.Symbol, Helper>();
   for (const file of files) {

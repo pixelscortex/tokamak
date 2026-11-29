@@ -9,7 +9,7 @@ function digest(value: string) {
 }
 
 function threadHome(threadId: string) {
-  const data = process.env.TOKAMAK_APP_DATA_DIR;
+  const data = process.env.TOKAMAQ_APP_DATA_DIR;
   if (!data || !isAbsolute(data)) throw new Error("The Runner's data folder is unavailable.");
   return join(data, "ai", "launch-homes", digest(threadId));
 }

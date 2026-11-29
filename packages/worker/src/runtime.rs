@@ -61,8 +61,8 @@ pub async fn require_local_host(executable: &Path) -> Result<PathBuf, String> {
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(super) fn host_path(executable: &Path) -> Result<PathBuf, String> {
-    let path = std::env::var_os("TOKAMAK_PLUGIN_HOST").map_or_else(
-        || executable.with_file_name("tokamak-plugin-host"),
+    let path = std::env::var_os("TOKAMAQ_PLUGIN_HOST").map_or_else(
+        || executable.with_file_name("tokamaq-plugin-host"),
         PathBuf::from,
     );
     let missing = || format!("Could not find the plugin host at {}", path.display());
@@ -81,7 +81,7 @@ pub fn configured_heap_bytes(variable: &str) -> Result<usize, String> {
 }
 
 pub fn configured_action_heap_bytes() -> Result<usize, String> {
-    heap_bytes("TOKAMAK_ACTION_HEAP_MIB", 64)
+    heap_bytes("TOKAMAQ_ACTION_HEAP_MIB", 64)
 }
 
 fn heap_bytes(variable: &str, default_mib: usize) -> Result<usize, String> {

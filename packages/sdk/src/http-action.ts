@@ -2,7 +2,7 @@ import { bindActionCall, type ActionContext } from "./functions";
 import { callHost, type HostBridge } from "./host";
 import { createStorage } from "./storage";
 
-const httpActionBrand = Symbol("tokamak.httpAction");
+const httpActionBrand = Symbol("tokamaq.httpAction");
 
 // Resolve the platform types in the author's project so the portable SDK can
 // still be checked without the optional web declarations.

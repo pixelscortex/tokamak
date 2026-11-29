@@ -28,7 +28,7 @@ export function clientSurface(
   let parts: ReturnType<typeof componentParts>;
   let windowState: ReturnType<typeof windowStateTransform>;
   const surface: Plugin = {
-    name: "tokamak-client-surface",
+    name: "tokamaq-client-surface",
     enforce: "pre",
     generateBundle: {
       order: "post",
@@ -95,10 +95,10 @@ export function clientSurface(
 
 function compiledParts(): Plugin {
   return {
-    name: "tokamak-compiled-parts",
+    name: "tokamaq-compiled-parts",
     enforce: "post",
     transform(code, id) {
-      if (!code.includes("__tokamakScalarText(") && !code.includes("__tokamakComponent(")) return;
+      if (!code.includes("__tokamaqScalarText(") && !code.includes("__tokamaqComponent(")) return;
       // Solid already located the parent in the cloned template. Change the
       // generated scalar insert so its effect owns a movable Text node.
       const source = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
@@ -127,8 +127,8 @@ function compiledParts(): Plugin {
       function visit(node: ts.Node) {
         if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
           const name = node.expression.text;
-          if (name === "__tokamakScalarText") uncompiled = true;
-          if (name === "__tokamakComponent") {
+          if (name === "__tokamaqScalarText") uncompiled = true;
+          if (name === "__tokamaqComponent") {
             const [call] = node.arguments;
             if (
               !call ||
@@ -137,7 +137,7 @@ function compiledParts(): Plugin {
               !components.has(call.expression.text)
             )
               throw new Error(`Solid did not compile a component part in ${id}`);
-            output.overwrite(node.getStart(source), call.expression.end, "__tokamakContents.c");
+            output.overwrite(node.getStart(source), call.expression.end, "__tokamaqContents.c");
             output.remove(call.end, node.end);
             ts.forEachChild(call, visit);
             return;
@@ -145,7 +145,7 @@ function compiledParts(): Plugin {
           const body = inserts.has(name) && scalarTextBinding(node.arguments[1]);
           if (body) {
             const value = body.arguments[0]!;
-            output.overwrite(node.expression.getStart(source), node.expression.end, "__tokamakText");
+            output.overwrite(node.expression.getStart(source), node.expression.end, "__tokamaqText");
             output.overwrite(body.getStart(source), value.getStart(source), "(");
             output.overwrite(value.end, body.end, ")");
             visit(value);
@@ -157,8 +157,8 @@ function compiledParts(): Plugin {
       visit(source);
       if (uncompiled) throw new Error(`Solid did not compile a native text binding in ${id}`);
       if (!output.hasChanged()) return;
-      if (code.includes("__tokamakScalarText("))
-        output.prepend('import { __renderNativeText as __tokamakText } from "@tokamak/sdk/client";\n');
+      if (code.includes("__tokamaqScalarText("))
+        output.prepend('import { __renderNativeText as __tokamaqText } from "@tokamaq/sdk/client";\n');
       return { code: output.toString(), map: output.generateMap({ source: id, hires: true }) };
     },
   };
@@ -173,7 +173,7 @@ function scalarTextBinding(read: ts.Expression | undefined) {
     body &&
     ts.isCallExpression(body) &&
     ts.isIdentifier(body.expression) &&
-    body.expression.text === "__tokamakScalarText"
+    body.expression.text === "__tokamaqScalarText"
   )
     return body;
 }

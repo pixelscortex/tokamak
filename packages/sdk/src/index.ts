@@ -109,7 +109,7 @@ export type {
   ResultOf,
 } from "./api";
 
-export { TokamakClient } from "./client";
+export { TokamaqClient } from "./client";
 export { authCaller, memberFields, onMember } from "./auth";
 export type { MemberHook } from "./auth";
 export type { ClientTransport, LocalTransport, SubscriptionEvent } from "./client";

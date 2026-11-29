@@ -21,6 +21,9 @@ Paper page: `App 1:1 · Shell`.
 | Plugins: an empty plugins folder                                   | `plugins.tsx`                                                        | `Shell · plugins, empty`      |
 | `/kit`: Input and Switch in every state (dark column)              | `packages/ui/src/kit/inputs.tsx`                                     | `Kit · Input, Switch`         |
 
+The welcome copy names Tokamaq, and the add-a-server address field uses
+`tokamaq.example.app` as its placeholder.
+
 The kit artboard copies only the Input and Switch section of `/kit` (Controls
 tab, dark column), the first primitives with a Paper copy; the rest of the kit is
 not drawn. Focus rings are drawn as the same 2 px gap and 2 px ring in a shadow.
@@ -85,7 +88,7 @@ switch-off; it never names an install script or a repository.
 
 ## Parts it offers
 
-Plugins place content with regions from `@tokamak/sdk/client`, inside a `view`:
+Plugins place content with regions from `@tokamaq/sdk/client`, inside a `view`:
 
 | Region           | Where it shows                                                                                                | Filled by today                        |
 | ---------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |

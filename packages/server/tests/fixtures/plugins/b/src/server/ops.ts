@@ -1,4 +1,4 @@
-import { createApi, mutation, query, v, type ApiFromModule } from "@tokamak/sdk";
+import { createApi, mutation, query, v, type ApiFromModule } from "@tokamaq/sdk";
 export const list = query({ handler: (ctx) => ctx.db.query("items").collect() });
 export const add = mutation({
   args: { fail: v.boolean() },

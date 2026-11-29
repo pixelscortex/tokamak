@@ -16,7 +16,7 @@ import type { DataModel, ModelFromSchema, SchemaDefinition } from "./schema";
 import { jsonSnapshot, type JsonObject, type JsonValue } from "./values";
 import { Visibility } from "./visibility";
 
-const hookBrand = Symbol("tokamak.hook");
+const hookBrand = Symbol("tokamaq.hook");
 
 type Reference = HookReference<FunctionKind, unknown, unknown>;
 type HookKind = "query" | "mutation" | "action";

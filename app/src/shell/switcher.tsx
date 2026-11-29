@@ -1,7 +1,7 @@
 import { For, Show, createEffect, createSignal, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { MenuTrigger } from "@ui-sdk/solid/menu";
-import { Button, Dialog, Icon, Menu, cn, icons } from "@tokamak/ui";
+import { Button, Dialog, Icon, Menu, cn, icons } from "@tokamaq/ui";
 import { reach } from "../host/reach";
 import type { Server } from "../host/servers";
 import { serverKey, useShell } from "./context";

@@ -1,6 +1,6 @@
 import { createMemo, createSignal, type Accessor, type Setter } from "solid-js";
 
-const windowStateBrand: unique symbol = Symbol("tokamak.window-state");
+const windowStateBrand: unique symbol = Symbol("tokamaq.window-state");
 
 export type WindowState<T> = Accessor<T> & {
   readonly [windowStateBrand]: true;
@@ -14,7 +14,7 @@ export interface StateOptions {
 
 /** Read with `value()` and write with `value.set(next)`. */
 export function state<T>(value: T, options?: StateOptions): WindowState<T> {
-  if (options?.keep) throw new Error("Persistent state requires the Tokamak plugin build");
+  if (options?.keep) throw new Error("Persistent state requires the Tokamaq plugin build");
   return makeState(value).state;
 }
 

@@ -1,9 +1,9 @@
 import { createSignal, createEffect, onCleanup } from "solid-js";
-import { createApi } from "@tokamak/sdk";
-import { view, useShortcuts } from "@tokamak/sdk/client";
-import { useClient, useQuery } from "@tokamak/sdk/solid";
+import { createApi } from "@tokamaq/sdk";
+import { view, useShortcuts } from "@tokamaq/sdk/client";
+import { useClient, useQuery } from "@tokamaq/sdk/solid";
 const api = createApi("fixture");
-import { useRouter } from "@tokamak/runtime/router";
+import { useRouter } from "@tokamaq/runtime/router";
 import { signal, revision } from "@plugins/fixture-dependency/ui";
 export const sharedDependencySignal = signal;
 export const sharedSignal = createSignal;

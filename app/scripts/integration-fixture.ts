@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "../..");
-const directory = resolve(process.env.TOKAMAK_PLUGIN_DIR ?? `${root}/app/.dev/integration/plugins`);
+const directory = resolve(process.env.TOKAMAQ_PLUGIN_DIR ?? `${root}/app/.dev/integration/plugins`);
 async function install(id: string, plugin: string) {
   const result = spawnSync("proto", ["run", "bun", "--", "packages/build/src/build.ts", plugin], {
     cwd: root,
@@ -16,13 +16,13 @@ async function install(id: string, plugin: string) {
   await cp(resolve(root, plugin, "dist"), `${directory}/${id}/dist`, { recursive: true });
 }
 
-await install("fixture", process.env.TOKAMAK_FIXTURE_SOURCE ?? "app/tests/fixtures/integration");
-if (process.env.TOKAMAK_OTHER_DRAFT_SOURCE) {
-  await install("other-draft", process.env.TOKAMAK_OTHER_DRAFT_SOURCE);
+await install("fixture", process.env.TOKAMAQ_FIXTURE_SOURCE ?? "app/tests/fixtures/integration");
+if (process.env.TOKAMAQ_OTHER_DRAFT_SOURCE) {
+  await install("other-draft", process.env.TOKAMAQ_OTHER_DRAFT_SOURCE);
 }
 if (process.argv.includes("--with-fixture-sign-in")) {
   // Server tests also use this source. Give the browser build its own generated files and dependencies.
-  await using scratch = await mkdtempDisposable(join(tmpdir(), "tokamak-sign-in-"));
+  await using scratch = await mkdtempDisposable(join(tmpdir(), "tokamaq-sign-in-"));
   const plugin = join(scratch.path, "fixture-sign-in");
   await cp(join(root, "packages/server/tests/fixtures/sign-in"), plugin, {
     recursive: true,
@@ -44,7 +44,7 @@ if (process.argv.includes("--reload")) {
       "-p",
       "server",
       "--bin",
-      "tokamak-server",
+      "tokamaq-server",
       "--",
       "plugin",
       "reload",

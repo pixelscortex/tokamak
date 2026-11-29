@@ -14,7 +14,7 @@ const builder = resolve(import.meta.dirname, "../build/src/build.ts");
 const build = (root: string) => {
   const result = spawnSync("proto", ["run", "bun", "--", builder, root], {
     encoding: "utf8",
-    env: { ...process.env, TOKAMAK_PLUGIN_DIR: fixtures },
+    env: { ...process.env, TOKAMAQ_PLUGIN_DIR: fixtures },
   });
   if (result.status !== 0) throw new Error(result.error?.message ?? result.stdout + result.stderr);
   return result.stderr;
@@ -96,7 +96,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: "@plugins/owner/ui", replacement: owner },
-      { find: "@tokamak/sdk/client", replacement: resolve(import.meta.dirname, "client.tsx") },
+      { find: "@tokamaq/sdk/client", replacement: resolve(import.meta.dirname, "client.tsx") },
       {
         find: "./fixtures/parts/owner/src/client/_generated/components",
         replacement: resolve(import.meta.dirname, "tests/web/fixtures/parts/owner/src/client/api.tsx"),

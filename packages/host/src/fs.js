@@ -1,4 +1,4 @@
-import { run } from "tokamak:fs";
+import { run } from "tokamaq:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 

@@ -1,6 +1,6 @@
 // Real schema-bound handlers for schema_indexes.rs. They run in QuickJS against
 // the plugin's own namespaced tables; expectations are computed in Rust.
-import { createFunctions, query as looseQuery, v, type HostBridge, type JsonValue } from "@tokamak/sdk";
+import { createFunctions, query as looseQuery, v, type HostBridge, type JsonValue } from "@tokamaq/sdk";
 import schema from "./schema";
 
 const { query, mutation } = createFunctions(schema);

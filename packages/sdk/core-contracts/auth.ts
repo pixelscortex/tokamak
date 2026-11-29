@@ -1,4 +1,4 @@
-import { contract, type Failure, type MemberHook } from "@tokamak/sdk";
+import { contract, type Failure, type MemberHook } from "@tokamaq/sdk";
 
 export type SignInFields = Readonly<Record<string, string>>;
 export type SignInForm = Readonly<Record<string, "text" | "email" | "password">>;

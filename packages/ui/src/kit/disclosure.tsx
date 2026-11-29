@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { CodeBlock, Collapsible, StatusIcon } from "@tokamak/ui";
+import { CodeBlock, Collapsible, StatusIcon } from "@tokamaq/ui";
 import { Caption, Section } from "./frame.tsx";
 
 const sample = `export function total(rows: Row[]) {

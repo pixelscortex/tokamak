@@ -12,12 +12,12 @@ impl Config {
             // At roughly 16 MiB idle RSS per host, these allow bursts of 32
             // requests per plugin without letting one plugin exhaust the server.
             // 96 idle hosts cost about 1.5 GiB before any plugin allocations.
-            plugin_slots: setting("TOKAMAK_HTTP_PLUGIN_SLOTS", 32, 4096)?,
-            total_slots: setting("TOKAMAK_HTTP_TOTAL_SLOTS", 96, 4096)?,
+            plugin_slots: setting("TOKAMAQ_HTTP_PLUGIN_SLOTS", 32, 4096)?,
+            total_slots: setting("TOKAMAQ_HTTP_TOTAL_SLOTS", 96, 4096)?,
             // Models can spend minutes reasoning before sending any headers.
             // Once headers arrive this deadline no longer applies.
             first_headers: Duration::from_millis(setting(
-                "TOKAMAK_HTTP_FIRST_HEADERS_MS",
+                "TOKAMAQ_HTTP_FIRST_HEADERS_MS",
                 300_000,
                 3_600_000,
             )? as u64),

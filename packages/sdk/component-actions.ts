@@ -1,12 +1,12 @@
 import type { JSX } from "@solidjs/web";
 import type { AttributeFilters } from "./screen-search";
 
-const componentPartBrand: unique symbol = Symbol("tokamak.component.part");
+const componentPartBrand: unique symbol = Symbol("tokamaq.component.part");
 declare const renderFunctionBrand: unique symbol;
 declare const originalElementBrand: unique symbol;
 declare const elementAttributesBrand: unique symbol;
 declare const nativeAttributesBrand: unique symbol;
-const componentActionBrand: unique symbol = Symbol("tokamak.component.action");
+const componentActionBrand: unique symbol = Symbol("tokamaq.component.action");
 
 export interface ComponentPart<Target extends string, Props extends object, Attributes extends object = {}> {
   readonly [elementAttributesBrand]?: Attributes;

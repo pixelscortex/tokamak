@@ -24,7 +24,7 @@ async function plugin(id, source, contract = "") {
   await writeFile(
     join(root, "plugin.ts"),
     `
-    import { definePlugin } from "@tokamak/sdk";
+    import { definePlugin } from "@tokamaq/sdk";
     export default definePlugin(${JSON.stringify({
       id,
       version: "1.0.0",
@@ -66,7 +66,7 @@ await plugin(
   `
   /// <reference types="node" />
   import { readFile } from "node:fs/promises";
-  import { action, mutation, provide, query, v, type CallContext } from "@tokamak/sdk";
+  import { action, mutation, provide, query, v, type CallContext } from "@tokamaq/sdk";
   import { api } from "./_generated/api";
   import { probe, ownProbe } from "../contracts";
   export const queryNote = query({ args: { continuation: v.optional(v.any()) }, handler: ({ call }) => call });
@@ -167,7 +167,7 @@ await plugin(
   });
 `,
   `
-  import { contract, type ActionSignal, type AuthContext, type CallContext } from "@tokamak/sdk";
+  import { contract, type ActionSignal, type AuthContext, type CallContext } from "@tokamaq/sdk";
   export const probe = contract<{
     id?: string;
     identify(): Promise<AuthContext>;
@@ -192,7 +192,7 @@ function provider(id) {
   return `
     /// <reference types="node" />
     import { readFile, writeFile } from "node:fs/promises";
-    import { action, provide, type ActionSignal } from "@tokamak/sdk";
+    import { action, provide, type ActionSignal } from "@tokamaq/sdk";
     import { probe } from "plugin:${owner}/contracts";
     const identify = action({ on: "caller", handler: async (ctx) => ctx.auth });
     const hold = action({ on: "caller", handler: async (_ctx, { path, signal }: { path: string; signal: ActionSignal }) => {
@@ -697,7 +697,7 @@ while read -r request; do :; done
   { mode: 0o755 },
 );
 await symlink(
-  process.env.TOKAMAK_PLUGIN_HOST ?? join(binary, "..", "tokamak-plugin-host"),
+  process.env.TOKAMAQ_PLUGIN_HOST ?? join(binary, "..", "tokamaq-plugin-host"),
   join(scratch, "real-host"),
 );
 const simulatedPlugins = join(scratch, "simulated-plugins");
@@ -706,7 +706,7 @@ const simulated = await startRunner({
   binary,
   plugins: simulatedPlugins,
   directory: join(scratch, "impersonation"),
-  env: { TOKAMAK_PLUGIN_HOST: fakeHost },
+  env: { TOKAMAQ_PLUGIN_HOST: fakeHost },
   onClosedFrame,
 });
 try {

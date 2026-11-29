@@ -8,10 +8,10 @@ import { asDesktop } from "./desktop";
 import { screenTree } from "./screen-tree";
 
 /** The integration fixture as the runner built it (e2e/browser.ts). */
-const fixtureBuild = () => `${process.env.TOKAMAK_PLUGIN_DIR}/fixture/dist`;
+const fixtureBuild = () => `${process.env.TOKAMAQ_PLUGIN_DIR}/fixture/dist`;
 
 async function pluginsFolder() {
-  return realpath(await mkdtemp(join(dirname(process.env.TOKAMAK_PLUGIN_DIR!), "plugins-page-")));
+  return realpath(await mkdtemp(join(dirname(process.env.TOKAMAQ_PLUGIN_DIR!), "plugins-page-")));
 }
 
 async function installFixture(folder: string) {
@@ -95,10 +95,10 @@ test("in the browser build the folder is text with no action", async ({ page }) 
 });
 
 // The three states for the Paper copy (design/README.md, "How the Paper pages are made").
-// Not a check: runs only when TOKAMAK_SCREENS names a folder to write to.
+// Not a check: runs only when TOKAMAQ_SCREENS names a folder to write to.
 test("plugins page screens", async ({ browser }) => {
-  const out = process.env.TOKAMAK_SCREENS;
-  test.skip(!out, "set TOKAMAK_SCREENS to a folder to take the screenshots");
+  const out = process.env.TOKAMAQ_SCREENS;
+  test.skip(!out, "set TOKAMAQ_SCREENS to a folder to take the screenshots");
   const shot = async (page: Page, name: string) => {
     const tree = await screenTree(page);
     await page.screenshot({ path: join(out!, `${name}.png`) });

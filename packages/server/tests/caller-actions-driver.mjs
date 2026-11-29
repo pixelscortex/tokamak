@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import { existsSync, symlinkSync } from "node:fs";
-import { authCaller, TokamakClient, WebSocketTransport } from "../../sdk/src/index.ts";
+import { authCaller, TokamaqClient, WebSocketTransport } from "../../sdk/src/index.ts";
 import { LocalFunctions } from "../../runtime/js/local.ts";
 
 const target = join(import.meta.dir, "../target");
@@ -18,7 +18,7 @@ let local;
 let stop;
 let worker;
 let heldOperation;
-const host = process.env.TOKAMAK_TEST_PLUGIN_HOST;
+const host = process.env.TOKAMAQ_TEST_PLUGIN_HOST;
 assert.ok(host, "The test needs the plugin host");
 const withoutBun = process.argv.includes("--without-bun");
 const runtimeEnv = { ...process.env };
@@ -64,14 +64,14 @@ acceptance: try {
   await writeFile(
     join(plugin, "plugin.ts"),
     `
-    import { definePlugin } from "@tokamak/sdk";
+    import { definePlugin } from "@tokamaq/sdk";
     export default definePlugin({ id: "local-test", version: "1.0.0" });
   `,
   );
   await writeFile(
     join(src, "schema.ts"),
     `
-    import { defineSchema, defineTable, v } from "@tokamak/sdk";
+    import { defineSchema, defineTable, v } from "@tokamaq/sdk";
     export default defineSchema({ lines: defineTable({ text: v.string() }) });
   `,
   );
@@ -79,7 +79,7 @@ acceptance: try {
     join(src, "turn.ts"),
     `
     import { action, createApi, fail, internalAction, internalQuery, mutation, query, v,
-      type FunctionReference, type RunningProcess } from "@tokamak/sdk";
+      type FunctionReference, type RunningProcess } from "@tokamaq/sdk";
     import { readFile } from "node:fs/promises";
     import { api } from "./_generated/api";
     import { internal } from "./_generated/internal";
@@ -293,7 +293,7 @@ acceptance: try {
       },
     };
   });
-  const client = new TokamakClient(transport, local);
+  const client = new TokamaqClient(transport, local);
   const { api } = await import(join(src, "_generated/api.ts"));
   assert.equal(Object.hasOwn(api.turn, "secret"), false);
   assert.equal(Object.hasOwn(api.turn, "format"), false);
@@ -377,7 +377,7 @@ acceptance: try {
 
   if (process.platform !== "win32") {
     {
-      const command = "tokamak-tkm239-missing-command";
+      const command = "tokamaq-tkm239-missing-command";
       const [stdout, stderr, code] = await client.action(api.turn.programStartFailure, {
         command,
         cwd: scratch,

@@ -9,7 +9,7 @@ use std::{
 
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
-use tokamak_worker::{WORKER_CAPACITY, WORKER_FRAME_BYTES};
+use tokamaq_worker::{WORKER_CAPACITY, WORKER_FRAME_BYTES};
 use tokio::sync::{Notify, mpsc};
 
 use crate::{

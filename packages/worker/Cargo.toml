@@ -1,5 +1,5 @@
 [package]
-name = "tokamak-worker"
+name = "tokamaq-worker"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

@@ -49,9 +49,9 @@ export async function startRunner({
       new Promise<string>((resolve, reject) => {
         deadline = setTimeout(() => reject(new Error("Runner readiness timed out")), 30_000);
         lines.on("line", (line) => {
-          const match = /^Tokamak listening on (ws:\/\/127\.0\.0\.1:\d+\/ws)$/.exec(line);
+          const match = /^Tokamaq listening on (ws:\/\/127\.0\.0\.1:\d+\/ws)$/.exec(line);
           if (match) resolve(match[1]);
-          else if (line.startsWith("Tokamak store busy: ")) reject(new Error(line));
+          else if (line.startsWith("Tokamaq store busy: ")) reject(new Error(line));
         });
         child.stdin.write(token + "\n");
       }),

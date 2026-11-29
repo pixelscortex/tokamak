@@ -1,4 +1,4 @@
-import { defineSchema, defineTable, v } from "@tokamak/sdk";
+import { defineSchema, defineTable, v } from "@tokamaq/sdk";
 
 export default defineSchema({
   accounts: defineTable({

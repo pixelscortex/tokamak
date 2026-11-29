@@ -15,7 +15,7 @@ use std::{
     time::Duration,
 };
 use tempfile::TempPath;
-use tokamak_worker::{Process, RestartBackoff, WORKER_CAPACITY, WORKER_FRAME_BYTES};
+use tokamaq_worker::{Process, RestartBackoff, WORKER_CAPACITY, WORKER_FRAME_BYTES};
 use tokio::{
     io::BufReader,
     net::UnixDatagram,
@@ -250,10 +250,10 @@ impl Pool {
         app_data: Arc<PathBuf>,
         stopping: CancellationToken,
     ) -> Self {
-        let paths = tokamak_worker::search_paths();
+        let paths = tokamaq_worker::search_paths();
         let mut env = client_env(|name| std::env::var(name).ok());
         env.insert(
-            "TOKAMAK_APP_DATA_DIR".into(),
+            "TOKAMAQ_APP_DATA_DIR".into(),
             app_data.to_string_lossy().into_owned(),
         );
         if let Ok(path) = std::env::join_paths(&paths) {
@@ -629,7 +629,7 @@ impl Host {
             Some("log") => {
                 let level = frame["level"].as_str().unwrap_or("info");
                 let text = frame["text"].as_str().unwrap_or("");
-                tokamak_worker::log(format!("Plugin {} [{level}]: {text}", self.build.id));
+                tokamaq_worker::log(format!("Plugin {} [{level}]: {text}", self.build.id));
                 return Ok(());
             }
             Some("op" | "opCancel") => calls.active.get(&frame_id(&frame["call"])?).cloned(),

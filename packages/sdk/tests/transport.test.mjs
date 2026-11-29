@@ -2,7 +2,7 @@
 // boundary failures impractical to force reliably with a kernel socket; real
 // SDK/backend parity is separately exercised by server/tests/sdk_transport.rs.
 import { test, expect } from "bun:test";
-import { TokamakClient, InProcessTransport, WebSocketTransport, createApi } from "../src/index.ts";
+import { TokamaqClient, InProcessTransport, WebSocketTransport, createApi } from "../src/index.ts";
 const api = createApi();
 
 function native() {
@@ -37,7 +37,7 @@ function native() {
 // unsubscribe and mutation fences must survive observer exceptions and disorder.
 test("SDK message transport correlates results and isolates subscription observers", async () => {
   const wire = native(),
-    client = new TokamakClient(wire.transport);
+    client = new TokamaqClient(wire.transport);
   const first = client.query(api.items.one, {});
   const second = client.query(api.items.two, {});
   wire.event({ type: "response", id: 2, result: { Ok: null } });
@@ -74,7 +74,7 @@ test("SDK message transport correlates results and isolates subscription observe
 // frames, and never silently replay a mutation whose commit outcome is unknown.
 test("SDK close rejects pending work once and prevents further admission", async () => {
   const wire = native(),
-    client = new TokamakClient(wire.transport),
+    client = new TokamaqClient(wire.transport),
     events = [];
   const pending = client.mutation(api.items.add, {});
   client.subscribe(api.items.list, {}, (event) => events.push(event));
@@ -174,13 +174,13 @@ test("WebSocket SDK fails connection on backpressure and refuses unopened socket
 
 test("a plugin client cannot address another plugin's window state", async () => {
   const wire = native();
-  const client = new TokamakClient(wire.transport);
+  const client = new TokamaqClient(wire.transport);
   const args = { plugin: "other", key: "draft" };
 
-  await expect(client.query(api.tokamak.readWindowState, args)).rejects.toThrow(
+  await expect(client.query(api.tokamaq.readWindowState, args)).rejects.toThrow(
     "Window state is private to its plugin",
   );
-  await expect(client.mutation(api.tokamak.writeWindowState, { ...args, value: "changed" })).rejects.toThrow(
+  await expect(client.mutation(api.tokamaq.writeWindowState, { ...args, value: "changed" })).rejects.toThrow(
     "Window state is private to its plugin",
   );
   expect(wire.sent).toEqual([]);

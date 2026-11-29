@@ -112,7 +112,7 @@ impl Artifact {
             .map(|bundle| Some(Arc::new(bundle)))
             .map_err(|error| invalid(error.to_string()));
         }
-        if tokamak_worker::require_plugin_platform(std::env::consts::OS).is_ok()
+        if tokamaq_worker::require_plugin_platform(std::env::consts::OS).is_ok()
             && let Some(entry) = self.manifest.entries.server.as_ref()
             && self.manifest.entries.worker.is_none()
             && crate::host::action_process::inspect_legacy(self.assets[&entry.code].path())

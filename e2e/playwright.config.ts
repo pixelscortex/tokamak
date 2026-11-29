@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { resolve } from "node:path";
 
-const appPort = process.env.TOKAMAK_E2E_PORT ?? "1420";
+const appPort = process.env.TOKAMAQ_E2E_PORT ?? "1420";
 const appURL = `http://127.0.0.1:${appPort}`;
 
 export default defineConfig({

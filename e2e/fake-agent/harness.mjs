@@ -5,7 +5,7 @@ import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
-import { TokamakClient, WebSocketTransport } from "../../packages/sdk/src/index.ts";
+import { TokamaqClient, WebSocketTransport } from "../../packages/sdk/src/index.ts";
 import { LocalFunctions } from "../../packages/runtime/js/local.ts";
 import { bunPath, localLauncher, startRunner } from "./local.mjs";
 
@@ -47,7 +47,7 @@ export async function copySource(from, into, modules) {
     filter(path) {
       const name = basename(path);
       return (
-        !["dist", "node_modules", ".tokamak", "target"].includes(name) &&
+        !["dist", "node_modules", ".tokamaq", "target"].includes(name) &&
         !(basename(dirname(path)) === "_generated" && name.startsWith("build-"))
       );
     },
@@ -87,7 +87,7 @@ export async function startServer({
     args.push("--web", dir);
   }
   const child = Bun.spawn([binary, ...args], {
-    env: { ...process.env, TOKAMAK_OWNER_NAME: "Sam", TOKAMAK_ACCESS_TOKEN: ownerToken, ...env },
+    env: { ...process.env, TOKAMAQ_OWNER_NAME: "Sam", TOKAMAQ_ACCESS_TOKEN: ownerToken, ...env },
     ...(localDir && { stdin: "pipe" }),
     stdout: "pipe",
     stderr,
@@ -114,7 +114,7 @@ export async function connect(
   address,
   { token, launch, cleanup, onClose = /** @type {((event: CloseEvent) => void) | undefined} */ (undefined) },
 ) {
-  const socket = new WebSocket(address, token ? ["tokamak", `tokamak.bearer.${token}`] : undefined);
+  const socket = new WebSocket(address, token ? ["tokamaq", `tokamaq.bearer.${token}`] : undefined);
   await within(
     new Promise((resolve, reject) => {
       socket.addEventListener("open", resolve, { once: true });
@@ -125,14 +125,14 @@ export async function connect(
   if (onClose) socket.addEventListener("close", onClose, { once: true });
   const transport = new WebSocketTransport(socket);
   cleanup.push(() => transport.close());
-  if (!launch) return new TokamakClient(transport);
+  if (!launch) return new TokamaqClient(transport);
   const url = new URL(address);
   const part = new LocalFunctions(transport, launch, url.origin + url.pathname);
   cleanup.push(() => part.close());
   socket.addEventListener("close", ({ code }) => {
     if (code === 4001) void part.close();
   });
-  return new TokamakClient(transport, part);
+  return new TokamaqClient(transport, part);
 }
 
 /** Subscribes to one query; `until(label, predicate, ms?)` waits for rows that match. */

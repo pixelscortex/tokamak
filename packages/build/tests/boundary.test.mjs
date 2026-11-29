@@ -24,7 +24,7 @@ async function backend(root, id) {
   await file(
     path,
     "plugin.ts",
-    `import { definePlugin } from "@tokamak/sdk"; export default definePlugin({id:${JSON.stringify(id)}, version:"1.0.0", depends:[],});`,
+    `import { definePlugin } from "@tokamaq/sdk"; export default definePlugin({id:${JSON.stringify(id)}, version:"1.0.0", depends:[],});`,
   );
   await file(
     path,
@@ -105,7 +105,7 @@ test("server and transaction bundles contain only host references and public typ
     await file(
       other,
       "src/server/x.ts",
-      `import {query} from "@tokamak/sdk";
+      `import {query} from "@tokamaq/sdk";
         throw new Error("FOREIGN_IMPLEMENTATION_MUST_NOT_RUN");
         export const read = query({handler: () => "FOREIGN_IMPLEMENTATION_MUST_NOT_BUNDLE"});`,
     );
@@ -118,7 +118,7 @@ test("server and transaction bundles contain only host references and public typ
     await file(
       path,
       "src/server/main.ts",
-      `import {action} from "@tokamak/sdk";
+      `import {action} from "@tokamaq/sdk";
         import {api, readOther, type Shape} from "plugin:other/server";
         import {api as short} from "plugin:other";
         export const call = action({handler: async ctx => {
@@ -168,7 +168,7 @@ test("public aliases preserve registered wire names and calls go through plugin.
     await file(
       other,
       "src/server/ops.ts",
-      `import { query } from "@tokamak/sdk";
+      `import { query } from "@tokamaq/sdk";
       export const read = query({ handler: () => "FOREIGN_RUNTIME" });
       export const hidden = query({ handler: () => "PRIVATE_RUNTIME" });
       export const helper = () => "HELPER_RUNTIME";`,
@@ -183,7 +183,7 @@ test("public aliases preserve registered wire names and calls go through plugin.
     await file(
       path,
       "src/server/main.ts",
-      `import { action } from "@tokamak/sdk";
+      `import { action } from "@tokamaq/sdk";
       import { api, renamed } from "plugin:other/server";
       export const call = action({handler: async ctx => {
         await ctx.use(api).renamed({});
@@ -239,8 +239,8 @@ test("a linked plugin package cannot bypass the source boundary", async () => {
     await rm(resolve(path, "node_modules"));
     await mkdir(resolve(path, "node_modules"));
     await symlink(
-      resolve(workspace, "app/node_modules/@tokamak"),
-      resolve(path, "node_modules/@tokamak"),
+      resolve(workspace, "app/node_modules/@tokamaq"),
+      resolve(path, "node_modules/@tokamaq"),
       "dir",
     );
     await symlink(other, resolve(path, "node_modules/other"), "dir");
@@ -261,7 +261,7 @@ test("standalone host mode cannot disable a declared plugin's boundary", async (
     await file(
       path,
       "plugin.ts",
-      'import {definePlugin} from "@tokamak/sdk"; export default definePlugin({id:"client",version:"1.0.0"});',
+      'import {definePlugin} from "@tokamaq/sdk"; export default definePlugin({id:"client",version:"1.0.0"});',
     );
     await file(path, "src/client/api.ts", 'import "../../../outside";');
     const result = build(path);
@@ -307,7 +307,7 @@ test("hook stages use the target's argument and result types", async () => {
     await file(
       owner,
       "src/server/functions.ts",
-      `import {query, mutation, v} from "@tokamak/sdk";
+      `import {query, mutation, v} from "@tokamaq/sdk";
        export const read = query({args: {text: v.string()}, handler: (_ctx, {text}) => text.length});
        export const write = mutation({handler: () => null});`,
     );
@@ -321,7 +321,7 @@ test("hook stages use the target's argument and result types", async () => {
     await file(
       consumer,
       "src/server/policy.ts",
-      `import {hook} from "@tokamak/sdk";
+      `import {hook} from "@tokamaq/sdk";
        import * as owner from "plugin:owner/server";
        export const badBefore = hook(owner.api.read, {before: (_ctx, args) => ({text: args.text.length})});
        export const badAfter = hook(owner.api.read, {after: (_ctx, result, args) => args.text + result});
@@ -341,7 +341,7 @@ test("dependency internal references can be hooked but cannot be called", async 
     await file(
       owner,
       "src/server/functions.ts",
-      `import { internalMutation, query, v } from "@tokamak/sdk";
+      `import { internalMutation, query, v } from "@tokamaq/sdk";
       export const hidden = internalMutation({args: { id: v.id("items") }, handler: () => null});
       export const read = query({args: { id: v.id("items") }, handler: () => null});`,
     );
@@ -349,7 +349,7 @@ test("dependency internal references can be hooked but cannot be called", async 
     await file(
       owner,
       "src/server/schema.ts",
-      `import { defineSchema, defineTable } from "@tokamak/sdk";
+      `import { defineSchema, defineTable } from "@tokamaq/sdk";
       export default defineSchema({ items: defineTable({}) });`,
     );
     const consumer = await backend(root, "consumer");
@@ -358,7 +358,7 @@ test("dependency internal references can be hooked but cannot be called", async 
       descriptor,
       (await readFile(descriptor, "utf8")).replace("depends:[]", 'depends:["owner"]'),
     );
-    const policy = `import { hook, mutation, type Id } from "@tokamak/sdk";
+    const policy = `import { hook, mutation, type Id } from "@tokamaq/sdk";
       import { internal, read } from "plugin:owner/server";
       import { tables } from "plugin:owner/tables";
       export const table = tables.items;
@@ -387,7 +387,7 @@ test("build rejects a trigger as a hook target", async () => {
     await file(
       consumer,
       "src/server/policy.ts",
-      `import {createTrigger, defineSchema, defineTable, hook} from "@tokamak/sdk";
+      `import {createTrigger, defineSchema, defineTable, hook} from "@tokamaq/sdk";
        const trigger = createTrigger(defineSchema({items: defineTable({})}));
        const changed = trigger("items", () => {});
        export const invalid = hook(changed, {before: (_ctx, args) => args});`,
@@ -404,7 +404,7 @@ test("build reports an unresolved hook reference separately from non-hookable ki
     await file(
       consumer,
       "src/server/policy.ts",
-      `import {createApi, hook, type FunctionReference} from "@tokamak/sdk";
+      `import {createApi, hook, type FunctionReference} from "@tokamaq/sdk";
        const refs = createApi<{functions: {run: FunctionReference<"query" | "mutation", {}, null, "public", "owner">}}>("owner");
        export const invalid = hook(refs.functions.run, {});`,
     );
@@ -418,7 +418,7 @@ test("owner build names an installed plugin that hooks a removed function", asyn
   await scratch(async (root) => {
     const owner = await backend(root, "owner");
     const definition =
-      'import {mutation} from "@tokamak/sdk"; export const save = mutation({handler: () => null});';
+      'import {mutation} from "@tokamaq/sdk"; export const save = mutation({handler: () => null});';
     await file(owner, "src/server/functions.ts", definition);
     await file(owner, "src/server/api.ts", 'export {save} from "./functions";');
     const consumer = await backend(root, "consumer");
@@ -431,7 +431,7 @@ test("owner build names an installed plugin that hooks a removed function", asyn
       consumer,
       "src/server/policy.ts",
       `
-      import {hook} from "@tokamak/sdk";
+      import {hook} from "@tokamaq/sdk";
       import {save} from "plugin:owner/server";
       export const policy = hook(save, {before: (_ctx, args) => args});
     `,
@@ -453,7 +453,7 @@ test("owner build names an installed plugin that hooks a removed function", asyn
 test("publishes typed points and warns the owner when a hooked point is renamed", async () => {
   await scratch(async (root) => {
     const owner = await backend(root, "owner");
-    const ownerSource = `import { mutation, point } from "@tokamak/sdk";
+    const ownerSource = `import { mutation, point } from "@tokamaq/sdk";
       interface PrivateItem { weight: number; next?: PrivateItem }
       type Input = { name: string; nested?: PrivateItem; labels: readonly string[] };
       export const save = mutation({
@@ -475,7 +475,7 @@ test("publishes typed points and warns the owner when a hooked point is renamed"
       descriptor,
       (await readFile(descriptor, "utf8")).replace("depends:[]", 'depends:["owner"]'),
     );
-    const policy = `import {hook} from "@tokamak/sdk";
+    const policy = `import {hook} from "@tokamaq/sdk";
       import {api} from "plugin:owner/server";
       export const policy = hook(api.save.points.prepare, {
         before: (_ctx, input) => ({ ...input, name: input.name.trim() }),
@@ -525,7 +525,7 @@ test("rejects non-data, dynamic, duplicate and ambiguous points", async () => {
         owner,
         "src/server/functions.ts",
         `
-        import { point, query, type QueryContext } from "@tokamak/sdk";
+        import { point, query, type QueryContext } from "@tokamaq/sdk";
         ${setup}
         export const read = query({ async handler(ctx) { ${body} } });
       `,
@@ -538,7 +538,7 @@ test("rejects non-data, dynamic, duplicate and ambiguous points", async () => {
       owner,
       "src/server/functions.ts",
       `
-      import { point, query, type QueryContext } from "@tokamak/sdk";
+      import { point, query, type QueryContext } from "@tokamaq/sdk";
       const load = (ctx: Pick<QueryContext<{}>, "call">) => point(ctx, "shared", 1);
       export const a = query({ handler: (ctx) => load(ctx) });
       export const b = query({ handler: (ctx) => load(ctx) });
@@ -552,7 +552,7 @@ test("rejects non-data, dynamic, duplicate and ambiguous points", async () => {
       owner,
       "src/server/functions.ts",
       `
-      import { createTrigger, defineSchema, defineTable, point } from "@tokamak/sdk";
+      import { createTrigger, defineSchema, defineTable, point } from "@tokamaq/sdk";
       export const trigger = createTrigger(defineSchema({ rows: defineTable({}) }))("rows", async (ctx) => {
         await point(ctx, "trigger", 1);
       });
@@ -563,7 +563,7 @@ test("rejects non-data, dynamic, duplicate and ambiguous points", async () => {
     expect(trigger.stdout + trigger.stderr).toContain('Cannot attribute point "trigger"');
 
     const ownerWithHelper = `
-      import { createTrigger, defineSchema, defineTable, point, query, type QueryContext } from "@tokamak/sdk";
+      import { createTrigger, defineSchema, defineTable, point, query, type QueryContext } from "@tokamaq/sdk";
       export const load = (ctx: Pick<QueryContext<{}>, "call">) => point(ctx, "shared", 1);
       export const a = query({ handler: (ctx) => load(ctx) });
     `;
@@ -584,7 +584,7 @@ test("rejects non-data, dynamic, duplicate and ambiguous points", async () => {
           owner,
           "src/server/other.ts",
           `
-          import { point, query } from "@tokamak/sdk";
+          import { point, query } from "@tokamaq/sdk";
           import { load as imported } from "./functions";
           export const b = query({ handler: (ctx) => imported(ctx) });
         `,
@@ -607,7 +607,7 @@ test("publishes independent helper methods, null results, and optional point fie
       owner,
       "src/server/functions.ts",
       `
-      import { mutation, point, type MutationContext } from "@tokamak/sdk";
+      import { mutation, point, type MutationContext } from "@tokamaq/sdk";
       type Context = Pick<MutationContext<{}>, "call">;
       const helpers = {
         save(ctx: Context) {
@@ -638,7 +638,7 @@ test("value points do not accept an after hook", async () => {
     await file(
       owner,
       "src/server/functions.ts",
-      `import {point, query} from "@tokamak/sdk";
+      `import {point, query} from "@tokamaq/sdk";
       export const read = query({ handler: (ctx) => point(ctx, "value", 1) });`,
     );
     await file(owner, "src/server/api.ts", 'export {read} from "./functions";');
@@ -651,7 +651,7 @@ test("value points do not accept an after hook", async () => {
     await file(
       consumer,
       "src/server/policy.ts",
-      `import {hook} from "@tokamak/sdk";
+      `import {hook} from "@tokamaq/sdk";
       import {read} from "plugin:owner/server";
       export const policy = hook(read.points.value, { after: () => 1 });`,
     );
@@ -674,7 +674,7 @@ test("the build rejects ambiguous and fully shadowed HTTP action routes", async 
       await file(
         path,
         "src/server/ops.ts",
-        'import { httpAction } from "@tokamak/sdk";\n' +
+        'import { httpAction } from "@tokamaq/sdk";\n' +
           routes
             .map(
               (route, i) =>

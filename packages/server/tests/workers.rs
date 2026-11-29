@@ -257,7 +257,7 @@ fn action_process_pid(parent: u32) -> u64 {
             let mut fields = line.split_whitespace();
             let pid = fields.next()?.parse::<u64>().ok()?;
             let owner = fields.next()?.parse::<u32>().ok()?;
-            (owner == parent && line.contains("tokamak-plugin-host --actions")).then_some(pid)
+            (owner == parent && line.contains("tokamaq-plugin-host --actions")).then_some(pid)
         })
         .unwrap_or_else(|| panic!("no action process child of {parent}"))
 }
@@ -349,7 +349,7 @@ fn worker_lifecycle(scenario: &str) {
         std::fs::write(plugins.join(name), text).unwrap();
     }
     let mut server = ServerGuard(
-        Command::new(env!("CARGO_BIN_EXE_tokamak-server"))
+        Command::new(env!("CARGO_BIN_EXE_tokamaq-server"))
             .args([
                 "--plugins",
                 directory.path().join("plugins").to_str().unwrap(),

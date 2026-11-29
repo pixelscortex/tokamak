@@ -49,7 +49,7 @@ export async function discoverSignIn(
   return Array.isArray(value?.methods) && typeof value.ownerSetup === "boolean" ? value : undefined;
 }
 
-const deviceName = () => (isTauri() ? "Tokamak desktop" : "This browser");
+const deviceName = () => (isTauri() ? "Tokamaq desktop" : "This browser");
 
 export async function exchangeOwnerKey(origin: string, key: string, signal: AbortSignal, setup = false) {
   const response = await call(origin, "/auth/owner", signal, { deviceName: deviceName(), setup }, key);

@@ -1,6 +1,6 @@
 import { Match, Show, Switch } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Avatar, Button, Icon } from "@tokamak/ui";
+import { Avatar, Button, Icon } from "@tokamaq/ui";
 import type { ServerAddress } from "../../host/invite";
 import type { Access, Reach } from "../../host/reach";
 import { Field } from "../field";
@@ -38,7 +38,7 @@ export function AddressStep(props: {
           onInput={props.onInput}
           mono
           autofocus
-          placeholder="tokamak.example.app"
+          placeholder="tokamaq.example.app"
           invalid={!!props.error}
           describedBy="connect-address-note"
           trail={
@@ -111,7 +111,7 @@ export function UnreachableStep(props: {
   onBack: () => void;
   onRetry: () => void;
 }): JSX.Element {
-  const foreign = () => props.step.answer.kind === "not-tokamak";
+  const foreign = () => props.step.answer.kind === "not-tokamaq";
   return (
     <div class="flex flex-col gap-8">
       <Progress step={2} />
@@ -119,13 +119,13 @@ export function UnreachableStep(props: {
       <Checks>
         <Check
           state="failed"
-          label={foreign() ? "Not a Tokamak server" : "No answer from the server"}
+          label={foreign() ? "Not a Tokamaq server" : "No answer from the server"}
           ms={props.step.answer.ms}
         />
       </Checks>
       <p class="text-read text-pretty text-ink-2">
         {foreign()
-          ? "Something answered at this address, but it isn't a Tokamak server. Check the address with whoever sent it."
+          ? "Something answered at this address, but it isn't a Tokamaq server. Check the address with whoever sent it."
           : "Nothing answered at this address. The server may be asleep or starting up, which usually takes under a minute. If it keeps failing, check the address with whoever sent it."}
       </p>
       <Actions back="Change address" onBack={props.onBack} action="Try again" onAction={props.onRetry} />

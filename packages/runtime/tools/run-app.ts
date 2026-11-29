@@ -22,8 +22,8 @@ if (command === "stop") {
   console.log(running ? `Local server: pid ${running.pid}, ${running.url}` : "Local server not running");
 } else {
   const plugins =
-    process.env.TOKAMAK_PLUGIN_DIR ?? resolve(localDirectory(binary, root, "--dev-local-path"), "plugins");
-  if (process.env.TOKAMAK_PLUGIN_DIR === undefined) await mkdir(plugins, { recursive: true, mode: 0o700 });
+    process.env.TOKAMAQ_PLUGIN_DIR ?? resolve(localDirectory(binary, root, "--dev-local-path"), "plugins");
+  if (process.env.TOKAMAQ_PLUGIN_DIR === undefined) await mkdir(plugins, { recursive: true, mode: 0o700 });
   const running = await ensure(binary, plugins, directory, "plugins");
   console.log(`Local server: pid ${running.pid}, ${running.url} (independent of desktop)`);
 }

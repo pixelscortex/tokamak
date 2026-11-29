@@ -1,4 +1,4 @@
-import { contract } from "@tokamak/sdk";
+import { contract } from "@tokamaq/sdk";
 
 export const directory = contract<{
   list: (args: { text: string }) => Promise<{ name: string; detail: string }[]>;

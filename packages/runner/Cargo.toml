@@ -1,5 +1,5 @@
 [package]
-name = "tokamak-runner"
+name = "tokamaq-runner"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -16,7 +16,7 @@ serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 server = { path = "../server" }
 sha2 = "0.10.9"
 tempfile = "3.27.0"
-tokamak-worker = { path = "../worker" }
+tokamaq-worker = { path = "../worker" }
 tokio = { version = "1.54.1", features = [
   "fs",
   "macros",

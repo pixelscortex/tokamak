@@ -78,7 +78,7 @@ test("switching servers back and forth keeps one socket and retires the old plug
 
     await connectedTo("a");
     expect(latest().url.search).toBe("");
-    expect(latest().protocols).toEqual(["tokamak", "tokamak.bearer.a-token"]);
+    expect(latest().protocols).toEqual(["tokamaq", "tokamaq.bearer.a-token"]);
     select("b");
     await connectedTo("b");
     // Back to a while b's replacement is still opening: the half-open socket closes too.

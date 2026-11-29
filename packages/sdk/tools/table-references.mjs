@@ -75,7 +75,7 @@ export function tableReferences(folder, owner, config) {
 export function tableDeclarations(owner, tables, allowed) {
   // Preserve the owner in missing-property diagnostics, even when it exports no tables.
   return (
-    '// Generated table handles. Do not edit.\nimport type { Id, JsonValue, TableReference } from "@tokamak/sdk";\n' +
+    '// Generated table handles. Do not edit.\nimport type { Id, JsonValue, TableReference } from "@tokamaq/sdk";\n' +
     `export declare const tables: {\n  readonly [Symbol.toStringTag]?: ${quote(owner)};\n` +
     tables
       .map(

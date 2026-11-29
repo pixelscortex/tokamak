@@ -1,4 +1,4 @@
-import { after, attach, attrs, layer } from "@tokamak/sdk/client";
+import { after, attach, attrs, layer } from "@tokamaq/sdk/client";
 import { find } from "plugin:owner/client";
 import { onCleanup } from "solid-js";
 

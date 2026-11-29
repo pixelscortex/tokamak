@@ -24,7 +24,7 @@ export async function source(root, id, code, options = { backend: false }) {
   );
   await writeFile(
     resolve(path, "vite.config.ts"),
-    `import { tokamak } from "${workspace}/packages/build/src/vite.ts"; export default { plugins: [tokamak(${JSON.stringify(options)})] };`,
+    `import { tokamaq } from "${workspace}/packages/build/src/vite.ts"; export default { plugins: [tokamaq(${JSON.stringify(options)})] };`,
   );
   await writeFile(resolve(path, "src/main.tsx"), code);
   return path;

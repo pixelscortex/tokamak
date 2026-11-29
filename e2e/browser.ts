@@ -9,17 +9,17 @@ await mkdir("app/.dev", { recursive: true });
 const directory = await mkdtemp(resolve("app/.dev/browser-"));
 const env = {
   ...process.env,
-  TOKAMAK_PLUGIN_DIR: `${directory}/plugins`,
-  TOKAMAK_FIXTURE_SOURCE: `${directory}/fixture`,
-  TOKAMAK_OTHER_DRAFT_SOURCE: `${directory}/other-draft`,
-  TOKAMAK_E2E_WEB_ROOT: `${directory}/web`,
+  TOKAMAQ_PLUGIN_DIR: `${directory}/plugins`,
+  TOKAMAQ_FIXTURE_SOURCE: `${directory}/fixture`,
+  TOKAMAQ_OTHER_DRAFT_SOURCE: `${directory}/other-draft`,
+  TOKAMAQ_E2E_WEB_ROOT: `${directory}/web`,
   // The preview serves this build throughout the suite, even if app/dist is rebuilt.
-  TOKAMAK_E2E_PREVIEW_DIR: `${directory}/preview`,
-  TOKAMAK_SERVER_DIR: `${directory}/local`,
-  TOKAMAK_ALLOWED_ORIGINS: `http://127.0.0.1:${process.env.TOKAMAK_E2E_PORT ?? "1420"}`,
-  VITE_TOKAMAK_HTTP: "http://127.0.0.1:43123",
-  VITE_TOKAMAK_TOKEN: randomBytes(32).toString("hex"),
-  TOKAMAK_E2E_HOSTED_TOKEN: randomBytes(32).toString("hex"),
+  TOKAMAQ_E2E_PREVIEW_DIR: `${directory}/preview`,
+  TOKAMAQ_SERVER_DIR: `${directory}/local`,
+  TOKAMAQ_ALLOWED_ORIGINS: `http://127.0.0.1:${process.env.TOKAMAQ_E2E_PORT ?? "1420"}`,
+  VITE_TOKAMAQ_HTTP: "http://127.0.0.1:43123",
+  VITE_TOKAMAQ_TOKEN: randomBytes(32).toString("hex"),
+  TOKAMAQ_E2E_HOSTED_TOKEN: randomBytes(32).toString("hex"),
 };
 function run(command: string, args: string[], processEnv: NodeJS.ProcessEnv = env) {
   const result = spawnSync(command, args, { env: processEnv, stdio: "inherit" });
@@ -27,11 +27,11 @@ function run(command: string, args: string[], processEnv: NodeJS.ProcessEnv = en
   if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} exited ${result.status}`);
 }
 try {
-  await mkdir(env.TOKAMAK_SERVER_DIR, { mode: 0o700 });
-  await writeFile(`${env.TOKAMAK_SERVER_DIR}/server.token`, env.VITE_TOKAMAK_TOKEN, { mode: 0o600 });
+  await mkdir(env.TOKAMAQ_SERVER_DIR, { mode: 0o700 });
+  await writeFile(`${env.TOKAMAQ_SERVER_DIR}/server.token`, env.VITE_TOKAMAQ_TOKEN, { mode: 0o600 });
   for (const [fixture, destination] of [
-    ["integration", env.TOKAMAK_FIXTURE_SOURCE],
-    ["other-draft", env.TOKAMAK_OTHER_DRAFT_SOURCE],
+    ["integration", env.TOKAMAQ_FIXTURE_SOURCE],
+    ["other-draft", env.TOKAMAQ_OTHER_DRAFT_SOURCE],
   ]) {
     await cp(`app/tests/fixtures/${fixture}`, destination, {
       recursive: true,
@@ -44,18 +44,18 @@ try {
     "-p",
     "server",
     "-p",
-    "tokamak-runner",
+    "tokamaq-runner",
     "-p",
-    "tokamak-plugin-host",
+    "tokamaq-plugin-host",
     "--jobs",
     "2",
   ]);
   run("proto", ["run", "bun", "--", "app/scripts/integration-fixture.ts", "--with-fixture-sign-in"]);
   const build = ["run", "bun", "--", "run", "--cwd", "app", "build"];
-  run("proto", [...build, "--outDir", env.TOKAMAK_E2E_WEB_ROOT], {
+  run("proto", [...build, "--outDir", env.TOKAMAQ_E2E_WEB_ROOT], {
     ...env,
-    VITE_TOKAMAK_HTTP: undefined,
-    VITE_TOKAMAK_TOKEN: undefined,
+    VITE_TOKAMAQ_HTTP: undefined,
+    VITE_TOKAMAQ_TOKEN: undefined,
   });
   run("proto", build);
   run("proto", [

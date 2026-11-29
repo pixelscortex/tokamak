@@ -61,7 +61,7 @@ impl StorageCore {
                 .transaction(TransactionType::Write, sequences.clone())
                 .await?;
             let database = tx
-                .get_or_add_db_upwards(None, "tokamak", "tokamak", true)
+                .get_or_add_db_upwards(None, "tokamaq", "tokamaq", true)
                 .await?;
             tx.commit().await?;
             anyhow::Ok((database.namespace_id, database.database_id))
@@ -138,6 +138,6 @@ impl surrealdb_idx::ft::analyzer::AnalyzerFunction for NoAnalyzer {
         _: &'a str,
         _: surrealdb_idx::val::Strand,
     ) -> surrealdb_idx::ft::analyzer::BoxAnalyzerFut<'a> {
-        Box::pin(async { anyhow::bail!("TokamakDB does not support analyzer functions") })
+        Box::pin(async { anyhow::bail!("TokamaqDB does not support analyzer functions") })
     }
 }

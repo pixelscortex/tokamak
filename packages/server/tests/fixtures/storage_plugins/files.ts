@@ -1,4 +1,4 @@
-import { createFunctions, fail, mutation as looseMutation, v, type StorageWriter } from "@tokamak/sdk";
+import { createFunctions, fail, mutation as looseMutation, v, type StorageWriter } from "@tokamaq/sdk";
 import { internal } from "./_generated/internal";
 import schema from "./schema";
 

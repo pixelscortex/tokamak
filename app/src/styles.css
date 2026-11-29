@@ -1,6 +1,6 @@
 @layer ui-sdk;
 @import "tailwindcss";
-@import "@tokamak/ui/theme.css";
+@import "@tokamaq/ui/theme.css";
 
 /* The rail and the sidebar together, as drawn on the boards; the frame sets
    --tk-nav to the stage's left edge once the sidebar is resized. */

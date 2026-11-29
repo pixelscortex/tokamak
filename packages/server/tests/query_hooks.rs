@@ -73,8 +73,8 @@ function test_invoke_hook(request, host) {
 
 #[tokio::test]
 async fn query_hooks_apply_to_window_live_and_server_calls() {
-    const CHILD: &str = "TOKAMAK_QUERY_HOOKS_CAPTURE";
-    if std::env::var_os(CHILD).is_none() && std::env::var_os("TOKAMAK_HOOK_BENCHMARK").is_none() {
+    const CHILD: &str = "TOKAMAQ_QUERY_HOOKS_CAPTURE";
+    if std::env::var_os(CHILD).is_none() && std::env::var_os("TOKAMAQ_HOOK_BENCHMARK").is_none() {
         let output = Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
@@ -166,7 +166,7 @@ async fn run_driver(workspace: &Path, installation: &Path, server: &Server, sess
         }
     });
 
-    let timeout = if std::env::var("TOKAMAK_HOOK_BENCHMARK").as_deref() == Ok("1") {
+    let timeout = if std::env::var("TOKAMAQ_HOOK_BENCHMARK").as_deref() == Ok("1") {
         Duration::from_secs(120)
     } else {
         Duration::from_secs(30)

@@ -1,7 +1,7 @@
 use super::*;
 
 fn host_api() -> String {
-    "tokamak@^0.1".into()
+    "tokamaq@^0.1".into()
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -139,8 +139,8 @@ impl Manifest {
         }
         DataSpace::plugin(&self.plugin.id).map_err(|e| invalid(e.to_string()))?;
 
-        if self.plugin.id == "tokamak.host" {
-            return Err(invalid("tokamak.host is reserved for kernel metadata"));
+        if self.plugin.id == "tokamaq.host" {
+            return Err(invalid("tokamaq.host is reserved for kernel metadata"));
         }
         if self.plugin.id == "auth" {
             return Err(invalid("auth is built into the server"));
@@ -151,8 +151,8 @@ impl Manifest {
         let requirement = self
             .plugin
             .api
-            .strip_prefix("tokamak@")
-            .ok_or_else(|| invalid("Host API requirement must start with tokamak@"))?;
+            .strip_prefix("tokamaq@")
+            .ok_or_else(|| invalid("Host API requirement must start with tokamaq@"))?;
 
         let requirement = VersionReq::parse(requirement)
             .map_err(|e| invalid(format!("Invalid host API range: {e}")))?;

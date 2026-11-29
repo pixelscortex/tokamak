@@ -9,9 +9,9 @@ malicious-code sandbox.
 The app ships with no plugins. At startup it loads every build in its
 **plugins folder**, `plugins` inside its data folder, and creates the folder
 when it is missing. On macOS that is
-`~/Library/Application Support/com.pixelscortex.Tokamak/plugins`; a debug build
-uses `com.pixelscortex.Tokamak.dev`, so its data and plugins stay separate.
-`TOKAMAK_PLUGIN_DIR` overrides the folder.
+`~/Library/Application Support/com.pixelscortex.Tokamaq/plugins`; a debug build
+uses `com.pixelscortex.Tokamaq.dev`, so its data and plugins stay separate.
+`TOKAMAQ_PLUGIN_DIR` overrides the folder.
 
 The folder holds one child folder per plugin, named by its id, with the build
 directly in it or under `dist`. Folders whose names start with a dot are
@@ -22,7 +22,7 @@ A bad plugin never stops the others. A folder with source but no build, an
 invalid manifest, a duplicate id, a missing required plugin or a start-up
 failure skips that plugin and records a reason, such as `not built` or
 `needs chat, which is not installed`. Settings → Plugins shows loaded and failed plugins. `GET /plugins` and
-`tokamak-server plugin list` show the same catalog, with failure reasons under
+`tokamaq-server plugin list` show the same catalog, with failure reasons under
 `skipped`. Fix the
 plugin and reload its id to try again. The rules are under
 [Loading and reload contract](#loading-and-reload-contract).
@@ -30,29 +30,29 @@ plugin and reload its id to try again. The rules are under
 ### Installing from `tokamak-plugins`
 
 The starter plugins live in the separate `tokamak-plugins` repository and build against a
-Tokamak checkout. In that repository, `./setup.sh` links Tokamak's packages
-from `../tokamak` or `TOKAMAK_DIR`, and `./install.sh [--dev] [id…]` builds the
+Tokamaq checkout. In that repository, `./setup.sh` links Tokamaq's packages
+from `../tokamak` or `TOKAMAQ_DIR`, and `./install.sh [--dev] [id…]` builds the
 named plugins (all of them with no id, owners first), places each build in the
 plugins folder in one step and asks a running app to reload it. `--dev`
 installs into the debug build's plugins folder. A failed build copies nothing.
 See that repository's README. The app itself knows nothing about the script:
 the plugins folder is the only thing they share.
 
-To install or update the app itself, run `./install.sh` at the Tokamak root.
+To install or update the app itself, run `./install.sh` at the Tokamaq root.
 It replaces the app and never touches the data folder, so installed plugins
 stay.
 
 ## Build and run
 
 Declare static metadata through `definePlugin` (or pass its descriptor to
-`tokamak({ plugin: ..., ui: false })` in `vite.config.ts`). The maintained
+`tokamaq({ plugin: ..., ui: false })` in `vite.config.ts`). The maintained
 Vite/Solid compiler and SDK builder generate `dist/manifest.json`, code, maps
 and typed API references. Do not author the artifact manifest by hand.
 
 ```sh
 proto run bun -- packages/build/src/build.ts path/to/plugins/notes
-cargo build --locked --no-default-features -p server -p tokamak-plugin-host --target-dir target/cloud
-target/cloud/debug/tokamak-server --plugins path/to/plugins --local-dir path/to/private-server
+cargo build --locked --no-default-features -p server -p tokamaq-plugin-host --target-dir target/cloud
+target/cloud/debug/tokamaq-server --plugins path/to/plugins --local-dir path/to/private-server
 ```
 
 The Server runs queries, mutations and actions. Use the [Runner](../runner/README.md)
@@ -60,7 +60,7 @@ for caller actions. The Server's `/local-worker` endpoint returns 401 without
 credentials. An authenticated plain HTTP request returns 501 with “This server
 has no local runtime”; an authenticated WebSocket caller receives that reason in
 the startup refusal. Keep the matching
-actions-only host alongside `tokamak-server`, or set `TOKAMAK_PLUGIN_HOST` to it.
+actions-only host alongside `tokamaq-server`, or set `TOKAMAQ_PLUGIN_HOST` to it.
 To package a plugin for the Server, run
 `proto run bun -- packages/build/src/stage-server-plugin.ts <built-dist> <destination>`
 with a new destination. The Server doesn't open local bundles.
@@ -73,18 +73,18 @@ for its plugin folder.
 `--plugins` and legacy `--bundle` are mutually exclusive.
 
 ```sh
-target/cloud/debug/tokamak-server plugin create plugins/acme.notes
-TOKAMAK_SERVER_DIR=path/to/private-server target/cloud/debug/tokamak-server plugin list
-TOKAMAK_SERVER_DIR=path/to/private-server target/cloud/debug/tokamak-server plugin reload acme.notes
+target/cloud/debug/tokamaq-server plugin create plugins/acme.notes
+TOKAMAQ_SERVER_DIR=path/to/private-server target/cloud/debug/tokamaq-server plugin list
+TOKAMAQ_SERVER_DIR=path/to/private-server target/cloud/debug/tokamaq-server plugin reload acme.notes
 ```
 
 Create writes a new plugin that builds in `tokamak-plugins` without edits: a
-descriptor, a sample query and page, configs that extend Tokamak's packages by
-name, a `DESIGN.md` and the skill file (`skills/develop-tokamak-plugin/SKILL.md`).
+descriptor, a sample query and page, configs that extend Tokamaq's packages by
+name, a `DESIGN.md` and the skill file (`skills/develop-tokamaq-plugin/SKILL.md`).
 Run it from `tokamak-plugins` as `plugin create plugins/<id>`, then
 `./install.sh <id>`.
 
-To target a running desktop Runner, point `TOKAMAK_SERVER_DIR` at its private
+To target a running desktop Runner, point `TOKAMAQ_SERVER_DIR` at its private
 data directory. The CLI finds the address in `runner.json` and reads
 `runner.control`. The Runner rotates the credential on every start and removes
 both files on clean exit. This credential can only list and reload plugins; it
@@ -134,10 +134,10 @@ next. Later scans preserve recorded order, remove absent plugins, and append
 new IDs. The catalog exposes each plugin's zero-based position as `installOrder`.
 The window uses it to stack layers on an element, with the first installed plugin outermost.
 
-The catalog reserves `tokamak.host` for core metadata and `auth` for caller
+The catalog reserves `tokamaq.host` for core metadata and `auth` for caller
 identity. A plugin manifest cannot use either ID.
 
-Tokamak has **no product limits**: installed plugins, dependencies, contributions,
+Tokamaq has **no product limits**: installed plugins, dependencies, contributions,
 capabilities, labels and artifact totals have no count or size quotas. Large
 catalogs are paged and large UI assets are streamed, rather than refused.
 
@@ -242,7 +242,7 @@ trusted plugins and is not a realm-isolation security guarantee.
 Own-space data access is implicit. Foreign-space data access is denied; public
 plugin APIs are the mediation boundary. Interface/dependency declarations mediate
 calls. Declared capabilities are auto-granted and logged once per plugin version,
-with records in the reserved `tokamak.host` namespace. Changing permissions
+with records in the reserved `tokamaq.host` namespace. Changing permissions
 requires a version bump; the system does not silently extend an existing grant.
 Grant records use deterministic native record keys, so version lookup does not
 scan the ledger or execute SurrealQL predicates. The internal keyed CREATE is
@@ -438,7 +438,7 @@ email field is used). A provider can also offer an internal `setupOwner`
 action with its own `setupOwnerForm`. Its result is an account ID and an
 optional display name. Only the core binds accounts to members and issues
 device keys. Plugins depend on `auth`, never on one of its providers. For a
-separate installation, set `TOKAMAK_PLUGIN_DIR` or Vite's `pluginCatalog`
+separate installation, set `TOKAMAQ_PLUGIN_DIR` or Vite's `pluginCatalog`
 option so the build can check provider manifests there.
 
 A provider can opt into Members through `createAccountForm` and the
@@ -464,7 +464,7 @@ without private action addresses. Public `POST /auth/sign-in` takes
 provider execution trigger bounded backoff by login and remote address; a
 throttled attempt returns `429` and `Retry-After`. The server uses the socket
 peer address by default. If your proxies append their direct peers to
-`X-Forwarded-For`, set `TOKAMAK_TRUSTED_PROXY` to their exact IP addresses,
+`X-Forwarded-For`, set `TOKAMAQ_TRUSTED_PROXY` to their exact IP addresses,
 separated by commas. The server checks forwarded hops from right to left and
 uses the first untrusted address. Sign-in allows one attempt at a time per
 IPv4 address or IPv6 /64, which also determines the address backoff bucket.

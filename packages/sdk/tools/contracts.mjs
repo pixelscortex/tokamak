@@ -61,7 +61,7 @@ export function contractDeclarations(entry) {
   const imports = new Set();
   const contracts = [];
   for (const statement of file.statements) {
-    if (ts.isImportDeclaration(statement) && statement.moduleSpecifier.text === "@tokamak/sdk")
+    if (ts.isImportDeclaration(statement) && statement.moduleSpecifier.text === "@tokamaq/sdk")
       for (const field of statement.importClause?.namedBindings?.elements ?? [])
         if ((field.propertyName ?? field.name).text === "contract") imports.add(field.name.text);
     if (
@@ -146,7 +146,7 @@ export function discoverProviders(root, files, program, checker) {
       );
       const keyFile = keySymbol?.valueDeclaration?.getSourceFile().fileName;
       const imported =
-        keyFile && /[\\/]\.tokamak[\\/]types[\\/]([^\\/]+)[\\/]contracts\.d\.ts$/.exec(keyFile);
+        keyFile && /[\\/]\.tokamaq[\\/]types[\\/]([^\\/]+)[\\/]contracts\.d\.ts$/.exec(keyFile);
       const owner = imported?.[1];
       const ownerEntry = owner ? importedContractEntry(root, owner) : entry;
       const contract =

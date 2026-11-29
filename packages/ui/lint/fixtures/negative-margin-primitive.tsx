@@ -1,4 +1,4 @@
-import { Button } from "@tokamak/ui";
+import { Button } from "@tokamaq/ui";
 
 export const NegativeMarginPrimitive = () => (
   <>

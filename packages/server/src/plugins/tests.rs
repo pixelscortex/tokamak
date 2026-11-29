@@ -170,7 +170,7 @@ fn skips_missing_incompatible_conflicting_cyclic_and_duplicate_plugins() {
             "duplicate of plugin a",
         ),
         (
-            json!({"id":"a","version":"1.0.0","api":"tokamak@^9"}),
+            json!({"id":"a","version":"1.0.0","api":"tokamaq@^9"}),
             json!({"id":"b","version":"1.0.0"}),
             "a",
             "Incompatible host API",
@@ -297,7 +297,7 @@ async fn installed_schemas_cannot_reference_undeclared_targets() {
     let mut database = Database::open(Storage::Memory).await.unwrap();
     for (depends, target, reason) in [
         (json!({}), "owner.items", "the owner must be in depends"),
-        (json!({}), "tokamak.host.grants", "the host is reserved"),
+        (json!({}), "tokamaq.host.grants", "the host is reserved"),
         (
             json!({"owner":"*"}),
             "owner.missing",

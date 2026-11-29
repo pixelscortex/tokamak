@@ -1,7 +1,7 @@
 import { createEffect, createSignal, onCleanup, type Accessor } from "solid-js";
 
 export type ThemeChoice = "system" | "dark" | "light";
-const key = "tokamak.theme";
+const key = "tokamaq.theme";
 
 export interface Theme {
   choice: Accessor<ThemeChoice>;

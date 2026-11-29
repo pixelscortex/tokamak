@@ -17,7 +17,7 @@ struct Process {
 
 impl Process {
     fn start() -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_tokamak-plugin-host"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_tokamaq-plugin-host"))
             .arg("--actions")
             .process_group(0)
             .kill_on_drop(true)
@@ -109,7 +109,7 @@ async fn action_modules_supply_the_four_builtins_without_files_or_programs() {
         result["error"]
             .as_str()
             .unwrap()
-            .contains("Module is not allowed in the action process: tokamak:path"),
+            .contains("Module is not allowed in the action process: tokamaq:path"),
         "{result}"
     );
 
@@ -237,13 +237,13 @@ async fn action_errors_distinguish_thrown_values_from_heap_exhaustion() {
             .await;
         let result = process.next().await;
         assert_eq!(result["error"], expected, "{result}");
-        assert!(!result.to_string().contains("tokamak:actions:"), "{result}");
+        assert!(!result.to_string().contains("tokamaq:actions:"), "{result}");
         if kind == "error" {
             assert!(
                 result["stack"]
                     .as_str()
                     .unwrap()
-                    .contains("tokamak-action.js:"),
+                    .contains("tokamaq-action.js:"),
                 "{result}"
             );
         }
@@ -255,10 +255,10 @@ async fn inspecting_an_action_module_that_throws_null_reports_the_value() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/action-throw-null.js");
     let output = tokio::time::timeout(
         Duration::from_secs(20),
-        Command::new(env!("CARGO_BIN_EXE_tokamak-plugin-host"))
+        Command::new(env!("CARGO_BIN_EXE_tokamaq-plugin-host"))
             .arg("--inspect-actions")
             .arg(path)
-            .env("TOKAMAK_ACTION_INSPECT", "67108864:false")
+            .env("TOKAMAQ_ACTION_INSPECT", "67108864:false")
             .kill_on_drop(true)
             .output(),
     )

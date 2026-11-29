@@ -1,13 +1,13 @@
 # Third-party notices
 
-The MIT licence in `LICENSE` covers the code written for Tokamak in this
-repository. It does not cover the libraries Tokamak depends on. Each of those
-keeps its own licence, and anyone who builds, copies or redistributes Tokamak
+The MIT licence in `LICENSE` covers the code written for Tokamaq in this
+repository. It does not cover the libraries Tokamaq depends on. Each of those
+keeps its own licence, and anyone who builds, copies or redistributes Tokamaq
 must follow those licences as well.
 
 ## SurrealDB
 
-The Tokamak server links these SurrealDB crates:
+The Tokamaq server links these SurrealDB crates:
 
 - `surrealdb-types`
 - `surrealdb-datastore`
@@ -21,7 +21,7 @@ and modification, but does not allow offering the software to third parties as
 a hosted database service without a commercial licence from SurrealDB. Each
 version changes to the Apache License 2.0 on its Change Date.
 
-A built Tokamak server contains this code, so the binary as a whole is not
+A built Tokamaq server contains this code, so the binary as a whole is not
 MIT-only. Read the licence file shipped with each crate, or
 <https://github.com/surrealdb/surrealdb/blob/main/LICENSE>, for the exact
 terms. This summary is not legal advice and does not replace them.

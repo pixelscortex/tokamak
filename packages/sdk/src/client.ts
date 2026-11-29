@@ -50,7 +50,7 @@ export interface ClientTransport {
   ): () => void;
 }
 
-export class TokamakClient {
+export class TokamaqClient {
   readonly #transport: ClientTransport;
   readonly #localTransport?: LocalTransport;
 

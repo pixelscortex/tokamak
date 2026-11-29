@@ -1,4 +1,4 @@
-# How Tokamak works, end to end
+# How Tokamaq works, end to end
 
 This file explains the runtime and "sync" in plain terms. It shows how a click in the desktop window turns into data in the database and back into pixels. Read this first. The detailed docs it links to come next.
 
@@ -9,7 +9,7 @@ Each part below is marked as **built** (on `dev`), **on a branch** (built, not m
 The server stores workspace data in SurrealDB, runs plugin functions and sends live query updates.
 The client has a window that draws the interface and a local part that handles files and programs.
 
-It's the same idea as Convex: Convex is "their database + a V8 runtime + live sync". Tokamak is "SurrealDB + a QuickJS runtime + live sync", in one ~40 MB binary you run yourself.
+It's the same idea as Convex: Convex is "their database + a V8 runtime + live sync". Tokamaq is "SurrealDB + a QuickJS runtime + live sync", in one ~40 MB binary you run yourself.
 
 ## The pieces and who owns what
 
@@ -22,7 +22,7 @@ It's the same idea as Convex: Convex is "their database + a V8 runtime + live sy
 └───────────────────────────────┬───────────────────────────────────────┘
                                 │ WebSocket (local, token-protected)
 ┌───────────────────────────────▼───────────────────────────────────────┐
-│ server (tokamak-server, ~40 MB)   ← the owner of everything below     │
+│ server (tokamaq-server, ~40 MB)   ← the owner of everything below     │
 │                                                                       │
 │  websocket.rs    receives requests, sends responses + live updates    │
 │  service.rs      the Coordinator: runs queries/mutations ONE AT A     │

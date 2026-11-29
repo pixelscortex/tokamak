@@ -20,7 +20,7 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{path::PathBuf, sync::Arc, time::Duration};
-use tokamak_worker::{WORKER_CAPACITY, WORKER_FRAME_BYTES};
+use tokamaq_worker::{WORKER_CAPACITY, WORKER_FRAME_BYTES};
 use tokio::sync::Semaphore;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 use tokio::{
@@ -168,7 +168,7 @@ async fn connection(socket: &mut WebSocket, local: &Local) -> Result<(), String>
 
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
 async fn connection(_: &mut WebSocket, _: &Local) -> Result<(), String> {
-    tokamak_worker::require_plugin_platform(std::env::consts::OS).map_err(str::to_owned)
+    tokamaq_worker::require_plugin_platform(std::env::consts::OS).map_err(str::to_owned)
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]

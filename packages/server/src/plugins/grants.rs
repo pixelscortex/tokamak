@@ -87,7 +87,7 @@ impl Loaded {
         previous: Option<&Self>,
         ids: &[String],
     ) -> Result<Vec<(String, String)>, InstallFailure> {
-        let table = DataSpace::plugin("tokamak.host")
+        let table = DataSpace::plugin("tokamaq.host")
             .map_err(|e| invalid(e.to_string()))?
             .table(&Table::new("grants").map_err(|e| invalid(e.to_string()))?)
             .map_err(|e| invalid(e.to_string()))?;

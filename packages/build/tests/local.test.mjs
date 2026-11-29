@@ -7,12 +7,12 @@ import { test } from "bun:test";
 import { build, built, source } from "./plugin-fixtures.mjs";
 
 async function fixture(run) {
-  const root = await mkdtemp(join(tmpdir(), "tokamak-local-build-"));
+  const root = await mkdtemp(join(tmpdir(), "tokamaq-local-build-"));
   try {
     const folder = await source(root, "local-test", 'export { Window } from "./mixed";', {});
     await writeFile(
       join(folder, "plugin.ts"),
-      `import { definePlugin } from "@tokamak/sdk"; export default definePlugin({ id: "local-test", version: "1.0.0", });`,
+      `import { definePlugin } from "@tokamaq/sdk"; export default definePlugin({ id: "local-test", version: "1.0.0", });`,
     );
     await run(folder);
   } finally {
@@ -25,7 +25,7 @@ test("flat mixed source puts each handler in its own artifact", async () => {
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { query, createFunctions, defineSchema } from "@tokamak/sdk";
+      import { query, createFunctions, defineSchema } from "@tokamaq/sdk";
       const { action: onClient } = createFunctions(defineSchema({}));
       import { basename } from "node:path";
       export function Window() { return "window-only-literal"; }
@@ -64,7 +64,7 @@ test("local handlers cannot import internal references through a helper", async 
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { internalQuery, action } from "@tokamak/sdk";
+      import { internalQuery, action } from "@tokamaq/sdk";
       import { secretRef } from "./helper";
       export function Window() {}
       export const secret = internalQuery({ handler: () => "private" });
@@ -86,7 +86,7 @@ test("server handlers using ctx.proc get a diagnostic pointing to local", async 
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       export function Window() {}
       export const run = action({ handler: (ctx) => ctx.proc(["example"]) });
     `,
@@ -104,7 +104,7 @@ test("server handlers cannot import files when a local handler is in the same so
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { query, action } from "@tokamak/sdk";
+      import { query, action } from "@tokamaq/sdk";
       import { readFile } from "node:fs/promises";
       export function Window() {}
       export const read = query({ handler: () => readFile("example", "utf8") });
@@ -125,7 +125,7 @@ test("local handlers cannot access a database directly", async () => {
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       export function Window() {}
       export const run = action({ on: "caller", handler: (ctx) => ctx.db.query("items").collect() });
     `,
@@ -143,7 +143,7 @@ test("caller actions cannot import node:child_process", async () => {
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       import { spawn } from "node:child_process";
       export function Window() {}
       export const run = action({ on: "caller", handler: () => typeof spawn });
@@ -163,7 +163,7 @@ test("server actions cannot import a file helper even when another action uses R
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       import { read } from "./helper";
       export function Window() {}
       export const readOnServer = action({ handler: read });
@@ -176,7 +176,7 @@ test("server actions cannot import a file helper even when another action uses R
     );
     await writeFile(
       join(folder, "src/runner.ts"),
-      `import { action } from "@tokamak/sdk";
+      `import { action } from "@tokamaq/sdk";
       import { readFile } from "node:fs/promises";
       export const readLocally = action({ on: "caller", handler: () => readFile("example", "utf8") });`,
     );
@@ -194,7 +194,7 @@ test("caller actions cannot require a bare built-in through a helper", async () 
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       import { load } from "./helper";
       export function Window() {}
       export const run = action({ on: "caller", handler: load });
@@ -218,7 +218,7 @@ test("caller actions cannot import node:async_hooks", async () => {
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       import { AsyncLocalStorage } from "node:async_hooks";
       export function Window() {}
       export const run = action({ on: "caller", handler: () => typeof AsyncLocalStorage });
@@ -234,7 +234,7 @@ test("a query importing bare fs gets proc advice only", async () => {
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { query } from "@tokamak/sdk";
+      import { query } from "@tokamaq/sdk";
       import { readFileSync } from "fs";
       export function Window() {}
       export const read = query({ handler: () => readFileSync("example", "utf8") });
@@ -253,7 +253,7 @@ test("forbidden Bun modules retain their specifier", async () => {
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       import { Database } from "bun:sqlite";
       export function Window() {}
       export const read = action({ handler: () => typeof Database });
@@ -270,7 +270,7 @@ test("the server part's Node module check does not apply to the window", async (
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       export const run = action({ on: "caller", handler: () => "local" });
       `,
     );
@@ -288,7 +288,7 @@ test("caller action placement must be literal in the definition", async () => {
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       export function Window() {}
       const target = "caller";
       const settings = { on: target, handler: () => true } as const;
@@ -309,7 +309,7 @@ test("caller-only Node bindings cannot be used while loading an action module", 
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       import { homedir as getHome } from "node:os";
       export function Window() {}
       const home = getHome();
@@ -329,14 +329,14 @@ test("caller contracts reject server definitions as methods", async () => {
   await fixture(async (folder) => {
     await writeFile(
       join(folder, "src/contracts.ts"),
-      `import { contract } from "@tokamak/sdk";
+      `import { contract } from "@tokamaq/sdk";
       export const runner = contract<{ run(): string }>("runner", { on: "caller" });`,
     );
     for (const definition of ["action", "query", "mutation"]) {
       await writeFile(
         join(folder, "src/mixed.ts"),
         `
-        import { ${definition}, provide } from "@tokamak/sdk";
+        import { ${definition}, provide } from "@tokamaq/sdk";
         import { runner } from "./contracts";
         export function Window() {}
         export const provider = provide(runner, { run: ${definition}({ handler: () => "server" }) });
@@ -358,7 +358,7 @@ test("caller action builds reject a helper invoked at module load", async () => 
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       import { home } from "./helper";
       export function Window() {}
       const value = home();
@@ -379,7 +379,7 @@ test("caller action builds allow types and instance fields to reference Runner i
     await writeFile(
       join(folder, "src/mixed.ts"),
       `
-      import { action } from "@tokamak/sdk";
+      import { action } from "@tokamaq/sdk";
       import * as os from "node:os";
       export function Window() {}
       type Home = ReturnType<typeof os.homedir>;
@@ -392,30 +392,30 @@ test("caller action builds allow types and instance fields to reference Runner i
 }, 30_000);
 
 for (const [legacy, replacement] of [
-  ['import { local as run } from "@tokamak/sdk";', 'use action({ on: "caller", … })'],
+  ['import { local as run } from "@tokamaq/sdk";', 'use action({ on: "caller", … })'],
   [
-    'import { createFunctions, defineSchema } from "@tokamak/sdk"; const { local } = createFunctions(defineSchema({})); export const run = local({ handler: () => null });',
+    'import { createFunctions, defineSchema } from "@tokamaq/sdk"; const { local } = createFunctions(defineSchema({})); export const run = local({ handler: () => null });',
     'use action({ on: "caller", … })',
   ],
   [
-    'import { createFunctions as make, defineSchema } from "@tokamak/sdk"; const functions = make(defineSchema({})); export const run = functions.local({ handler: () => null });',
+    'import { createFunctions as make, defineSchema } from "@tokamaq/sdk"; const functions = make(defineSchema({})); export const run = functions.local({ handler: () => null });',
     'use action({ on: "caller", … })',
   ],
   [
-    'import * as sdk from "@tokamak/sdk"; export const run = sdk.local({ handler: () => null });',
+    'import * as sdk from "@tokamaq/sdk"; export const run = sdk.local({ handler: () => null });',
     'use action({ on: "caller", … })',
   ],
   [
-    'import type { TokamakClient } from "@tokamak/sdk"; declare const desk: TokamakClient; desk.local(null, {});',
+    'import type { TokamaqClient } from "@tokamaq/sdk"; declare const desk: TokamaqClient; desk.local(null, {});',
     "use client.action(...)",
   ],
   ["declare const client: any; if (client.hasLocal) {}", "call the action and handle the noMachine failure"],
   [
-    'import { contract as define } from "@tokamak/sdk"; define("probe", { place: "local" });',
+    'import { contract as define } from "@tokamaq/sdk"; define("probe", { place: "local" });',
     'use contract(name, { on: "caller" })',
   ],
   [
-    'import { contract } from "@tokamak/sdk"; contract("probe", { place: "server" });',
+    'import { contract } from "@tokamaq/sdk"; contract("probe", { place: "server" });',
     'use contract(name, { on: "server" })',
   ],
 ]) {
