@@ -90,6 +90,26 @@ _Avoid_: Session, chat (when one conversation is meant).
 One message sent to an agent and the work and reply it produces in the thread.
 _Avoid_: Job, request, session.
 
+**Queue**:
+Messages waiting for a thread's running turn to end, in the order they were sent, from any member who has a copy. Each becomes the next turn and starts by itself on its sender's device. Its author can edit or cancel it while it waits. "Stop and send" puts a message at the front.
+_Avoid_: Backlog, pending list.
+
+**Steer**:
+A follow-up sent into your own running turn, which the agent gets while it works. Only the turn's sender can steer, from the window running the turn. Anyone else's message is queued.
+_Avoid_: Interrupt, inject.
+
+**Copy**:
+One member's own folder with a thread's code, on one device. The creator's thread folder is their copy; another member gets theirs with "Get the code", cloned from the project's Git remote.
+_Avoid_: Replica, checkout, workspace.
+
+**Version**:
+The code of a thread as one turn left it, published when the turn ends. Every copy is brought to the newest version.
+_Avoid_: Revision, commit (when the shared state of a thread is meant), sync point.
+
+**Set-aside edit**:
+A hand edit that clashed with an incoming version. The version wins in the folder, the edit is kept in a hidden snapshot, and the member's next turn asks the agent to combine them.
+_Avoid_: Conflict, stash.
+
 **Reply**:
 The agent's answer to a message, shown in the thread as it arrives.
 _Avoid_: Completion, response (when the thread item is meant).
