@@ -1,11 +1,15 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
 import { packDev, packages, removeTempTree } from "./publish-dev.mjs";
 
 const checkout = realpathSync(resolve(import.meta.dirname, ".."));
-const cwd = realpathSync(mkdtempSync(join(tmpdir(), "tokamaq-npm-smoke-")));
+// The builder looks for built plugins in the folders beside the project, so
+// the project gets a parent of its own, not the shared temporary folder.
+const parent = realpathSync(mkdtempSync(join(tmpdir(), "tokamaq-npm-smoke-")));
+const cwd = join(parent, "plugin");
+mkdirSync(cwd);
 const bun = (...args) => execFileSync(process.execPath, args, { cwd, stdio: "inherit" });
 
 try {
@@ -46,5 +50,5 @@ try {
     throw new Error("Build did not emit server, UI and CSS");
   console.log("Plugin built and type-checked from installed npm tarballs.");
 } finally {
-  removeTempTree(cwd);
+  removeTempTree(parent);
 }
