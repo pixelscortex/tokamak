@@ -1,11 +1,27 @@
 {
   "name": "@tokamaq/runtime",
-  "private": true,
+  "version": "0.1.0-dev.1",
+  "description": "Plugin loading, routing, and subscriptions for Tokamaq windows.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pixelscortex/tokamaq.git",
+    "directory": "packages/runtime"
+  },
+  "files": [
+    "js/plugins.ts",
+    "js/router.ts",
+    "js/subscriptions.ts"
+  ],
   "type": "module",
   "exports": {
     "./plugins": "./js/plugins.ts",
     "./subscriptions": "./js/subscriptions.ts",
     "./router": "./js/router.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "dev"
   },
   "dependencies": {
     "@solidjs/web": "2.0.0",

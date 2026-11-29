@@ -81,6 +81,7 @@ case "$1" in
     proto run bun -- run typecheck
     moon run sdk:test build:test runtime:test ui:test app:test app:web-build
     proto run bun -- test ./.ci/*.test.ts
+    proto run bun -- .ci/publish-dev-smoke.mjs
     ;;
   rust)
     runner_target=${CARGO_TARGET_DIR:-$PWD/target}

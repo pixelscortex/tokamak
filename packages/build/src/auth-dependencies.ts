@@ -1,8 +1,7 @@
+import { checkPluginImports, functionPlacement } from "@tokamaq/sdk/internal/server-build";
 import type { PluginDefinition } from "@tokamaq/sdk";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { functionPlacement } from "../../sdk/tools/placement.mjs";
-import { checkPluginImports } from "../../sdk/tools/plugin-boundary.mjs";
 import { readDescriptor } from "./descriptor.ts";
 
 const providesSignIn = (provider: { owner?: string; name: string }) =>

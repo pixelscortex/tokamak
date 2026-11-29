@@ -1,7 +1,50 @@
 {
   "name": "@tokamaq/sdk",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.1.0-dev.1",
+  "description": "Tokamaq server and window plugin SDK.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pixelscortex/tokamaq.git",
+    "directory": "packages/sdk"
+  },
+  "files": [
+    "build-internals.ts",
+    "caller/agent-launch.ts",
+    "client.tsx",
+    "component-actions.ts",
+    "component-alerts.ts",
+    "component-attributes.ts",
+    "component-parts.tsx",
+    "core-contracts/auth.ts",
+    "quit.ts",
+    "regions.tsx",
+    "screen-search.ts",
+    "server-build-internals.ts",
+    "send-file.ts",
+    "solid.ts",
+    "src",
+    "tools/bundle.mjs",
+    "tools/client-entry.mjs",
+    "tools/contracts.mjs",
+    "tools/http-actions.mjs",
+    "tools/placement.mjs",
+    "tools/plugin-boundary.mjs",
+    "tools/plugin-compiler.mjs",
+    "tools/plugin-descriptor.ts",
+    "tools/points.mjs",
+    "tools/result-validator.mjs",
+    "tools/server-builtins.mjs",
+    "tools/server-files.mjs",
+    "tools/table-references.mjs",
+    "tools/worker.mjs",
+    "tsconfig.plugin-server.json",
+    "tsconfig.plugin-window.json",
+    "view.ts",
+    "web.d.ts",
+    "window-state-host.ts",
+    "window-state.ts"
+  ],
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -16,24 +59,41 @@
     "./unstable": "./src/unstable.ts",
     "./agent-turn": "./src/agent-turn.ts",
     "./agent-launch": "./caller/agent-launch.ts",
-    "./internal/contracts": "./src/internal/contracts.ts"
+    "./internal/contracts": "./src/internal/contracts.ts",
+    "./internal/build": "./build-internals.ts",
+    "./internal/server-build": "./server-build-internals.ts",
+    "./internal/bundle": "./tools/bundle.mjs"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "dev"
+  },
+  "dependencies": {
+    "typescript": "5.9.3"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "3.0.0",
     "@testing-library/dom": "10.4.2",
     "jsdom": "31.0.1",
-    "typescript": "5.9.3",
     "vitest": "5.1.0"
   },
   "peerDependencies": {
     "@solidjs/web": "2.0.0",
-    "solid-js": "2.0.0"
+    "@types/node": "26.6.6",
+    "solid-js": "2.0.0",
+    "vite": "8.3.6"
   },
   "peerDependenciesMeta": {
     "solid-js": {
       "optional": true
     },
     "@solidjs/web": {
+      "optional": true
+    },
+    "@types/node": {
+      "optional": true
+    },
+    "vite": {
       "optional": true
     }
   }

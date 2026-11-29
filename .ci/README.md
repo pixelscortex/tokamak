@@ -103,3 +103,33 @@ should appear. Check local server authentication, persistence and upgrade
 behavior. The app contains its Runner in a Job Object. The host uses graceful
 HTTP server shutdown; its Unix SIGTERM fallback is not available on Windows.
 Token files rely on inherited Windows profile ACLs rather than Unix mode bits.
+
+## npm development releases
+
+In Actions, run **Publish npm development packages** with **dry_run** on.
+Download the four tarballs from the run. All four share a version of the form
+`0.1.0-dev.N`. Leave **version** empty to add one to the highest matching git
+tag, starting at `0.1.0-dev.1`.
+
+Run it again from the same commit with the same version and **dry_run** off.
+The workflow publishes under the npm `dev` tag, then pushes `v<version>` and
+creates a GitHub prerelease. To finish an interrupted release, run it at the
+same commit with that version. It skips tarballs that already match npm.
+
+The owner must publish each package once by hand. Enable two-factor sign-in on
+your npm account and run `npm login`. From the dry-run download, run
+`npm publish <tarball> --tag dev --access public` for sdk, ui, build, then runtime.
+Rerun at the same version and commit with **dry_run** off to record the tag and
+GitHub prerelease.
+
+On npmjs.com, set up a trusted publisher on each package. Select GitHub Actions,
+organisation `pixelscortex`, repository `tokamaq`, workflow file
+`publish-dev.yml`, and allow `npm publish`. Publish the next development
+version from Actions within two days, or the trusted publisher expires.
+
+To build the tarballs or test a plugin locally:
+
+```sh
+proto run bun -- .ci/publish-dev.mjs pack 0.1.0-dev.1 .ci-results/npm-dev
+proto run bun -- .ci/publish-dev-smoke.mjs
+```

@@ -1,8 +1,8 @@
+import { isInternalReferenceModule, serverDirectory } from "@tokamaq/sdk/internal/build";
+import { assertPluginResolution, pluginReferenceSource } from "@tokamaq/sdk/internal/server-build";
 import type { Plugin } from "vite";
 import { realpathSync } from "node:fs";
 import { isAbsolute, resolve, sep } from "node:path";
-import { assertPluginResolution, pluginReferenceSource } from "../../sdk/tools/plugin-boundary.mjs";
-import { isInternalReferenceModule, serverDirectory } from "../../sdk/tools/server-files.mjs";
 
 export function pluginBoundary(root: () => string): Plugin {
   return {

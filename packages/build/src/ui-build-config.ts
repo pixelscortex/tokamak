@@ -1,9 +1,9 @@
+import { windowStateModule } from "@tokamaq/sdk/internal/build";
 import { normalizePath, type UserConfig } from "vite";
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { compileCss } from "./css.ts";
 import { clientEntry } from "./descriptor.ts";
-import { windowStateModule } from "../../sdk/src/window-state-protocol.ts";
 
 export const hostModule = (id: string) =>
   id === windowStateModule ||

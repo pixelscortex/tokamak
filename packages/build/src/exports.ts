@@ -1,11 +1,12 @@
-import { Visibility } from "../../sdk/src/visibility";
 import {
+  Visibility,
   definitionInfo,
+  isServerModule,
   pluginCompilerOptions,
   runtimeExportNames,
   serverConfigPath,
-} from "../../sdk/tools/plugin-compiler.mjs";
-import { isServerModule, serverDirectory } from "../../sdk/tools/server-files.mjs";
+  serverDirectory,
+} from "@tokamaq/sdk/internal/build";
 import { serverModule } from "./descriptor.ts";
 /** Resolve public aliases with the compiler so re-exports never execute plugin code. */
 import ts from "typescript";
