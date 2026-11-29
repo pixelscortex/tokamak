@@ -1376,7 +1376,7 @@ fn plugin_create_makes_a_plugin_that_builds_in_tokamaq_plugins() {
         .join("../..")
         .canonicalize()
         .unwrap();
-    // A tokamak-plugins layout: plugins/<id> and the links setup.sh makes in
+    // A tokamaq-plugins layout: plugins/<id> and the links setup.sh makes in
     // the repository's node_modules, pointing into this checkout.
     let repo = tempfile::tempdir().unwrap();
     for (name, target) in [
@@ -1422,7 +1422,7 @@ fn plugin_create_makes_a_plugin_that_builds_in_tokamaq_plugins() {
         skill
     );
 
-    // Build it as tokamak-plugins does: from the repository root, with the
+    // Build it as tokamaq-plugins does: from the repository root, with the
     // builder found through the link. A temp folder has no .prototools, so
     // pass the checkout's pinned Bun version to proto directly.
     let tools = std::fs::read_to_string(workspace.join(".prototools")).unwrap();

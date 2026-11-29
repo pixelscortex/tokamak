@@ -121,7 +121,7 @@ store as in use and names the holder.
 
 The original measurement ran on Linux arm64 in the local Docker image
 `tokamaq:tkm-243-checks`. The measurement script is maintained with the plugin
-suites in [tokamak-plugins](https://github.com/pixelscortex/tokamak-plugins).
+suites in [tokamaq-plugins](https://github.com/pixelscortex/tokamaq-plugins).
 
 The script uses an empty workspace and 100 synthetic plugins with identical
 trivial local code. A host is warmed once: its first invocation completes

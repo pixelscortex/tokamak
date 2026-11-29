@@ -36,7 +36,7 @@ There are no added dependencies or enlarged native stacks.
 with the full plugin host. The suites build test fixtures; standalone Server
 fixtures that need local calls use a separate Runner for those calls. Tests for
 the individual plugins live in the
-[tokamak-plugins repository](https://github.com/pixelscortex/tokamak-plugins).
+[tokamaq-plugins repository](https://github.com/pixelscortex/tokamaq-plugins).
 
 The cloud build runs the server and action suites once with the actions-only
 host. Shared-server routing tests confirm the cloud Server can serve a window

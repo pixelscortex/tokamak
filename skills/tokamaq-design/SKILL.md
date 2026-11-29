@@ -11,7 +11,7 @@ The notes do.
 ## Where the notes are
 
 - **A plugin's note** is the `DESIGN.md` in its own folder in the separate
-  `tokamak-plugins` repository (`plugins/<id>/DESIGN.md`).
+  `tokamaq-plugins` repository (`plugins/<id>/DESIGN.md`).
 - **The shell's note** (the app frame, `app/src/shell`) is `design/shell.md` in
   Tokamaq.
 

@@ -1,7 +1,7 @@
 use std::{fs, path::Path};
 
 /// The skill `plugin create` writes into every new plugin. It is the same file
-/// `npx skills add pixelscortex/tokamak` installs, so the two cannot drift.
+/// `npx skills add pixelscortex/tokamaq` installs, so the two cannot drift.
 const SKILL: &str = include_str!("../../../skills/develop-tokamaq-plugin/SKILL.md");
 
 /// Create source only. The normal builder generates the installable artifact.

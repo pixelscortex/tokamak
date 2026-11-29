@@ -27,11 +27,11 @@ failure skips that plugin and records a reason, such as `not built` or
 plugin and reload its id to try again. The rules are under
 [Loading and reload contract](#loading-and-reload-contract).
 
-### Installing from `tokamak-plugins`
+### Installing from `tokamaq-plugins`
 
-The starter plugins live in the separate `tokamak-plugins` repository and build against a
+The starter plugins live in the separate `tokamaq-plugins` repository and build against a
 Tokamaq checkout. In that repository, `./setup.sh` links Tokamaq's packages
-from `../tokamak` or `TOKAMAQ_DIR`, and `./install.sh [--dev] [id…]` builds the
+from `../tokamaq` or `TOKAMAQ_DIR`, and `./install.sh [--dev] [id…]` builds the
 named plugins (all of them with no id, owners first), places each build in the
 plugins folder in one step and asks a running app to reload it. `--dev`
 installs into the debug build's plugins folder. A failed build copies nothing.
@@ -78,10 +78,10 @@ TOKAMAQ_SERVER_DIR=path/to/private-server target/cloud/debug/tokamaq-server plug
 TOKAMAQ_SERVER_DIR=path/to/private-server target/cloud/debug/tokamaq-server plugin reload acme.notes
 ```
 
-Create writes a new plugin that builds in `tokamak-plugins` without edits: a
+Create writes a new plugin that builds in `tokamaq-plugins` without edits: a
 descriptor, a sample query and page, configs that extend Tokamaq's packages by
 name, a `DESIGN.md` and the skill file (`skills/develop-tokamaq-plugin/SKILL.md`).
-Run it from `tokamak-plugins` as `plugin create plugins/<id>`, then
+Run it from `tokamaq-plugins` as `plugin create plugins/<id>`, then
 `./install.sh <id>`.
 
 To target a running desktop Runner, point `TOKAMAQ_SERVER_DIR` at its private

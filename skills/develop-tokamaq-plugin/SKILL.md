@@ -1,19 +1,19 @@
 ---
 name: develop-tokamaq-plugin
-description: Build, install and reload a Tokamaq plugin in the tokamak-plugins repository, and write its server part, caller actions, window part and contracts. Use when creating or changing a Tokamaq plugin.
+description: Build, install and reload a Tokamaq plugin in the tokamaq-plugins repository, and write its server part, caller actions, window part and contracts. Use when creating or changing a Tokamaq plugin.
 ---
 
-Plugins live in the separate `tokamak-plugins` repository, one folder per plugin at `plugins/<id>/`,
+Plugins live in the separate `tokamaq-plugins` repository, one folder per plugin at `plugins/<id>/`,
 named by its id. They build against a Tokamaq checkout on disk; nothing is
 published yet. The app ships with no plugins: it loads the builds in its
 **plugins folder**. To **install** a plugin is to place its build there.
 
 ## Set up
 
-- Clone Tokamaq next to `tokamak-plugins` as `../tokamak`, or anywhere and set
+- Clone Tokamaq next to `tokamaq-plugins` as `../tokamaq`, or anywhere and set
   `TOKAMAQ_DIR`. Install its dependencies there with
   `proto run bun -- install --frozen-lockfile`.
-- In `tokamak-plugins`, run `./setup.sh`. It links `@tokamaq/sdk`,
+- In `tokamaq-plugins`, run `./setup.sh`. It links `@tokamaq/sdk`,
   `@tokamaq/build`, `@tokamaq/ui`, `@tokamaq/runtime` and the toolchain they
   build with into `node_modules`. Run it again after moving the checkout.
 - Change Tokamaq in its own repository, never through the links.
@@ -21,7 +21,7 @@ published yet. The app ships with no plugins: it loads the builds in its
 ## Create
 
 Copy `plugins/hello`, the smallest working plugin, or run
-`tokamaq-server plugin create plugins/<id>` from `tokamak-plugins` with a
+`tokamaq-server plugin create plugins/<id>` from `tokamaq-plugins` with a
 `tokamaq-server` built from the Tokamaq checkout. Either way the plugin has:
 
 - `plugin.ts`: `definePlugin({ id, version, ... })`. List the plugins it uses

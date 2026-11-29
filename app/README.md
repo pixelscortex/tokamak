@@ -21,7 +21,7 @@ for debug. `TOKAMAQ_SERVER_DIR` overrides the data folder, and
 `TOKAMAQ_PLUGIN_DIR` overrides the plugins folder. `app:dev` (also `app`)
 starts Tauri in dev mode and lets the Runner create and load that folder.
 A fresh dev installation shows “No plugins installed”. To add plugins, run
-`./install.sh --dev` from [tokamak-plugins](https://github.com/pixelscortex/tokamak-plugins).
+`./install.sh --dev` from [tokamaq-plugins](https://github.com/pixelscortex/tokamaq-plugins).
 Runner startup errors go to `runner.log` beside the store.
 On start the app's Runner stops any Tokamaq server that holds this store,
 after verifying it: one left by a previous desktop version, or one started with

@@ -186,7 +186,7 @@ A value held by the window, optionally kept per device or per member.
 _Avoid_: Database row, settings (when referring to state as a whole).
 
 **Starter set**:
-The optional collection of plugins in the separate `tokamak-plugins` repository for threads, agents, code review and sign-in.
+The optional collection of plugins in the separate `tokamaq-plugins` repository for threads, agents, code review and sign-in.
 _Avoid_: Built-ins, core plugins, defaults.
 
 **Plugins folder**:

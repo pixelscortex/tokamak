@@ -11,5 +11,5 @@ and disposable data. They do not load installed plugins or need agent logins.
   server fixtures using the native plugin host.
 
 Plugin-specific end-to-end tests and replays are maintained in
-[tokamak-plugins](https://github.com/pixelscortex/tokamak-plugins).
+[tokamaq-plugins](https://github.com/pixelscortex/tokamaq-plugins).
 The repository privacy check is `proto run bun -- .ci/privacy-scan.mjs`.

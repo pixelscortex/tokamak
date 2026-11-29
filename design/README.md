@@ -4,7 +4,7 @@ Tokamaq draws the shell. Its design note is [shell.md](shell.md) and its Paper
 page is `App 1:1 · Shell`.
 
 Each plugin's design note lives in its own folder in
-[tokamak-plugins](https://github.com/pixelscortex/tokamak-plugins) as
+[tokamaq-plugins](https://github.com/pixelscortex/tokamaq-plugins) as
 `plugins/<id>/DESIGN.md`. Those notes record the screens and parts each plugin
 draws and what it adds to other screens.
 

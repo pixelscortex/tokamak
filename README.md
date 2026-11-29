@@ -29,7 +29,7 @@ proto run bun -- run app
 
 The app starts the Runner and connects automatically. It loads the builds in its
 dev plugins folder. To install plugins, run `./install.sh --dev` from the separate
-[tokamak-plugins repository](https://github.com/pixelscortex/tokamak-plugins).
+[tokamaq-plugins repository](https://github.com/pixelscortex/tokamaq-plugins).
 See [app/README.md](app/README.md) for browser development and checks.
 
 ## Install and update the app
