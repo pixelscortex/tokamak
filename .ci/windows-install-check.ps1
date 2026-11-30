@@ -99,14 +99,48 @@ if (-not (Get-Process -Id $runner.ProcessId -ErrorAction SilentlyContinue)) {
   throw 'The Runner stopped while the app was open'
 }
 
-# 4. End only the app, as a crash would. Its job object must take the Runner too.
+# 4. Use the window buttons in the top strip, as a person would.
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$automation = [System.Windows.Automation.AutomationElement]
+$frame = $automation::FromHandle($process.MainWindowHandle)
+function Press([string]$Name) {
+  $named = [System.Windows.Automation.PropertyCondition]::new($automation::NameProperty, $Name)
+  $button = Wait-Until "the $Name button" 30 {
+    $frame.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $named)
+  }
+  $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+function Wait-State([string]$State) {
+  Wait-Until "the window to be $State" 10 {
+    $pattern = $frame.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
+    "$($pattern.Current.WindowVisualState)" -eq $State
+  } | Out-Null
+  Write-Output "Window is $State"
+}
+Press 'Maximize or restore'; Wait-State 'Maximized'
+Press 'Maximize or restore'; Wait-State 'Normal'
+Press 'Minimize'; Wait-State 'Minimized'
+# Close asks plugins whether work is running. Nothing is, so the app quits.
+Press 'Close'
+Wait-Until 'Close to quit the app and its Runner' 20 {
+  $process.Refresh()
+  $process.HasExited -and -not ($sidecars | ForEach-Object { Get-Named $_ })
+} | Out-Null
+Write-Output 'Close quit the app and stopped the Runner'
+
+# 5. Open it again and end only the app, as a crash would. Its job object must take the Runner too.
+$process = Start-Process -FilePath $app.FullName -PassThru
+Wait-Until 'the app to start its Runner again' 60 {
+  if ($process.HasExited) { throw "The app exited with $($process.ExitCode)" }
+  Get-Named 'tokamaq-runner.exe' | Where-Object ParentProcessId -eq $process.Id
+} | Out-Null
 Stop-Process -Id $process.Id -Force
 Wait-Until 'the Runner and plugin host to stop with the app' 20 {
   -not ($sidecars | ForEach-Object { Get-Named $_ })
 } | Out-Null
 Write-Output 'The Runner stopped with the app'
 
-# 5. Uninstall, and confirm the program is gone.
+# 6. Uninstall, and confirm the program is gone.
 $uninstaller = Get-ChildItem $folder -Filter 'uninstall*.exe' | Select-Object -First 1
 if (-not $uninstaller) { throw 'The uninstaller is missing from the install' }
 # NSIS uninstallers copy themselves to a temp folder; _?= makes this one wait.
