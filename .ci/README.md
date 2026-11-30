@@ -124,9 +124,3 @@ On npmjs.com, set up a trusted publisher on each package. Select GitHub Actions,
 organisation `pixelscortex`, repository `tokamaq`, workflow file
 `publish-dev.yml`, and allow `npm publish`. Publish the next development
 version from Actions within two days, or the trusted publisher expires.
-
-To build a small plugin from the packed packages locally:
-
-```sh
-proto run bun -- .ci/publish-dev-smoke.mjs
-```
