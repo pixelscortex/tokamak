@@ -145,14 +145,8 @@ jobs:
         run: cargo test --release --locked -p tokamaq-worker --lib windows::tests::closing_job_stops_process_and_descendant -- --exact
       - name: Build unsigned Windows installer
         run: proto run bun -- run --cwd app tauri build --no-sign --bundles nsis
-      - name: Exercise caller actions on a Windows desktop Runner
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo build --release --locked -p server
-          scratch="$(mktemp -d)"
-          proto run bun -- packages/runner/tests/windows-runtime.mjs \
-            "$PWD/target/release/tokamaq-server.exe" "$PWD/target/release/tokamaq-runner.exe" "$(cygpath -aw "$scratch")"
+      - name: Build the shared Server for the integration test
+        run: cargo build --release --locked -p server
       - name: Check the Windows Runner binary
         run: |
           & .\target\release\tokamaq-runner.exe --help
@@ -166,6 +160,13 @@ jobs:
             !target/release/bundle
             !target/release/incremental
           key: ${{ steps.windows-release.outputs.cache-primary-key }}
+      - name: Exercise caller actions on a Windows desktop Runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          proto run bun -- packages/runner/tests/windows-runtime.mjs \
+            "$PWD/target/release/tokamaq-server.exe" "$PWD/target/release/tokamaq-runner.exe" "$(cygpath -aw "$scratch")"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: desktop-windows-x64

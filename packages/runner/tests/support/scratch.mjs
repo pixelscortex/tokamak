@@ -6,10 +6,10 @@ import { join } from "node:path";
 export async function cleanScratch(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) await cleanScratch(path);
-    else if (process.platform === "win32" && entry.isSymbolicLink() && entry.name === "node_modules") {
-      await rmdir(path);
-    } else await unlink(path);
+    // Test sources use a Windows junction for this directory.
+    if (process.platform === "win32" && entry.name === "node_modules") await rmdir(path);
+    else if (entry.isDirectory()) await cleanScratch(path);
+    else await unlink(path);
   }
   await rmdir(dir);
 }

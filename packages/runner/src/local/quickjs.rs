@@ -721,12 +721,19 @@ impl Host {
                 Ok::<(), std::io::Error>(())
             }
         };
-        tokio::select! {
+        let stop = tokio::select! {
             () = self.ended.cancelled() => Err(self.error()),
-            result = tokio::time::timeout(Duration::from_secs(1), request) => result
-                .map_err(|_| self.label("program stop did not respond"))?
-                .map_err(|error| self.label(&format!("program stop failed: {error}"))),
+            result = tokio::time::timeout(Duration::from_secs(1), request) => match result {
+                Ok(result) => result.map_err(|error| self.label(&format!("program stop failed: {error}"))),
+                Err(_) => Err(self.label("program stop did not respond")),
+            },
+        };
+        #[cfg(windows)]
+        if let Err(reason) = &stop {
+            // If the control pipe failed, the enclosing job can still end the tree.
+            self.stop(reason.clone());
         }
+        stop
     }
 
     fn stop(&self, reason: String) {

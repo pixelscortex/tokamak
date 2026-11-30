@@ -103,7 +103,7 @@ prompts to name and join the server. See [Joining a server](wiki/content/docs/ho
 
 ## Build for a machine or the cloud
 
-Build the **Runner** for the desktop app, real machines and sandboxes. On macOS
+Build the **Runner** for the desktop app, real machines and sandboxes. On macOS,
 Linux and Windows, ship the full `tokamaq-plugin-host` beside it. Do not run
 the Runner in Docker for deployment. The Windows desktop installer includes
 both executables.

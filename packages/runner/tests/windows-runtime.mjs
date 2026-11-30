@@ -7,7 +7,13 @@ import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
 import {
-  build, connect, copySource, startRunner, startServer, within, workspace,
+  build,
+  connect,
+  copySource,
+  startRunner,
+  startServer,
+  within,
+  workspace,
 } from "../../../e2e/fake-agent/harness.mjs";
 import { createApi } from "../../sdk/src/index.ts";
 import { installSignInFixture, signInMember } from "../../server/tests/sign-in-fixture.mjs";
@@ -38,20 +44,33 @@ async function processHandles(pids) {
       if (!$p.WaitForExit(5000)) { throw "Process survived cancellation: $($p.Id)" }
     }
   `;
-  const child = Bun.spawn(["powershell", "-NoProfile", "-NonInteractive",
-    "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], {
-    stdin: "pipe", stdout: "pipe", stderr: "inherit",
-  });
+  const child = Bun.spawn(
+    [
+      "powershell",
+      "-NoProfile",
+      "-NonInteractive",
+      "-EncodedCommand",
+      Buffer.from(script, "utf16le").toString("base64"),
+    ],
+    {
+      stdin: "pipe",
+      stdout: "pipe",
+      stderr: "inherit",
+    },
+  );
   cleanup.push(async () => {
     if (child.exitCode === null) child.kill();
     await child.exited;
   });
   const reader = createInterface({ input: Readable.fromWeb(child.stdout) });
   cleanup.push(() => reader.close());
-  await within(new Promise((resolve, reject) => {
-    reader.once("line", (line) => line === "ready" ? resolve() : reject(new Error(line)));
-    reader.once("close", () => reject(new Error("Could not open live process handles")));
-  }), "live cancellation targets");
+  await within(
+    new Promise((resolve, reject) => {
+      reader.once("line", (line) => (line === "ready" ? resolve() : reject(new Error(line))));
+      reader.once("close", () => reject(new Error("Could not open live process handles")));
+    }),
+    "live cancellation targets",
+  );
   return async () => {
     child.stdin.write("\n");
     child.stdin.end();
@@ -64,11 +83,12 @@ try {
   const home = join(scratch, "test profile");
   await mkdir(home);
   const env = { HOME: home, USERPROFILE: home };
-  const git = (...args) => execFileSync("git.exe", args, {
-    cwd: repo,
-    env: { ...process.env, ...env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "NUL" },
-    encoding: "utf8",
-  }).trim();
+  const git = (...args) =>
+    execFileSync("git.exe", args, {
+      cwd: repo,
+      env: { ...process.env, ...env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "NUL" },
+      encoding: "utf8",
+    }).trim();
   const commit = async (text) => {
     await writeFile(join(repo, "tracked.txt"), text);
     git("add", "tracked.txt");
@@ -80,18 +100,31 @@ try {
   const before = await commit("first version");
 
   const sources = join(scratch, "source");
-  await copySource(join(import.meta.dir, "fixtures/windows-runtime"), sources, join(workspace, "app/node_modules"));
+  await copySource(
+    join(import.meta.dir, "fixtures/windows-runtime"),
+    sources,
+    join(workspace, "app/node_modules"),
+  );
   build(sources);
   await mkdir(plugins);
   await cp(join(sources, "dist"), join(plugins, id), { recursive: true });
   await installSignInFixture(plugins);
 
   const address = await startServer({
-    binary: server, dir: join(scratch, "shared server"), pluginsDir: plugins,
-    shared: true, ownerToken, servers, cleanup, env,
+    binary: server,
+    dir: join(scratch, "shared server"),
+    pluginsDir: plugins,
+    shared: true,
+    ownerToken,
+    servers,
+    cleanup,
+    env,
   });
   const local = await startRunner({
-    binary: runner, plugins, directory: join(scratch, "desktop"), env,
+    binary: runner,
+    plugins,
+    directory: join(scratch, "desktop"),
+    env,
   });
   cleanup.push(local.stop);
   const member = await signInMember(address, ownerToken, "WindowsMember");
@@ -101,12 +134,17 @@ try {
   // caller actions to the attached desktop Runner using the member device.
   const client = await connect(address, { token: member.key, cleanup });
   assert.deepEqual(await client.action(api.turn, { prompt: "reply with café" }), {
-    platform: "win32", event: { type: "assistant", text: "reply with café" },
+    platform: "win32",
+    event: { type: "assistant", text: "reply with café" },
   });
   console.log("Windows shared-server fake agent turn passed");
 
   const copy = join(scratch, "member workspace", "project copy");
-  const copied = await client.action(api.copy, { remoteUrl: pathToFileURL(repo).href, path: copy, commit: before });
+  const copied = await client.action(api.copy, {
+    remoteUrl: pathToFileURL(repo).href,
+    path: copy,
+    commit: before,
+  });
   assert.equal(copied, await realpath(copy));
   assert.equal(await readFile(join(copy, "tracked.txt"), "utf8"), "first version");
   const after = await commit("second version");
@@ -119,15 +157,21 @@ try {
   const deadline = performance.now() + 10_000;
   let pids;
   while (!pids && performance.now() < deadline) {
-    pids = await readFile(report, "utf8").then(JSON.parse).catch(() => undefined);
+    pids = await readFile(report, "utf8")
+      .then(JSON.parse)
+      .catch(() => undefined);
     if (!pids) {
       await Promise.race([
-        holding.then(() => { throw new Error("Program exited before cancellation"); }),
+        holding.then(() => {
+          throw new Error("Program exited before cancellation");
+        }),
         Bun.sleep(25),
       ]);
     }
   }
-  assert.ok(Number.isInteger(pids?.host) && pids.programs.length === 2 && pids.programs.every(Number.isInteger));
+  assert.ok(
+    Number.isInteger(pids?.host) && pids.programs.length === 2 && pids.programs.every(Number.isInteger),
+  );
   const waitForExit = await processHandles(pids.programs);
   abort.abort();
   await assert.rejects(holding, /cancel|abort/i);

@@ -9,7 +9,7 @@ async function readLines(stream: AsyncIterable<string>) {
   return lines;
 }
 
-function powershell(script: string) {
+function powershell(script: string): readonly [string, ...string[]] {
   return [
     "powershell",
     "-NoProfile",
@@ -23,11 +23,13 @@ export const turn = action({
   on: "caller",
   args: { prompt: v.string() },
   async handler(ctx, { prompt }) {
-    const proc = ctx.proc(powershell(`
+    const proc = ctx.proc(
+      powershell(`
       [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
       [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
       [Console]::WriteLine([Console]::ReadLine())
-    `));
+    `),
+    );
     proc.write(JSON.stringify({ type: "assistant", text: prompt }) + "\n");
     proc.closeInput();
     const [out, err, code] = await Promise.all([readLines(proc.stdout), readLines(proc.stderr), proc.exited]);
@@ -37,10 +39,10 @@ export const turn = action({
 });
 
 async function git(ctx: CallerActionContext, cwd: string, ...args: string[]) {
-  const proc = ctx.proc(
-    ["git", "-c", "core.hooksPath=/dev/null", "-c", "core.autocrlf=false", ...args],
-    { cwd, env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "NUL", GIT_TERMINAL_PROMPT: "0" } },
-  );
+  const proc = ctx.proc(["git", "-c", "core.hooksPath=/dev/null", "-c", "core.autocrlf=false", ...args], {
+    cwd,
+    env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "NUL", GIT_TERMINAL_PROMPT: "0" },
+  });
   proc.closeInput();
   const [out, err, code] = await Promise.all([readLines(proc.stdout), readLines(proc.stderr), proc.exited]);
   if (code !== 0) throw new Error(`git ${args[0]} (${code}): ${err.join("\n")}`);
@@ -52,7 +54,8 @@ export const copy = action({
   args: { remoteUrl: v.string(), path: v.string(), commit: v.string() },
   async handler(ctx, { remoteUrl, path, commit }) {
     const remote = fileURLToPath(remoteUrl);
-    if (!isAbsolute(remote) || !(await stat(remote)).isDirectory()) throw new Error("Expected a local Git origin");
+    if (!isAbsolute(remote) || !(await stat(remote)).isDirectory())
+      throw new Error("Expected a local Git origin");
     const parent = dirname(path);
     const stage = join(parent, "staged copy");
     await mkdir(parent, { recursive: true });
@@ -77,12 +80,14 @@ export const hold = action({
   on: "caller",
   args: { path: v.string() },
   async handler(ctx, { path }) {
-    const proc = ctx.proc(powershell(`
+    const proc = ctx.proc(
+      powershell(`
       $ErrorActionPreference = 'Stop'
       $p = Start-Process -NoNewWindow -PassThru -FilePath (Get-Process -Id $PID).Path -ArgumentList '-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 90'
       [Console]::WriteLine("$PID $($p.Id)")
       Start-Sleep -Seconds 90
-    `));
+    `),
+    );
     for await (const line of proc.stdout) {
       await writeFile(path, JSON.stringify({ host: process.pid, programs: line.split(" ").map(Number) }));
     }

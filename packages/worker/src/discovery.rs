@@ -6,7 +6,7 @@ pub fn search_paths() -> Vec<PathBuf> {
         .unwrap_or_default();
     let home = directories::BaseDirs::new().map(|dirs| dirs.home_dir().to_path_buf());
     #[cfg(windows)]
-    let directories = ["~/.bun/bin"];
+    let directories = ["~/.local/bin", "~/.bun/bin"];
     // Static locations keep listing cheap, including when Finder omitted the
     // shell PATH. Never launch npm (or a downloading npx/bunx) during discovery.
     #[cfg(not(windows))]
