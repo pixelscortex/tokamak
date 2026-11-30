@@ -7,14 +7,18 @@ mod sign_in_return;
 use tauri::{Manager, RunEvent, WindowEvent};
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Windows draws a menu bar inside the window. The shell is the title bar
+    // there, so the app has no menu; closing the window still asks first.
+    #[cfg(not(windows))]
+    let builder = builder.menu(quit::menu);
+    builder
         .setup(|app| {
             runner::start(app.handle());
             Ok(())
         })
         .manage(quit::Quit::default())
         .manage(sign_in_return::Returns::default())
-        .menu(quit::menu)
         .on_menu_event(|app, event| {
             if event.id() == quit::MENU_ID {
                 quit::request(app);

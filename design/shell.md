@@ -236,3 +236,9 @@ button with a tooltip and keys) and `Notice`.
   companies' sign-in hosts?
 - The top strip keeps 76 px (a 64 px spacer and 12 px) for the macOS window
   buttons only in the desktop app; the screenshots come from a browser, so the Paper copy has no gap there.
+- The Windows app has no system title bar or menu bar (`decorations: false` in
+  `tauri.windows.conf.json`). The top strip is the title bar: no spacer on the
+  left, and Minimize, Maximize and Close ghost buttons after the settings
+  button. They exist only in the Windows desktop app, so the Paper copy does
+  not draw them. Change the window in `tauri.conf.json` and the Windows file
+  together: the Windows file replaces the whole window entry.

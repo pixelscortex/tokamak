@@ -106,7 +106,9 @@ install the app or open the desktop UI.
 
 **Windows install check** (Actions → Windows install check → Run workflow) does
 that for a published pre-release. Enter its tag, for example
-`desktop-v0.1.0-dev.4`. `.ci/windows-install-check.ps1` installs the app
+`desktop-v0.1.0-dev.4`, or the number of a CI run in `run_id` to install that
+run's `desktop-windows-x64` artifact before it is released.
+`.ci/windows-install-check.ps1` installs the app
 silently, opens it, and checks that the window appears, the app starts its
 Runner without a console window, and the Runner publishes `runner.json`. It then
 ends only the app and checks that the Runner stops with it, and uninstalls. A

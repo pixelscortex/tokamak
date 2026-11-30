@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Button, Icon, icons, Row, Tooltip } from "@tokamaq/ui";
 import { showRail } from "./config";
 import { keys, useShell } from "./context";
@@ -11,6 +12,8 @@ import { ServerSwitcher } from "./switcher";
 import { hrefOf } from "./views";
 
 const tauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+// The Windows app draws no system title bar: the strip is the title bar and holds the window buttons.
+const windowsApp = tauri && /Win/.test(navigator.platform);
 
 export function TopStrip(): JSX.Element {
   const shell = useShell();
@@ -25,7 +28,7 @@ export function TopStrip(): JSX.Element {
             : "flex shrink-0 items-center gap-1 px-2"
         }
       >
-        <Show when={tauri}>
+        <Show when={tauri && !windowsApp}>
           {/* Measured in the window: the traffic lights end 79 px in; keep 9 px clear after them. */}
           <div data-tauri-drag-region class="me-3 h-8 w-16 shrink-0" />
         </Show>
@@ -68,6 +71,31 @@ export function TopStrip(): JSX.Element {
       <Show when={!showRail}>
         <SettingsMenu side="bottom" />
       </Show>
+      <Show when={windowsApp}>
+        <WindowButtons />
+      </Show>
+    </div>
+  );
+}
+
+/** Minimize, maximize and close, where Windows puts them. Close asks before quitting, like the Mac's. */
+function WindowButtons(): JSX.Element {
+  const current = getCurrentWindow();
+  return (
+    <div class="ms-2 flex shrink-0 items-center gap-1">
+      <Button
+        variant="ghost"
+        icon={shellIcons.minimize}
+        label="Minimize"
+        onClick={() => void current.minimize()}
+      />
+      <Button
+        variant="ghost"
+        icon={shellIcons.maximize}
+        label="Maximize or restore"
+        onClick={() => void current.toggleMaximize()}
+      />
+      <Button variant="ghost" icon={icons.close} label="Close" onClick={() => void current.close()} />
     </div>
   );
 }
