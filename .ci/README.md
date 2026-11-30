@@ -140,3 +140,25 @@ On npmjs.com, set up a trusted publisher on each package. Select GitHub Actions,
 organisation `pixelscortex`, repository `tokamaq`, workflow file
 `publish-dev.yml`, and allow `npm publish`. Publish the next development
 version from Actions within two days, or the trusted publisher expires.
+
+## Windows live check
+
+Dispatch **Windows live check** with the Windows and Apple silicon macOS runner
+labels and a desktop release tag (default `desktop-v0.1.0-dev.4`). It uses the
+published Runner and plugin host and installs the team server's matching plugin
+builds on each job's local Runner. Windows runs Codex through member A's
+ChatGPT subscription profile. macOS creates member B's copy at the starting
+commit, applies the version from the Windows turn, and verifies the edited file.
+
+Set `TOKAMAQ_LIVE_ORIGIN`, `TOKAMAQ_LIVE_MEMBER_A`, `TOKAMAQ_LIVE_MEMBER_B`,
+and `TOKAMAQ_LIVE_PASSWORD` as repository secrets. Both test members use the
+same password. Member A must already have an enabled ChatGPT subscription
+profile selected. Each job signs in once. The manual check deletes its thread
+and revokes its test devices on exit when the server is available.
+
+The Git remote only supplies the starting commit. A separate job pushes an
+orphan commit with one fixture file to `live-check/<run>-<attempt>` using the
+short-lived Actions token. The live jobs need no Git write access. Code sync
+sends the edit through Tokamaq, and an exit job deletes the starting ref. If a
+run is force-cancelled, check for leftover items named for its run before
+trying again.
