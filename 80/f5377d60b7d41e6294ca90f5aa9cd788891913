@@ -1,0 +1,1090 @@
+app/src/plugins/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 7,33,71-73,116
+app/src-tauri/src/quit.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 26,163
+packages/server/Cargo.toml
+  s_079048e5520f56::t_5a5ffbb4b41a16 9,19,63
+packages/sdk/caller/agent-launch.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 12
+packages/sdk/tools/worker.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 75,90,96
+app/scripts/server.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 9-10,12,15
+packages/server/tests/storage-local-driver.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 29-30
+packages/ui/src/kit/rows.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+app/src-tauri/tauri.conf.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,5,15,47
+packages/sdk/src/client.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 53
+app/src/host/saved-servers.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 32
+packages/sdk/solid.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 17,28,64,67,89,103
+e2e/browser/screen-capture.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 6
+packages/ui/lint/plugin.js
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,337,401
+app/src/shell/control.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/engine/tests/fixtures/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 21
+packages/server/tests/fixtures/runner-routing/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/src/data/storage.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 64,141
+packages/host/src/action_process/realm.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 64,186
+packages/runner/Cargo.toml
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,19
+packages/server/tests/fixtures/worker/src/server/database.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/build/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,26,28,41,46-47,49,53,78-79,94,101-103,110,139,153,161-163,204,245
+  s_6065be4334bc06::t_210c90e00703cd 11-25
+packages/ui/src/switch.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 36
+packages/sdk/tools/table-references.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 78
+packages/sdk/src/call-error.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 6
+packages/sdk/window-state-host.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 29
+packages/server/tests/contracts-driver.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 28,48-49,79,86,175,233
+packages/runner/tests/support/routing.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 51
+packages/server/tests/fixtures/query-hooks/z-extra/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/engine/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 104
+packages/build/src/component-parts.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 257,317-318,485,502,590,595,604,622,634,643,648,713,721,725,841-842,846,862,880,896,911-912,914
+  s_6065be4334bc06::t_210c90e00703cd 10-11
+  s_6065be4334bc06::t_bbcc90d2344890 12-18
+packages/ui/src/kit/command.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/server/tests/build-actions.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 17,54-55,79-83
+wiki/scripts/sync-content.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 81
+.gitignore
+  s_079048e5520f56::t_5a5ffbb4b41a16 35
+app/src/plugins/views.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 16-19,25,53,58
+packages/host/src/programs/process.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 186,211,253
+packages/runtime/tools/server-binary.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 11
+  s_079048e5520f56::t_69ec40fc6dce6c 13
+packages/sdk/view.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+packages/server/tests/fixtures/query-hooks/moderation/src/server/points.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/query-hooks/team/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/storage_plugins/files.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/src-tauri/Cargo.toml
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,15
+packages/build/tests/components.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 26
+packages/runner/src/local/quickjs.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 18,253,256,632
+skills/tokamaq-design/SKILL.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1-13,15-92
+  s_f95b00eea52fe5::t_1e89a283a167eb 14
+wiki/content/docs/architecture.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 18,31
+app/tests/fixtures/integration/src/server/threads.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/demo/client.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 4,17
+app/vite.config.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 25-26
+app/tests/switching.test.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 81
+packages/runtime/tests/server-binary.test.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 5
+  s_079048e5520f56::t_69ec40fc6dce6c 4,8,11
+app/src/host/auth.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 10
+packages/server/tests/runner_routing.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 9,27-28
+app/tests/fixtures/integration/src/server/_generated/api.ts
+  s_079048e5520f56::t_c7d2f5587f46d8 2
+app/src/shell/icons.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+e2e/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 28,37
+packages/host/tests/protocol.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 6,37,341,343,350
+packages/server/tests/worker-lifecycle-driver.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 66
+packages/host/src/action_process/inspect.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 21
+packages/server/tests/fixtures/plugins/b/src/server/ops.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/src/web.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 46,58
+packages/server/tests/fixtures/auth/src/server/members.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/build/src/window-state.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 16-17,85
+  s_6065be4334bc06::t_dab8365b5481c7 1
+app/src/shell/devices.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3-4
+packages/engine/tests/acceptance.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 528,537,565,634
+packages/server/tests/fixtures/action-placement/src/delegate.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/sdk_transport.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 118,133,350,552,616
+packages/server/tests/support/local_runtime.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 13,18,22,31,49,52,56,66,71,74,77,86,96,99
+packages/ui/lint/fixtures/restyle.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/build/tests/ref-fixtures.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 17,35,48,53,79,89,115
+app/src/shell/connect/parts.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+packages/server/tests/fixtures/action-placement/src/work.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1-2
+packages/runtime/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 8,10
+wiki/content/docs/index.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,6,11
+  s_f95b00eea52fe5::t_39b4435c1db6ae 32
+packages/server/tests/fixtures/feature/shutdown.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+packages/server/tests/sdk-transport-driver.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 11,51,194,197,200,205,226,252,279,295,319
+packages/sdk/tools/placement.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 498,503-504,526
+wiki/package.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+app/src/shell/settings-menu.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3-4
+packages/runner/tests/local-routing.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 27,69,170,195,700,709
+packages/engine/src/web/surface.js
+  s_079048e5520f56::t_5a5ffbb4b41a16 13
+packages/ui/lint/oxlint.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 6-8,16,22,43-47,53-54
+packages/server/tests/fixtures/query-hooks/moderation/vite.config.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 3-4
+app/src/shell/field.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+app/scripts/integration-fixture.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 7,19-21,25,47
+packages/sdk/tests/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 27
+app/moon.yml
+  s_079048e5520f56::t_5a5ffbb4b41a16 23
+app/src-tauri/src/sign_in_return.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 24
+packages/sdk/tests/http-action.types.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 27
+packages/server/tests/plugin_machines.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 17
+packages/server/src/websocket.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 57,59,97,323,587,747
+app/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,18-21,26,28,46,51,54,57,67,131,143,153,157
+  s_f95b00eea52fe5::t_ed7ad41b8da85a 24
+packages/host/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 8-9,82,115-116,150
+packages/server/tests/fixtures/sign-in/src/server/accounts.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/worker/src/server/actions.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1-2
+packages/server/tests/fixtures/indexes/beta/src/server/todos.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+e2e/browser/servers.spec.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 30,64-65
+packages/ui/src/kit/overlays.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/worker/src/runner.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 17-18,29-30,42,44,377,398-399,429
+packages/server/demo/feature/todos.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+wiki/scripts/check-api.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/connected_runner.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 17
+wiki/content-sources.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 6,31
+packages/runner/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,13,83,88,91,98,115,123,148,172,197-198
+  s_f95b00eea52fe5::t_74a3a0fa545160 124
+app/src/shell/quit.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3-5
+packages/server/src/schema.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 332
+packages/runner/tests/fixture/src/server/work.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/server/tests/plugin-machines.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 12,64-65,81,253,266
+packages/runtime/PLUGINS.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 27,34,46
+packages/sdk/src/auth.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 14
+THIRD-PARTY-NOTICES.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 3-5,10,24
+packages/server/src/service/window_state.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 10-11,166,170
+packages/runtime/js/subscriptions.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 5
+packages/build/tests/plugin-fixtures.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 27
+packages/sdk/component-actions.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 4,9
+packages/sdk/tests/fixtures/feature/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/server/tests/fixtures/storage_plugins/actions.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1-2
+packages/server/HOW_IT_WORKS.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,12,25
+app/tests/fixtures/check.html
+  s_079048e5520f56::t_5a5ffbb4b41a16 10
+packages/sdk/quit.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 9,27
+packages/server/tests/fixtures/feature/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/server/src/http_actions/config.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 15-16,20
+app/src/shell/connect/steps.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,41,114,122,128
+packages/sdk/src/internal/machine-scope.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 19
+app/tests/fixtures/other-draft/src/client/api.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+e2e/browser/screens.spec.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 6
+packages/build/src/window-test-config.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 42
+  s_6065be4334bc06::t_dab8365b5481c7 1
+packages/server/tests/query-hooks-driver.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 7,24,79,291
+packages/runner/src/ownership.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 12,71,81
+packages/server/tests/fixtures/sign-in/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,3
+packages/server/tests/build-http-actions.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 15,21,29-30,36-37,52,65-66,134-135,149,156
+packages/server/tests/fixtures/record/src/server/_legacyApi.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/sdk/src/internal/contracts.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 8-11,18
+app/src/shell/shell.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 4-5,50,123
+packages/runner/tests/fixture/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/action-placement/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/PLUGINS.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 12-14,25,33,41,48,54-55,63,76-78,82-83,87,137,140,245,441,467
+  s_f95b00eea52fe5::t_b3b1fe07d695a6 30,32,34,81,84
+packages/server/src/plugins/artifact.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 115
+packages/server/tests/fixtures/record/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/tests/shell.test.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 13,264,271,276,295,298
+packages/sdk/vitest.config.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 17,99
+packages/ui/lint/fixtures/corrected.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/storage-local/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/ui/src/kit/controls.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 14
+packages/server/tests/action_placement.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 18
+tests/compiler-selection.py
+  s_079048e5520f56::t_5a5ffbb4b41a16 31
+packages/server/tests/fixtures/query-hooks/z-extra/vite.config.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 3-4
+packages/build/tests/fixtures/browser/src/client/view.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1-2,4
+packages/server/tests/actions-driver.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 7,13,48,372
+packages/server/tests/fixtures/plugins/a/vite.config.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,5
+packages/sdk/tools/points.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 141,337
+packages/server/tests/fixtures/plugin-machines/outsider/src/work.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1-2
+packages/sdk/tests/agent-turn.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 7
+.oxlintrc.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 6-8,56
+packages/build/tests/window-state.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 9,15,27,32
+packages/host/src/action_process/calls.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 60
+wiki/content/docs/api/solid.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,11
+wiki/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+packages/runtime/js/runner.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,32
+packages/build/tests/contracts.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 17,31,36,104,155,172
+packages/host/src/programs/lines.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+packages/ui/lint/index.js
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,3,5,14,18
+packages/server/tests/fixtures/plugin-machines/hooks/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/shutdown-driver.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 9,37,72
+app/tests/fixtures/integration/src/client/api.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 2-4
+packages/server/src/data/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 5,169
+packages/ui/lint/fixtures/negative-margin-primitive.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/src/main.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 48,52,77,99,196,201,226,270,351-352,354,361,392
+packages/host/src/runtime.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 23,26,166
+packages/build/src/auth-dependencies.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,18
+  s_6065be4334bc06::t_193938706d9e0f 1
+packages/server/tests/fixtures/auth/src/server/identity.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/engine/src/source_map.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/sdk/tests/web/fixtures/parts/attrs-owner/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/runtime/js/plugins.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+e2e/fake-agent/start-runner.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 52,54
+packages/server/src/scaffold.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 5,9,11,18,39,48,52,56,60,65
+  s_f95b00eea52fe5::t_de60b0edd27925 4
+packages/server/src/plugins/manifest.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 4,142-143,154-155
+packages/server/tests/fixtures/actions/b/src/contracts.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/tests/screen.test.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 6-7,26
+app/tests/fixtures/integration/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/auth-driver.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 21,25,39,69-71,84,114,124,127,276,314-315,665,701,710-711
+wiki/content/docs/hosting.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 9,11-15,44-45,52-55,70,90,93,98-101,105,118
+app/src/plugins/vite.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 8,13-14,20,29,42,57,82,96,129,134
+packages/server/tests/internal/datastore_owner.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 48
+packages/sdk/tests/web/fixtures/parts/addon/src/client/api.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/plugin-machines/outsider/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/src/data/transaction/indexes.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 104,325
+packages/server/tests/fixtures/storage-local/src/server/files.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/query-hooks/team/src/server/points.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/tests/endpoint.test.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 13-14,17-18,25-26
+packages/build/src/plugin-boundary.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 9,15,44-45
+  s_6065be4334bc06::t_193938706d9e0f 1-2
+packages/server/tests/fixtures/plugin-machines/hooks/src/policy.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/src/styles.css
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+app/tests/servers.test.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 62,65,67
+packages/ui/src/kit/disclosure.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/worker/src/runtime.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 64-65,84
+e2e/feature/budget.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+app/src/plugins/router.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/src/host/sign-in.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 52
+packages/sdk/tests/fixtures/feature/tasks.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+wiki/content/docs/design/index.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,6,8,18,34,37,40,62,69,71,79,81,87,197,236,303,366-368,388,395
+packages/server/tests/hook-measurement.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,6
+packages/build/src/client-surface.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 31,98,101,130-131,140,148,160-161,176
+  s_6065be4334bc06::t_dab8365b5481c7 1
+packages/sdk/tests/web/quit.test.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/sdk/tests/transport.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 5,40,77,177,180,183
+wiki/scripts/content.test.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 12,25,74,83
+packages/server/src/plugins/grants.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 90
+packages/server/tests/runner-routing.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 93,127,129
+e2e/browser/app.spec.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 15,20,24,28,62,199,211
+packages/sdk/tests/fixtures/types/indexes-positive.ts.txt
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/server/demo/feature/tsconfig.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/server/src/service/startup.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 380,383-384
+packages/runtime/tests/local.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,58,110,149
+packages/server/tests/fixtures/runner-routing/src/contracts.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/sdk/core-contracts/auth.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/sdk/package.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+  s_6065be4334bc06::t_193938706d9e0f 23,64
+  s_6065be4334bc06::t_9db4a740b9aecd 3-22,24-47,62-63,65,82,84,92-97
+  s_6065be4334bc06::t_210c90e00703cd 66-72,83
+packages/ui/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,3,6,8,10,12
+app/src/shell/plugins.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/sdk/src/http-action.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 5
+packages/sdk/src/database.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 102
+app/src/shell/welcome.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 4,9,31
+packages/server/tests/fixtures/record/src/server/createRecord.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/src/host/members.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/tests/fixtures/integration/src/client/styles.css
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+packages/server/tests/fixtures/storage-local/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/plugins/b/vite.config.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,5
+e2e/serve.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 10,13,19
+e2e/run.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 6,52,69,108,122,132,176
+app/src/shell/members.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/build/src/ui-build-config.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 10,35
+  s_6065be4334bc06::t_dab8365b5481c7 1
+packages/server/tests/action-placement.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 13,42,49,329,426-427,652-653
+packages/server/tests/fixtures/query-hooks/team/src/server/users.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/sdk/worker/agent-turn.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 173
+packages/build/tests/trigger-fixtures.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 24,69,97,112,184,198
+packages/server/tests/fixtures/action-placement/src/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/ui/src/kit/inputs.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/build/tests/triggers.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 35
+packages/server/src/host/action_process/inspection.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 15,28-29
+packages/host/src/path.js
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,3
+app/tests/fixtures/integration/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/internal-caller/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/sdk/src/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 147
+packages/sdk/window-state.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,17
+packages/server/tests/build-storage-plugins.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 14,19-20
+packages/build/tests/refs.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 17,46,69-70
+packages/sdk/tests/web/fixtures/parts/attrs-owner/tsconfig.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/runner/tests/fixture/src/server/workspace.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/build/src/hook-targets.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 15
+packages/server/src/data/transaction/references.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 151
+packages/server/tests/workers.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 260,352
+wiki/content/docs/api/schema.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 11
+app/tests/fixtures/ui.js
+  s_079048e5520f56::t_5a5ffbb4b41a16 2-4,6
+wiki/content/docs/api/plugin.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 12-13,16,25
+wiki/content/docs/api/window.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 6,17,75
+packages/runner/src/local.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 23,171
+packages/engine/src/bridge.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 616
+wiki/content/docs/api/index.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,6,8,34
+packages/runtime/package.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,29
+  s_6065be4334bc06::t_9db4a740b9aecd 3-15,25
+  s_6065be4334bc06::t_210c90e00703cd 22-24
+packages/sdk/src/api.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 7,9,11,13
+packages/server/tests/fixtures/query-hooks/moderation/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/build/tests/local.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 10,15,28,67,89,107,128,146,166,179,197,221,237,256,273,291,312,332,339,361,382,395,397,401,405,409,414,418
+packages/runtime/js/local.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 14,368,439
+docs/agents/issue-tracker.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+packages/runner/src/main.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 49,182,264,291
+packages/server/tests/fixtures/query-hooks/team/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/host/tests/action-native-path-import.js
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/sdk/tests/fixtures/types/positive.ts.txt
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,14
+packages/server/tests/fixtures/auth/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/indexes/alpha/src/server/todos.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+app/src/shell/palette.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/sdk/tests/acceptance.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 7,230,234,256,329,388,401,406,423,425,474,501,614
+packages/sdk/tests/web/fixtures/parts/addon/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/query-hooks/team/vite.config.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 3-4
+packages/server/tests/connected-runner.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 17,25-26,64,72,177-178,229,327
+moon.yml
+  s_079048e5520f56::t_5a5ffbb4b41a16 64,86,101,122
+packages/sdk/tests/schema.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 325
+packages/server/tests/fixtures/indexes/alpha/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/sdk/tests/plugin.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 37-38,46,48
+packages/server/tests/fixtures/plugin-machines/provider/src/work.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/query-hooks/moderation/src/server/policy.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 10
+packages/server/tests/fixtures/storage_plugins/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/worker/src/spawn.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 233
+packages/server/tests/fixtures/query-hooks/z-extra/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/src/service/action_coordination.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 236
+packages/sdk/tests/web/fixtures/parts/addon/tsconfig.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/build/tests/fixtures/window-plugin/src/main.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+app/src-tauri/src/runner.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,26-27,37,51,57
+packages/build/tests/browser.test.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 4,9,15,18,34-39,64,90
+packages/sdk/tools/contracts.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 64,149
+app/src/host/reach.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 11,29
+packages/server/tests/fixtures/query-hooks/z-extra/src/server/extra.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/index.html
+  s_079048e5520f56::t_5a5ffbb4b41a16 11,13
+packages/server/src/identity/call.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 55,77,128,266
+packages/build/tests/descriptor.test.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 6,9,14,31
+packages/server/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 13,24,88-89,97,104,497-498
+packages/ui/src/theme.css
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,6
+packages/server/tests/triggers.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 10
+packages/sdk/src/index.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 112
+packages/ui/lint/fixtures/raw-button.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/tests/invite.test.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 5-6,10-11,59
+e2e/hosted-fixture.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 13,16,19,31,46
+packages/server/src/http_actions.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 21,72,351,378
+e2e/browser/plugins-page.spec.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 11,14,98,100-101
+app/scripts/prepare-host.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 26-27,37
+packages/server/tests/caller-actions-driver.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 7,21,67,74,82,296,380
+app/package.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,16-18
+packages/host/tests/fixture.js
+  s_079048e5520f56::t_5a5ffbb4b41a16 28,138
+packages/sdk/tools/plugin-compiler.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 6
+packages/server/tests/fixtures/action-placement/src/contracts.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1-2
+packages/server/src/host/action_process/mod.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 20,92
+packages/server/tests/fixtures/auth/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/runner/src/local/quickjs/session.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 15
+packages/ui/lint/fixtures/fixed-control-sizes.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/sdk/src/triggers.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 7
+packages/server/tests/identity.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 201,289,303,317
+packages/server/tests/fixtures/sign-in/src/server/method.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/src/shell/states.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,39,120
+packages/server/src/storage/records.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 92
+packages/server/src/data/query.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 196
+skills/develop-tokamaq-plugin/SKILL.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1-2,4-5,7-12,14-15,17-23,25-178
+  s_f95b00eea52fe5::t_6764c482f2fe97 3,6,13,16,24
+packages/ui/lint/fixtures/text-style-in-button.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/src/host/action_process/process_tests.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 110
+packages/build/tests/browser-assets.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 10,12,58,130
+packages/sdk/src/agent-command.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 13
+wiki/src/pages/index.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,11,28,48,56
+app/src/shell/session.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 5,17,84
+packages/server/tests/fixtures/actions/b/src/server/ops.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,16
+packages/server/tests/fixtures/runner-routing/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/sdk/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,15,23,68,72,189-190,210,235,275,289,362,374,377-378,406,437-438,441,457,474,519,521,541,545,549,660,749-750,755,772,782,820,897,946,978,985,992,1001,1013,1035,1048,1117,1126,1191,1267,1275,1299,1342
+.github/workflows/ci.yml
+  s_079048e5520f56::t_5a5ffbb4b41a16 91,95,176
+packages/sdk/tests/fixtures/types/negative.ts.txt
+  s_079048e5520f56::t_5a5ffbb4b41a16 3-4,7
+e2e/serve-hosted.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/server/tests/fixtures/actions/a/src/server/ops.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 14
+packages/server/tests/fixtures/indexes/beta/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+packages/server/tests/schema_indexes.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 143,146,181,802,1501
+app/src/host/invite.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 11,13,75
+packages/build/src/vite.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 34,46,85,87,93-94,97
+  s_6065be4334bc06::t_210c90e00703cd 3-6,8
+  s_6065be4334bc06::t_193938706d9e0f 1,13
+  s_6065be4334bc06::t_0b8dd47ca09249 20,151
+  s_6065be4334bc06::t_4ed475feb009b6 14-19
+packages/host/src/modules.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 60-62,85,89
+packages/host/tests/support/mod.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 21-22,24
+design/shell.md
+  s_079048e5520f56::t_c9c60887d10349 24-26
+  s_079048e5520f56::t_5a5ffbb4b41a16 91
+packages/sdk/src/hooks.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 19
+packages/server/tests/fixtures/worker/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/src/host/process_frames.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+packages/server/src/data/space.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 48
+packages/server/tests/fixtures/action-placement/src/channel.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,8
+packages/host/tests/actions.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 20,112,240,246,258,261
+packages/runtime/tools/run-app.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 25-26
+Cargo.toml
+  s_079048e5520f56::t_5a5ffbb4b41a16 40
+app/tests/fixtures/other-draft/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/internal/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,3-4,45-46,48,92-93,97,109,113-114,123
+  s_f95b00eea52fe5::t_06f8cbccc834d7 32
+packages/engine/WEB_APIS.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,216,245
+packages/build/src/build.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 7,29,31
+  s_6065be4334bc06::t_9db4a740b9aecd 1
+packages/server/tests/fixtures/feature/probe.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 12
+packages/server/tests/query_hooks.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 76-77,169
+app/src/shell/connect/flow.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3-4
+packages/server/tests/actions.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 649,661
+Dockerfile
+  s_079048e5520f56::t_5a5ffbb4b41a16 23,28-34,37
+wiki/content/docs/api/functions.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 12,44
+packages/engine/src/pool.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 131
+packages/server/tests/fixtures/query-hooks/team/src/server/bench.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/actions/a/src/server/web.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/server/tests/fixtures/query-hooks/team/src/contracts.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/src/kit.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/sdk/src/functions.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 232,638
+packages/server/tests/fixtures/record/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/plugins/b/src/server/determinism.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/ui/src/kit/kit.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 9,24
+packages/host/tests/action_process/isolation.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 115
+app/src/shell/rail.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/server/tests/fixtures/plugin-machines/provider/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/src-tauri/permissions/main-window.toml
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+app/src-tauri/build.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 10-11
+packages/sdk/tests/web/fixtures/parts/owner/tsconfig.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/server/tests/fixtures/internal-caller/src/server/probe.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/src/machine_wire.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 20,35-36
+packages/server/tests/build-feature.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 30
+packages/build/tests/boundary.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 27,108,121,171,186,242-243,264,310,324,344,352,361,390,407,421,434,456,478,528,541,555,566,587,610,641,654,677
+packages/runner/src/local/quickjs/storage.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 416
+packages/server/src/identity/cli.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 11,38
+packages/server/src/service/requests.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 104,169,174,197
+app/src/shell/shortcuts.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+app/src/shell/top-strip.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+packages/host/tests/programs.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 9,188,190-191,220
+packages/host/Cargo.toml
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,10,26
+packages/server/tests/storage.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 183,938,941
+packages/sdk/tests/fixtures/types/indexes-negative.ts.txt
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/server/tests/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 48,277-280
+  s_f95b00eea52fe5::t_dbae3b6561b230 39
+packages/ui/lint/fixtures/class-expressions.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/src-tauri/tauri.windows.conf.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 5
+app/src/shell/frame.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 4-5,60,68
+packages/runtime/ROUTING.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 7
+packages/ui/package.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+  s_6065be4334bc06::t_210c90e00703cd 55-57
+  s_6065be4334bc06::t_9db4a740b9aecd 3-45,58,75-82
+packages/build/tests/fixtures/window-plugin/binding.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/src/plugins/tests.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 173,300
+packages/sdk/src/agent-turn.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 11,14,42,237,265
+packages/server/tests/fixtures/sign-in/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+e2e/playwright.config.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+wiki/press.config.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 48
+packages/engine/tests/find_interrupt.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 7
+packages/server/tests/fixtures/plugin-machines/sandbox/src/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/tests/fixtures/browser.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 12,60
+packages/sdk/tools/plugin-boundary.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 53-54,57,99,193,217,264,267,290,351,402,442,539-540
+packages/build/tests/plugins.test.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 45,56,107,141,175,204,222,250
+packages/sdk/tests/web/fixtures/parts/owner/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/sdk/tools/bundle.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 127,290,306,308,310,320,475,477
+app/src/plugins/adapter.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/host/src/action_process/mod.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 13,18,93
+packages/sdk/src/window-state-protocol.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1-3
+packages/server/tests/fixtures/plugin-machines/outsider/src/contracts.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/query-hooks/moderation/src/server/bench.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/query-hooks/moderation/src/server/schema.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/runner/src/artifact.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 12,297
+packages/host/src/http_action.js
+  s_079048e5520f56::t_5a5ffbb4b41a16 12
+packages/server/tests/http_actions.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 47,126,151-152,463,465,545
+app/tests/plugins.test.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 14-16,180
+packages/build/tests/fixtures/browser/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+e2e/tsconfig.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 6
+packages/runner/tests/lifecycle.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 8,15,23,83,181,205,214,225,284,325,409,464,489,524,663,710,741,806,825-826,921
+packages/ui/tests/lint.test.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 37,49,56-57
+packages/server/tests/fixtures/action-placement/src/provider.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/build/src/artifact-bundle.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,15
+packages/server/tests/fixtures/plugins/a/src/server/determinism.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 9
+packages/host/src/pipe.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 5
+packages/host/src/action_process/call.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 232
+app/src/shell/sign-in.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/host/src/fs.js
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/plugins/a/src/server/ops.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/server/tests/fixtures/internal/src/server/ops.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/ui/lint/fixtures/corner.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+packages/worker/Cargo.toml
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+package.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/build/package.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,48
+  s_6065be4334bc06::t_210c90e00703cd 11-13,40-43
+  s_6065be4334bc06::t_9db4a740b9aecd 3-10,14-32,60-71
+packages/server/src/storage/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 12,47,50,55,58
+wiki/content/docs/api/client.mdx
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,6,12,14,22,24
+wiki/src/app.css
+  s_079048e5520f56::t_5a5ffbb4b41a16 6
+packages/server/src/identity.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 43,76,119,215,232
+packages/server/src/host/action_process/transport.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 21,202,234,347
+packages/host/src/builtins.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 16
+app/src/host/endpoint.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 5-6,9,11,18
+app/src/shell/switcher.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+e2e/browser.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 12-15,17-22,30-31,33-34,47,49,55,57-58
+packages/server/tests/plugins.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 307,461,472,476,487,500,524,544,566,571-572,579,612,633,638,1024,1165,1202,1238,1336,1374,1383-1386,1400,1415,1418,1437,1687
+  s_f95b00eea52fe5::t_ab537b7bf144a5 1379,1425
+packages/host/src/http_action.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 22,64,71
+e2e/browser/desktop.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 10-11,36-37,42,61,64,70,115-116,135
+packages/sdk/tsconfig.solid.json
+  s_079048e5520f56::t_5a5ffbb4b41a16 5
+packages/sdk/web.d.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 2
+packages/sdk/tests/web/solid.test.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 6,30,66,79-80,114
+packages/server/tests/fixtures/plugin-machines/sandbox/src/work.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 13-14
+install.sh
+  s_079048e5520f56::t_5a5ffbb4b41a16 2,9,13,17,22-23,25-28,39-43,45-46,52,65-67,77,85,96,120,122
+AGENTS.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+  s_f95b00eea52fe5::t_5b9eaf473b94f9 11,13,17,23
+packages/server/tests/fixtures/record/src/server/record.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/src/shell/theme.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 4
+packages/host/src/protocol.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 12
+app/src-tauri/src/main.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 33
+packages/sdk/tools/plugin-descriptor.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 17
+packages/server/src/data/transaction/records.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 137
+app/tests/fixtures/integration/src/server/_generated/internal.ts
+  s_079048e5520f56::t_c7d2f5587f46d8 2
+e2e/fake-agent/local.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 10,12-13,26-28,46
+packages/server/tests/fixtures/runner-routing/src/server/probe.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+design/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 3,30
+  s_f95b00eea52fe5::t_ac8ec97e6450af 7
+packages/worker/src/lib.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 118-119,134,177
+GLOSSARY.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 1,3,197
+  s_f95b00eea52fe5::t_82a305a85c0059 189
+app/scripts/integration-browser.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 6-7,12,19,25-26,38-39
+app/tests/connect.test.tsx
+  s_079048e5520f56::t_5a5ffbb4b41a16 13,168-169,175-176,183,189,196,258,323,326,331,339
+packages/host/src/action_process/output.rs
+  s_079048e5520f56::t_5a5ffbb4b41a16 9
+e2e/fake-agent/README.md
+  s_079048e5520f56::t_5a5ffbb4b41a16 3
+  s_f95b00eea52fe5::t_7a396593323bfd 14
+packages/server/tests/fixtures/plugin-machines/sandbox/plugin.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 1
+app/src/plugins/web-host.ts
+  s_079048e5520f56::t_5a5ffbb4b41a16 7,184
+e2e/fake-agent/harness.mjs
+  s_079048e5520f56::t_5a5ffbb4b41a16 8,50,90,117,128,135
+.ci/README.md
+  s_079048e5520f56::t_20d61f77b47b32 34,93
+  s_6065be4334bc06::t_69d862b028d600 106-135
+.ci/check.sh
+  s_079048e5520f56::t_53df0b7877fd93 6,8,21-22,24-29,31,76,92,94,96-98,101-104,116,127-128,133,135-136,138,140,142-143
+  s_6065be4334bc06::t_210c90e00703cd 84
+.ci/privacy-scan.mjs
+  s_079048e5520f56::t_5c51413712f4dc 9,17,39
+.ci/release-macos.sh
+  s_079048e5520f56::t_63b2442cc0eb72 18-20,23,26,28
+Cargo.lock
+  s_079048e5520f56::t_3e1259e32145af 6145,7648,7655,7660,7677,7682,7697,7704
+bun.lock
+  s_079048e5520f56::t_c48f90922c2209 6,18,23-25,45,54,77,82,90,115,142,591,593,595,597,599,601,1411,1413
+  s_6065be4334bc06::t_493116be3d004c 46-49,67-74,78,91-94,103,105,109,111,116,134-139
+packages/build/tests/fixtures/browser/src/client/_generated/components.d.ts
+  s_079048e5520f56::t_d713d3fe60e670 5
+packages/sdk/tests/web/fixtures/parts/addon/src/client/_generated/components.d.ts
+  s_079048e5520f56::t_5ddbd4fca4464b 3
+packages/sdk/tests/web/fixtures/parts/attrs-owner/src/client/_generated/components.d.ts
+  s_079048e5520f56::t_963eefff75772a 12
+packages/sdk/tests/web/fixtures/parts/owner/src/client/_generated/components.d.ts
+  s_079048e5520f56::t_3dd4ae2b7f1b13 12
+packages/server/tests/fixtures/internal/src/server/_generated/api.ts
+  s_079048e5520f56::t_3d78e9345904ba 2
+packages/server/tests/fixtures/internal/src/server/_generated/internal.ts
+  s_079048e5520f56::t_1ea48d9064ac71 2
+packages/server/tests/fixtures/record/src/server/_generated/api.ts
+  s_079048e5520f56::t_ca39180d4e39d1 2
+packages/server/tests/fixtures/record/src/server/_generated/internal.ts
+  s_079048e5520f56::t_6296d6ac325c49 2
+packages/server/tests/fixtures/sign-in/src/server/_generated/api.ts
+  s_079048e5520f56::t_8ee65a0d512398 2
+packages/server/tests/fixtures/sign-in/src/server/_generated/internal.ts
+  s_079048e5520f56::t_8cc39209b99ef6 2
+.ci/publish-dev-fixture/plugin.ts
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-3
+.ci/publish-dev.test.ts
+  s_6065be4334bc06::t_93b313cd85042e 1-5,14-19,30-41,55
+  s_6065be4334bc06::t_210c90e00703cd 6-13,20-29,42-54
+packages/sdk/build-internals.ts
+  s_6065be4334bc06::t_193938706d9e0f 1
+  s_6065be4334bc06::t_210c90e00703cd 3-14,18-23
+  s_6065be4334bc06::t_dab8365b5481c7 2,15-17,24-25
+.ci/publish-dev-fixture/src/server/tsconfig.json
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-4
+.ci/publish-dev-fixture/vite.config.ts
+  s_6065be4334bc06::t_0b8dd47ca09249 1-4
+packages/sdk/server-build-internals.ts
+  s_6065be4334bc06::t_193938706d9e0f 1-11
+packages/build/src/contributions.ts
+  s_6065be4334bc06::t_210c90e00703cd 2,5-6,8-9
+  s_6065be4334bc06::t_193938706d9e0f 10
+.ci/publish-dev.mjs
+  s_6065be4334bc06::t_93b313cd85042e 1,12-42,45-89,93-111
+  s_6065be4334bc06::t_210c90e00703cd 2-11,43-44,90-92
+.ci/publish-dev-smoke.mjs
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-26,29-36,39-44,47-50
+  s_6065be4334bc06::t_210c90e00703cd 37-38,45-46
+  s_6065be4334bc06::t_e50cea59febe2f 27-28
+.ci/publish-dev-fixture/src/server/hello.ts
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-3
+.github/workflows/publish-dev.yml
+  s_6065be4334bc06::t_69d862b028d600 1-38,40,47-127
+  s_6065be4334bc06::t_193938706d9e0f 39,41-46
+.ci/publish-dev-fixture/src/client/api.tsx
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-17
+.ci/publish-dev-fixture/src/client/tsconfig.json
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-4
+packages/build/src/exports.ts
+  s_6065be4334bc06::t_210c90e00703cd 2,4,8-9
+.ci/publish-dev-fixture/src/client/styles.css
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-3
+packages/build/src/descriptor.ts
+  s_6065be4334bc06::t_0b8dd47ca09249 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80f5377d60b7d41e6294ca90f5aa9cd788891913",
+  "prompts": {},
+  "sessions": {
+    "s_079048e5520f56": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a228cf-ef23-7fc3-a605-dca9f2e3c244",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    },
+    "s_6065be4334bc06": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a228e9-0206-7f61-8b15-38fe7d688081",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    },
+    "s_f95b00eea52fe5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6ab0049-ff2f-4427-a2fa-13f4006233bf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
