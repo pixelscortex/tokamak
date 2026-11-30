@@ -31,6 +31,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             runner::tokamaq_endpoint,
+            runner::tokamaq_set_remote_runner,
+            runner::tokamaq_wait_remote_runner,
             runner::reveal_plugins_folder,
             quit::quit_listen,
             quit::quit_hold,

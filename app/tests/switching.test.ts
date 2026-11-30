@@ -3,6 +3,13 @@ import { createRoot, createSignal, flush } from "solid-js";
 import { waitFor } from "@testing-library/dom";
 
 // Each plugin shell stands for one server's plugin UI: its routes, views and loader.
+const native = vi.hoisted(() => ({ desktop: false, setRemote: vi.fn() }));
+vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => native.desktop }));
+vi.mock("../src/host/endpoint", async (original) => ({
+  ...(await original<typeof import("../src/host/endpoint")>()),
+  setRemoteRunner: native.setRemote,
+}));
+
 const shells = vi.hoisted(() => [] as { server: string; disposed: boolean }[]);
 vi.mock("../src/plugins/views", () => ({
   createPluginShell: (_client: unknown, endpoint: { http: string }) => {
@@ -30,10 +37,10 @@ class FakeSocket extends EventTarget {
     this.dispatchEvent(new Event("open"));
   }
   send() {}
-  close() {
+  close(code = 1000) {
     if (this.readyState === 3) return;
     this.readyState = 3;
-    this.dispatchEvent(new Event("close"));
+    this.dispatchEvent(new CloseEvent("close", { code }));
   }
 }
 
@@ -48,6 +55,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   FakeSocket.all = [];
   shells.length = 0;
+  native.desktop = false;
+  native.setRemote.mockReset();
 });
 
 test("switching servers back and forth keeps one socket and retires the old plugin UI", async () => {
@@ -117,6 +126,67 @@ test("a server with no saved token fails at once and asks for one, without a soc
     await waitFor(() => expect(session.connection().state).toBe("failed"));
     expect(session.connection()).toMatchObject({ needs: "token" });
     expect(FakeSocket.all).toHaveLength(0);
+    dispose();
+  });
+});
+
+test("the desktop clears an inherited target at startup and clears again on switching after a failed connection", async () => {
+  vi.stubGlobal("WebSocket", FakeSocket);
+  native.desktop = true;
+  native.setRemote.mockResolvedValue(1);
+  await createRoot(async (dispose) => {
+    const [server, setServer] = createSignal("a");
+    const session = createSession({
+      routing: {} as never,
+      server,
+      remote: () => server() === "a",
+      getEndpoint: () => endpointFor(server()),
+    });
+    const latest = () => FakeSocket.all.at(-1)!;
+    flush();
+    await waitFor(() => expect(latest().url.host).toBe("a.test"));
+    expect(native.setRemote.mock.calls).toEqual([[null]]);
+    latest().close(1006);
+    await waitFor(() => {
+      flush();
+      expect(session.connection().state).toBe("failed");
+    });
+    setServer("local");
+    flush();
+    await waitFor(() => expect(latest().url.host).toBe("local.test"));
+    expect(native.setRemote.mock.calls).toEqual([[null], [null]]);
+    dispose();
+  });
+});
+
+test("a transient window close keeps the desktop attached, while sign-out clears the target", async () => {
+  vi.stubGlobal("WebSocket", FakeSocket);
+  native.desktop = true;
+  native.setRemote.mockResolvedValue(1);
+  await createRoot(async (dispose) => {
+    const key = "a".repeat(64);
+    const session = createSession({
+      routing: {} as never,
+      remote: () => true,
+      getEndpoint: () => ({ ...endpointFor("a"), token: key }),
+    });
+    const latest = () => FakeSocket.all.at(-1)!;
+    const ready = async (count: number) => {
+      await waitFor(() => expect(FakeSocket.all).toHaveLength(count));
+      latest().open();
+      await waitFor(() => {
+        flush();
+        expect(session.connection().state).toBe("connected");
+      });
+    };
+    await ready(1);
+    latest().close(1006);
+    expect(native.setRemote.mock.calls).toEqual([[null], [{ origin: "http://a.test", key }]]);
+    session.retry();
+    await ready(2);
+    latest().close(4001);
+    expect(native.setRemote).toHaveBeenCalledTimes(4);
+    expect(native.setRemote).toHaveBeenLastCalledWith(null);
     dispose();
   });
 });

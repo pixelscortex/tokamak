@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 use tauri::Manager;
-use tokamaq_worker::runner::{Endpoint, Folders, Runner};
+use tokamaq_worker::runner::{Endpoint, Folders, RemoteStatus, RemoteTarget, Runner};
 
 /// The Runner, and the plugins folder it scans (for "Reveal in Finder").
 pub struct Host(Result<(Runner, PathBuf), String>);
@@ -58,6 +58,70 @@ pub async fn tokamaq_endpoint(host: tauri::State<'_, Host>) -> Result<Endpoint, 
     host.0.as_ref().map_err(Clone::clone)?.0.endpoint().await
 }
 
+#[tauri::command]
+pub fn tokamaq_set_remote_runner(
+    host: tauri::State<'_, Host>,
+    remote: Option<RemoteTarget>,
+) -> Result<Option<u32>, String> {
+    if !cfg!(any(target_os = "macos", target_os = "linux")) {
+        return Ok(None);
+    }
+    let (runner, _) = host.0.as_ref().map_err(Clone::clone)?;
+    if let Some(target) = &remote {
+        validate_remote(target)?;
+    }
+    Ok(Some(runner.set_remote(remote)))
+}
+
+fn validate_remote(target: &RemoteTarget) -> Result<(), String> {
+    // Joined servers live in webview storage. Native can validate the destination,
+    // but cannot independently attest that the shell joined it.
+    let invalid = || "Expected an HTTPS origin or a loopback HTTP origin".to_owned();
+    let (scheme, authority) = target.origin.split_once("://").ok_or_else(invalid)?;
+    let authority = authority.strip_suffix('/').unwrap_or(authority);
+    if authority.is_empty()
+        || authority.contains(['/', '\\', '@', '?', '#'])
+        || authority.chars().any(char::is_whitespace)
+        || authority.chars().any(char::is_control)
+        || target.origin.len() > 2048
+    {
+        return Err(invalid());
+    }
+    let url = tauri::Url::parse(&target.origin).map_err(|_| invalid())?;
+    if url.host_str().is_none() {
+        return Err(invalid());
+    }
+    let is_loopback = match url.host_str() {
+        Some("localhost") => true,
+        Some(host) => host
+            .trim_matches(['[', ']'])
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback()),
+        None => false,
+    };
+    if !(scheme == "https" || scheme == "http" && is_loopback) {
+        return Err(invalid());
+    }
+    if target.key.len() != 64 || !target.key.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err("Invalid device key".into());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn tokamaq_wait_remote_runner(
+    host: tauri::State<'_, Host>,
+    revision: u32,
+) -> Result<RemoteStatus, String> {
+    Ok(host
+        .0
+        .as_ref()
+        .map_err(Clone::clone)?
+        .0
+        .wait_remote(revision)
+        .await)
+}
+
 /// Opens the Runner's plugins folder in the system file manager (Settings → Plugins).
 /// It takes no path: the window can reveal this one folder and nothing else.
 #[tauri::command]
@@ -94,5 +158,37 @@ fn reveal(folder: &Path) -> Result<(), String> {
 pub async fn shutdown(app: &tauri::AppHandle) {
     if let Ok((runner, _)) = &app.state::<Host>().0 {
         runner.shutdown().await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn desktop_targets_must_be_plain_secure_or_loopback_origins() {
+        let mut target = RemoteTarget {
+            origin: String::new(),
+            key: "a".repeat(64),
+        };
+        for origin in [
+            "https://server.example",
+            "http://127.0.0.1:43123",
+            "http://[::1]:43123/",
+        ] {
+            target.origin = origin.to_owned();
+            assert!(validate_remote(&target).is_ok(), "{origin}");
+        }
+        for origin in [
+            "wss://server.example",
+            "http://server.example",
+            "https://person@server.example",
+            "https://server.example/..",
+            "https://server.example?foo",
+            "https://server.example#part",
+        ] {
+            target.origin = origin.to_owned();
+            assert!(validate_remote(&target).is_err(), "{origin}");
+        }
     }
 }

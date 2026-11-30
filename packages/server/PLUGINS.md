@@ -433,6 +433,13 @@ active member. The server stores its SHA-256 digest and logs only the member
 and device IDs. The window sends keys in request headers, including the
 browser WebSocket handshake.
 
+On macOS and Linux, the desktop passes the active joined server's device key
+to its own Runner over a private pipe. The Runner opens an outbound machine
+socket for the same device. The server authenticates the key as usual and
+routes caller actions and hooks only for the matching member and device.
+Switching away from the server closes that socket; revoking the device key
+closes both the window and Runner sockets and prevents reconnection.
+
 On a shared server, **Settings → Members** follows `GET /members/live` for
 the active list and each member's role. Owners and admins can add accounts
 with `POST /members` and `{method, fields}`, reset a password with

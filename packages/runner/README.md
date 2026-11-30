@@ -117,6 +117,23 @@ verifying the server's identity and waiting for its shutdown to release the
 ownership lock. Started by hand, it never stops another process: it reports the
 store as in use and names the holder.
 
+On macOS and Linux, the desktop also connects that Runner to the active
+joined server after the window signs in with an issued device key. The
+desktop passes the key in memory over the same private stdin pipe. The server
+routes caller actions and their hook stages to that exact device, using the
+plugin builds installed on this computer. If a caller action arrives before
+registration, the window waits up to three seconds. If the Runner is still
+connecting, the action asks the user to retry. Server actions stay available
+during that wait.
+
+Only the active joined server gets this connection. Switching away, removing
+it, or signing out disconnects it. A temporary loss of the window connection
+keeps the selected target so the Runner can reconnect after a server restart.
+A replacement Runner reconnects for the open window, and reopening the
+desktop reconnects the selected server using its saved device key. A revoked
+device key cannot reconnect. Use HTTPS for
+hosted servers; plain HTTP works only on loopback.
+
 ### Linux memory measurement
 
 The original measurement ran on Linux arm64 in the local Docker image
@@ -186,8 +203,10 @@ machine never receives another plugin's hook code. The server rejects that
 placement with the same typed error before invoking the action.
 
 For `on: "caller"`, the server uses the connected Runner for the exact device
-in the caller's call note. A desktop without a connection for its device can still use the
-window route. A browser without a Runner for its device gets `noMachine`.
+in the caller's call note. For the desktop, the Runner connects automatically
+to the active joined server as described above. A desktop without automatic attachment
+can still use the public-only window route. A browser without a Runner for
+its device gets `noMachine`.
 The newest connection using a device key takes over; the old Runner exits
 if it receives the takeover notice. Connection loss fails active calls with
 `machineLost`; the Runner retries with backoff and does not replay calls.

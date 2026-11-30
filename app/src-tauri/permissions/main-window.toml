@@ -1,7 +1,15 @@
 [[permission]]
 identifier = "allow-runner-and-quit"
 description = "Connect the main window to the Runner and coordinate quitting."
-commands.allow = ["tokamaq_endpoint", "quit_listen", "quit_hold", "quit_cancel", "quit_confirm"]
+commands.allow = [
+  "tokamaq_endpoint",
+  "tokamaq_set_remote_runner",
+  "tokamaq_wait_remote_runner",
+  "quit_listen",
+  "quit_hold",
+  "quit_cancel",
+  "quit_confirm",
+]
 
 [[permission]]
 identifier = "allow-sign-in-return"
