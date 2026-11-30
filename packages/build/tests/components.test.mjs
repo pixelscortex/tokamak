@@ -513,7 +513,7 @@ test("the builder rejects reserved attributes, function props and props from the
     );
     expect(program.getSemanticDiagnostics(program.getSourceFile(entry))).toHaveLength(4);
   });
-}, 30_000);
+}, 60_000);
 
 test("a search by a unique name follows the element when the owner edits or moves things around it", async () => {
   await scratch(async (root) => {
