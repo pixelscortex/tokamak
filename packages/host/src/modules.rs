@@ -118,7 +118,7 @@ impl rquickjs::module::ModuleDef for FileUrl {
         Ok(())
     }
 
-    fn evaluate<'js>(_: &Ctx<'js>, exports: &rquickjs::module::Exports) -> Result<()> {
+    fn evaluate<'js>(_: &Ctx<'js>, exports: &rquickjs::module::Exports<'js>) -> Result<()> {
         use rquickjs::{Coerced, prelude::Func};
 
         exports.export(

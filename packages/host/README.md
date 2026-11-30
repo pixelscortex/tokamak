@@ -56,8 +56,8 @@ of at least 60 seconds resets the delay. Routed calls fail immediately during
 that delay so a lookup can continue with other providers. Reload retires changed builds; unchanged local bytes reuse the existing process.
 
 Caller actions can start up to 256 live programs per host with `proc` and
-`withPrograms`. Programs get their own process groups. On macOS and Linux a
-guardian in each group watches a private pipe held by the host. Closing it
+`withPrograms`. On macOS and Linux, each program gets its own process group.
+A guardian in each group watches a private pipe held by the host. Closing it
 sends TERM to the group. The guardian exits as soon as no live programs remain.
 Groups that are still running get up to two seconds to shut down before KILL.
 The pipe closes even when the host is killed with SIGKILL. Force stop sends

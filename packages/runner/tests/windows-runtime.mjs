@@ -133,22 +133,23 @@ try {
   // This client has no local worker transport. The Server must route the
   // caller actions to the attached desktop Runner using the member device.
   const client = await connect(address, { token: member.key, cleanup });
-  assert.deepEqual(await client.action(api.turn, { prompt: "reply with café" }), {
+  const turn = await within(client.action(api.turn, { prompt: "reply with café" }), "fake agent turn");
+  assert.deepEqual(turn, {
     platform: "win32",
     event: { type: "assistant", text: "reply with café" },
   });
   console.log("Windows shared-server fake agent turn passed");
 
   const copy = join(scratch, "desktop", "member workspace", "project copy");
-  const copied = await client.action(api.copy, {
-    remoteUrl: pathToFileURL(repo).href,
-    path: copy,
-    commit: before,
-  });
+  const copied = await within(
+    client.action(api.copy, { remoteUrl: pathToFileURL(repo).href, commit: before }),
+    "Git copy",
+  );
   assert.equal(copied, await realpath(copy));
   assert.equal(await readFile(join(copy, "tracked.txt"), "utf8"), "first version");
   const after = await commit("second version");
-  assert.equal(await client.action(api.update, { path: copy, commit: after }), "second version");
+  const update = () => within(client.action(api.update, { path: copy, commit: after }), "Git update");
+  assert.equal(await update(), "second version");
   console.log("Windows Git copy and update passed");
 
   const abort = new AbortController();
@@ -176,7 +177,7 @@ try {
   abort.abort();
   await assert.rejects(holding, /cancel|abort/i);
   await waitForExit();
-  assert.equal(await client.action(api.update, { path: copy, commit: after }), "second version");
+  assert.equal(await update(), "second version");
   console.log("Windows caller cancellation ended the program and its descendant");
 } finally {
   for (const stop of cleanup.reverse()) await stop();
