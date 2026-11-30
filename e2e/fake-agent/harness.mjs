@@ -53,11 +53,14 @@ export async function copySource(from, into, modules) {
     },
   });
   if (process.platform === "win32") {
-    // The Windows fixtures only need the SDK. Copy it so Bun can resolve it
-    // without following a junction into another workspace's package links.
-    await cp(join(workspace, "packages/sdk"), join(into, "node_modules/@tokamaq/sdk"), {
+    // Link straight to the SDK so placement and the built-in contracts use
+    // the same types. Bun cannot resolve the nested workspace junction here.
+    const sdk = join(into, "node_modules/@tokamaq/sdk");
+    await mkdir(dirname(sdk), { recursive: true });
+    await symlink(join(workspace, "packages/sdk"), sdk, "junction");
+    await cp(join(workspace, "node_modules/@types/node"), join(into, "node_modules/@types/node"), {
       recursive: true,
-      filter: (path) => !["node_modules", "dist"].includes(basename(path)),
+      dereference: true,
     });
   } else {
     await symlink(modules, join(into, "node_modules"), "dir");
