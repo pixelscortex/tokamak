@@ -104,8 +104,8 @@ on a private stdin pipe. It reads readiness from stdout. The secret lives in
 memory and never appears in discovery, the environment or arguments. The
 Runner holds an exclusive store lock and publishes `runner.json` and a separate
 `runner.control` credential in its private data directory. The credential is
-for listing and reloading plugins only. Both files are private, are replaced
-on every start, and are removed on a clean exit.
+for plugin management and unfinished upload cleanup. Both files are private,
+are replaced on every start, and are removed on a clean exit.
 Closing the pipe requests graceful shutdown. On Unix a guardian also watches
 its own pipe from the desktop and kills the process group if the desktop dies.
 Plugin and program groups have their own guardians. On Windows the desktop

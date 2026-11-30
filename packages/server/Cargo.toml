@@ -22,6 +22,8 @@ protocol-codegen = ["dep:ts-rs"]
 [dependencies]
 dotenvy = "0.15.7"
 tempfile = "3.27.0"
+tar = { version = "0.4", default-features = false }
+flate2 = "1"
 futures-util = "0.3.34"
 directories = "=6.0.0"
 sha2 = "0.10.9"

@@ -25,9 +25,10 @@ pub struct Catalog {
     pub plugins: BTreeMap<String, Arc<Artifact>>,
     pub revision: String,
     install_order: Vec<String>,
-    folders: BTreeMap<String, PathBuf>,
+    pub(crate) folders: BTreeMap<String, PathBuf>,
+    pub(crate) sources: install::Sources,
     skipped: BTreeMap<String, catalog::ScanSkip>,
-    plugins_folder: PathBuf,
+    pub(crate) plugins_folder: PathBuf,
     pub(crate) removed_plugins: Vec<String>,
     pub(crate) root: PathBuf,
     pub(crate) directory: PathBuf,
@@ -96,6 +97,8 @@ fn invalid(message: impl Into<String>) -> Error {
 mod artifact;
 mod assets;
 mod catalog;
+pub(crate) mod install;
+pub(crate) mod release;
 pub(crate) use catalog::runner_provider_routes;
 mod contracts;
 pub(crate) use contracts::LocalDataMethods;

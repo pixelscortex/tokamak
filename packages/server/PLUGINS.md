@@ -27,7 +27,97 @@ failure skips that plugin and records a reason, such as `not built` or
 plugin and reload its id to try again. The rules are under
 [Loading and reload contract](#loading-and-reload-contract).
 
-### Installing from `tokamaq-plugins`
+### Installing or removing release builds
+
+An owner can install builds from a public GitHub repository. Use the latest
+release, or pick a tag. A release publishes a `plugins.json` index and a
+`.tar.gz` asset for each plugin. Each archive has `manifest.json` at its root.
+Install all entries by omitting plugin IDs or passing an empty list. When IDs
+are named, the Server also selects their transitive dependencies listed in the
+index, except for the built-in `auth` and `tokamaq.host`.
+
+The Server checks asset sizes, SHA-256 hashes and manifests before replacing
+folders. It caps the index at 1 MiB, each archive at 64 MiB and the files unpacked
+per plugin at 256 MiB. Archives can contain up to 5,000 regular files and
+directories. A batch can unpack up to 512 MiB and 20,000 entries in total.
+GitHub downloads use HTTPS with at most five redirects, each to `github.com`
+or a subdomain of `githubusercontent.com` over HTTPS. The connect timeout is
+five seconds and the timeout per download is 25 seconds. No credentials go
+to GitHub.
+Use releases you trust; the hashes check integrity and do not sign the code.
+
+Installation is one batch. Already matching builds are unchanged. If a
+download, validation or reload fails, none of the new builds take effect.
+A successful install places changed builds at `<plugins folder>/<id>` and
+reloads once. The plugins folder must hold child builds rather than a single
+build at its root. An existing plugin folder can be replaced only when its root
+contains a recognized build with the matching ID. If an install finds a
+project, a build under `dist/`, or other content in its place, move the folder
+out of the plugins folder by hand first.
+
+Before swapping folders, the server writes a recovery journal in its private
+data directory. Startup and the next install or remove restore a previous build
+from its backup if the live folder is missing, then clear temporary folders and
+the journal. Restoring before the catalog scan keeps an interrupted upgrade
+from being treated as a plugin removal.
+
+Remove accepts one or more IDs in one batch. It refuses a built-in ID or a
+plugin required by another installed plugin unless that dependent is also
+being removed. Optional dependencies do not block removal. Removing a plugin
+clears its window state, stored files and plugin machines. **Table rows are
+kept.**
+
+The private server directory stores `plugin-sources.json` next to
+`plugin-install-order.json`. Each recorded ID maps to
+`{ repo, release, sha256, manifestSha256 }`. The release is the index's tag;
+the hashes identify the archive and the exact unpacked manifest bytes.
+Removal drops the record. A startup or reload drops it if the manifest at
+`<plugins folder>/<id>/manifest.json` is missing or has changed. Hand-installed
+plugins have no source. The HTTP catalog and paged WebSocket catalog expose
+only `source: { repo, release }` on the plugin entries that have a source.
+
+#### HTTP contract
+
+Send `Authorization: Bearer <key>` to each route. These three routes and
+`POST /plugins/{id}/reload` require an owner key from the window. They accept
+the same origins as the WebSocket and answer CORS preflight requests. The
+Runner's local CLI may also use `runner.control` without an Origin header.
+
+- `GET /plugins/available?repo=owner/repo[&tag=...]` returns
+  `{ formatVersion: 1, release, tokamaq: { commit }, plugins: [...] }`.
+  Each entry is `{ id, version, name?, description?, depends?, file, sha256, size, installed }`.
+  `size` is in bytes, and `depends` is a list of IDs. `installed` is
+  `{ version, source?: { repo, release } }` for a loaded plugin, or `null`.
+- `POST /plugins/install` accepts `{ repo, tag?, plugins?: [id, ...] }`
+  and returns `{ release, results: [{ id, version, status, reason? }, ...] }`.
+  Results appear in index order and include selected dependencies. Status is
+  `installed`, `unchanged`, or `failed`. A build is unchanged when its
+  installed folder and manifest match the recorded archive hash, repository
+  and release. When a batch fails, matching builds still report `unchanged`.
+- `POST /plugins/remove` accepts `{ plugins: [id, ...] }` with at least one
+  ID and returns `{ results: [{ id, status, reason? }, ...], note }`.
+  Results appear in ID order. Status is `removed` or `failed`. The note is
+  `Plugin table rows are kept.`.
+
+Success returns 200. Errors before plugin results are available return
+`{ error: string }`. Batch failures return the result shape above, with a
+`reason` on each failed result. Status codes are 400 for bad input, 401 for
+missing or bad credentials, 403 for a non-owner or a refused origin, 409
+while an install or remove is running, 422 for an unusable release or a
+refused removal, 502 for a failed GitHub connection or service error, and
+500 for a local failure.
+
+The local CLI uses the same API:
+
+```sh
+tokamaq-server plugin install <owner/repo> [--tag <tag>] [id...]
+tokamaq-server plugin remove <id> [id...]
+```
+
+Set `TOKAMAQ_SERVER_DIR` to the running local server's private directory.
+Both commands print one line per result and exit nonzero if any result failed.
+
+### Building the starter plugins by hand
 
 The starter plugins live in the separate `tokamaq-plugins` repository and build against a
 Tokamaq checkout. In that repository, `./setup.sh` links Tokamaq's packages
@@ -87,8 +177,9 @@ Run it from `tokamaq-plugins` as `plugin create plugins/<id>`, then
 To target a running desktop Runner, point `TOKAMAQ_SERVER_DIR` at its private
 data directory. The CLI finds the address in `runner.json` and reads
 `runner.control`. The Runner rotates the credential on every start and removes
-both files on clean exit. This credential can only list and reload plugins; it
-cannot read workspace data or UI assets, open a socket, or stop the Runner.
+both files on clean exit. This credential can manage plugins and unfinished
+uploads. It cannot read workspace data or UI assets, open a socket, or stop
+the Runner.
 The CLI falls back to legacy server discovery when there is no `runner.json`.
 
 The CLI validates loopback discovery, uses bearer authentication, disables
@@ -97,8 +188,9 @@ proxies and redirects, and does not replay requests. The server exposes:
 - `GET /plugins`: live manifest/function metadata and generation revision.
 - `GET /plugins/{id}/{revision}/assets/{name}`: declared UI files from the verified snapshot.
   Never arbitrary files, backend source, capability tokens or generated backend API.
-- `POST /plugins/{id}/reload`: validate and reload the configured installation
-  in capability-protected local mode.
+- `POST /plugins/{id}/reload`: validate and reload the configured installation.
+- `GET /plugins/available`, `POST /plugins/install`, `POST /plugins/remove`:
+  [manage release builds](#http-contract).
 
 ## Loading and reload contract
 
@@ -357,6 +449,11 @@ keys and clears their `keep: "me"` state.
 Legacy owner-issued invite keys still work.
 
 ## Evidence
+
+`cargo test --locked -p server --test plugin_releases --jobs 4` builds real
+plugins and serves their archives from a loopback HTTP fixture. Debug builds
+accept `TOKAMAQ_PLUGIN_RELEASES_URL` for that fixture; release builds only
+download from GitHub and the allowed HTTPS redirect hosts.
 
 `cargo test --locked -p server --test plugins --jobs 2` builds real SDK plugins
 through the public artifact command. It tests nested calls with one engine slot, atomic

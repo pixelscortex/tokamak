@@ -1,3 +1,4 @@
+use super::install::Sources;
 use super::*;
 
 const INSTALL_ORDER_FILE: &str = "plugin-install-order.json";
@@ -9,19 +10,27 @@ pub(super) struct ScanSkip {
 
 impl Catalog {
     pub fn read(root: &Path) -> Result<Self, Error> {
-        Self::read_in_directory(root, None, root.parent().unwrap_or(root), &[])
+        Self::read_in_directory(
+            root,
+            None,
+            root.parent().unwrap_or(root),
+            &[],
+            Sources::new(),
+        )
     }
 
     pub(crate) fn read_for_reload(
         root: &Path,
         previous: &Self,
-        reloaded: &str,
+        reloaded: Option<&str>,
+        sources: Sources,
     ) -> Result<Self, Error> {
         Self::read_in_directory(
             root,
             Some((previous, reloaded)),
             &previous.directory,
             &previous.install_order,
+            sources,
         )
     }
 
@@ -32,14 +41,16 @@ impl Catalog {
             None,
             directory.unwrap_or(root.parent().unwrap_or(root)),
             &install_order,
+            install::read_sources(directory)?,
         )
     }
 
     fn read_in_directory(
         root: &Path,
-        reload: Option<(&Self, &str)>,
+        reload: Option<(&Self, Option<&str>)>,
         directory: &Path,
         install_order: &[String],
+        mut sources: Sources,
     ) -> Result<Self, Error> {
         let plugins_folder = std::path::absolute(root).map_err(|e| invalid(e.to_string()))?;
         let FolderScan {
@@ -56,8 +67,9 @@ impl Catalog {
         let mut skipped = BTreeMap::new();
         for (id, failure) in failures {
             if retained.contains(&id)
-                || reload
-                    .is_some_and(|(old, target)| id == target && old.plugins.contains_key(target))
+                || reload.is_some_and(|(old, target)| {
+                    target == Some(id.as_str()) && old.plugins.contains_key(&id)
+                })
             {
                 return Err(failure.reload_error(&id));
             }
@@ -92,12 +104,15 @@ impl Catalog {
             .collect();
         recorded.extend(added);
 
+        sources.retain(|id, source| source.matches_manifest(&plugins_folder.join(id)));
+
         let mut catalog = Self {
             order,
             install_order: recorded,
             removed_plugins,
             plugins,
             folders,
+            sources,
             skipped,
             plugins_folder,
             revision: String::new(),
@@ -145,6 +160,13 @@ impl Catalog {
                 hash.update(id);
                 hash.update([0]);
             }
+        }
+
+        for (id, source) in &self.sources {
+            hash.update(id);
+            hash.update([0]);
+            hash.update(serde_json::to_vec(source).map_err(|error| invalid(error.to_string()))?);
+            hash.update([0]);
         }
 
         hash.update(self.plugins_folder.as_os_str().as_encoded_bytes());
@@ -210,6 +232,9 @@ impl Catalog {
             if !routes.is_empty() {
                 value["runnerContractRoutes"] = Value::Object(routes);
             }
+            if let Some(source) = self.public_source(id) {
+                value["source"] = source;
+            }
             value["folder"] = json!(self.folders[id].to_string_lossy());
             value["revision"] = json!(self.revision);
             value["installOrder"] = json!(install_indexes[id]);
@@ -217,6 +242,14 @@ impl Catalog {
             value["stylesheetUrl"] = manifest.entries.ui.as_ref().and_then(|ui| ui.css.as_ref()).map(|css| format!("/plugins/{id}/{}/assets/{css}", self.revision)).into();
             value
         }).collect::<Vec<_>>()})
+    }
+
+    pub(crate) fn public_source(&self, id: &str) -> Option<Value> {
+        let folder = self.folders.get(id)?;
+        if *folder != self.plugins_folder.join(id) {
+            return None;
+        }
+        self.sources.get(id).map(install::Source::public)
     }
 
     pub fn can_call(&self, caller: &str, target: &str) -> bool {
@@ -251,7 +284,7 @@ struct FolderScan {
 }
 
 impl FolderScan {
-    fn read(root: &Path, reload: Option<(&Catalog, &str)>) -> Result<Self, Error> {
+    fn read(root: &Path, reload: Option<(&Catalog, Option<&str>)>) -> Result<Self, Error> {
         use std::collections::btree_map::Entry;
 
         let previous = reload.map(|(old, _)| old);
@@ -286,7 +319,7 @@ impl FolderScan {
                         ));
                         continue;
                     };
-                    if reload.is_some_and(|(_, target)| id == target) {
+                    if reload.is_some_and(|(_, target)| target == Some(id.as_str())) {
                         return Err(error);
                     }
                     (id.clone(), Arc::clone(artifact), true)
@@ -354,7 +387,7 @@ fn find_previous_artifact<'a>(
     previous.plugins.get_key_value(id)
 }
 
-fn plugin_folders(root: &Path, was_single_build: bool) -> Result<Vec<PathBuf>, Error> {
+pub(super) fn plugin_folders(root: &Path, was_single_build: bool) -> Result<Vec<PathBuf>, Error> {
     let entries = std::fs::read_dir(root).map_err(|e| invalid(e.to_string()))?;
     if artifact_directory(root).is_some() || was_single_build {
         return Ok(vec![root.to_owned()]);
@@ -413,7 +446,7 @@ fn read_identity(directory: &Path) -> Option<String> {
     Some(header.plugin.id)
 }
 
-fn artifact_directory(root: &Path) -> Option<PathBuf> {
+pub(super) fn artifact_directory(root: &Path) -> Option<PathBuf> {
     let has_manifest = |path: &Path| match path.join("manifest.json").symlink_metadata() {
         Ok(_) => true,
         Err(error) => {
