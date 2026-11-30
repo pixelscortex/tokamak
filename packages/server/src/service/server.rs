@@ -51,6 +51,16 @@ impl Server {
             .ok_or_else(|| Error::Invalid("No plugin installation".into()))
     }
 
+    pub(crate) async fn prepare_plugin_edit(
+        &self,
+        guard: tokio::sync::OwnedMutexGuard<()>,
+    ) -> Result<tokio::sync::OwnedMutexGuard<()>, crate::plugins::release::Failure> {
+        use crate::plugins::release::Failure;
+        let (reply, wait) = oneshot::channel();
+        admit(&self.commands, Command::PreparePluginEdit(guard, reply)).map_err(Failure::local)?;
+        wait.await.map_err(|_| Failure::local(Error::Closed))?
+    }
+
     pub(crate) async fn change_plugins(
         &self,
         change: crate::plugins::install::Change,

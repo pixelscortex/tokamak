@@ -93,6 +93,9 @@ impl Coordinator {
             Command::Asset(revision, id, name, reply) => {
                 drop(reply.send(self.plugin_asset(revision.as_deref(), &id, &name)));
             }
+            Command::PreparePluginEdit(guard, reply) => {
+                let _ = reply.send(self.recover_plugin_folders().map(|()| guard));
+            }
             Command::ChangePlugins {
                 change,
                 guard,
@@ -188,7 +191,16 @@ impl Coordinator {
         if id == "auth" {
             return Err(Error::Invalid("auth is built into the server".into()));
         }
-        self.reload_plugins(Some(id), None).await
+        self.reload_plugins(Some(id), None, None).await
+    }
+
+    fn recover_plugin_folders(&self) -> Result<(), Failure> {
+        let loaded = self
+            .plugins
+            .as_ref()
+            .ok_or_else(|| Failure::input("No plugin installation"))?;
+        install::recover(&loaded.catalog.plugins_folder, self.database.directory())
+            .map_err(Failure::local)
     }
 
     async fn change_plugins(&mut self, change: install::Change) -> Result<(), Failure> {
@@ -200,23 +212,28 @@ impl Coordinator {
         let plan = change
             .plan(root, &previous.catalog)
             .map_err(|error| Failure::release(error.to_string()))?;
-        let mut folders = install::Folders::new(root).map_err(Failure::local)?;
+        let mut folders =
+            install::Folders::new(root, self.database.directory()).map_err(Failure::local)?;
         if let Err(error) = plan.apply(&mut folders) {
             folders.restore().map_err(Failure::local)?;
             return Err(Failure::local(error));
         }
 
-        if let Err(error) = self.reload_plugins(None, Some(&change)).await {
+        if let Err(error) = self
+            .reload_plugins(None, Some(&change), Some(&mut folders))
+            .await
+        {
             if let Err(restore) = folders.restore() {
                 return Err(Failure::local(format!("{error}; {restore}")));
             }
             // A late failure may have persisted candidate metadata. Reload
             // from the previous folders and the live generation's sources.
-            if let Err(restore) = self.reload_plugins(None, None).await {
+            if let Err(restore) = self.reload_plugins(None, None, None).await {
                 eprintln!("Could not reload restored plugin folders: {restore}");
             }
             return Err(Failure::release(error.to_string()));
         }
+        folders.finish();
         Ok(())
     }
 
@@ -224,6 +241,7 @@ impl Coordinator {
         &mut self,
         id: Option<&str>,
         change: Option<&install::Change>,
+        folders: Option<&mut install::Folders>,
     ) -> Result<Json, Error> {
         let root = self
             .plugin_root
@@ -272,31 +290,19 @@ impl Coordinator {
                 }
             }
         }
-        self.commit_reload(candidate).await
+        self.commit_reload(candidate, folders).await
     }
 
     async fn commit_reload(
         &mut self,
         mut candidate: crate::plugins::Loaded,
+        folders: Option<&mut install::Folders>,
     ) -> Result<Json, Error> {
         Box::pin(candidate.record_grants(&self.database, self.plugins.as_deref())).await?;
-        Box::pin(window_state::remove_plugins(
-            &self.database,
-            &candidate.catalog.removed_plugins,
-        ))
-        .await
-        .map_err(Error::Invalid)?;
-        let removed = Box::pin(
-            self.storage_records
-                .remove_plugins(&self.database, &candidate.catalog.removed_plugins),
-        )
-        .await
-        .map_err(|error| Error::Invalid(error.to_string()))?;
-        self.unlink_storage(Ok(removed), None);
+        install::persist_sources(self.database.directory(), &candidate.catalog.sources)?;
         candidate
             .catalog
             .persist_install_order(self.database.directory())?;
-        install::persist_sources(self.database.directory(), &candidate.catalog.sources)?;
         let candidate = Arc::new(candidate);
         self.runner
             .update_plugins(Some(candidate.clone()))
@@ -307,7 +313,21 @@ impl Coordinator {
         self.kinds = candidate.client_kinds();
 
         let changed = self.changed_plugins(&candidate);
-        self.plugins = Some(candidate);
+        self.plugins = Some(candidate.clone());
+        if let Some(folders) = folders {
+            folders.commit();
+        }
+
+        // Cleanup cannot roll back a committed generation. Report failures in
+        // the server log and still attempt each independent cleanup.
+        let removed = &candidate.catalog.removed_plugins;
+        if let Err(error) = Box::pin(window_state::remove_plugins(&self.database, removed)).await {
+            eprintln!("Could not remove plugin window state: {error}");
+        }
+        match Box::pin(self.storage_records.remove_plugins(&self.database, removed)).await {
+            Ok(removed) => self.unlink_storage(Ok(removed), None),
+            Err(error) => eprintln!("Could not remove plugin storage records: {error}"),
+        }
 
         let catalog = self.metadata()?;
         // Use the same bounded ordered stream as data updates. A stale asset

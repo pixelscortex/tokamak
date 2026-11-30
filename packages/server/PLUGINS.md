@@ -38,16 +38,28 @@ index, except for the built-in `auth` and `tokamaq.host`.
 
 The Server checks asset sizes, SHA-256 hashes and manifests before replacing
 folders. It caps the index at 1 MiB, each archive at 64 MiB and the files unpacked
-per plugin at 256 MiB. Archives can contain regular files and directories.
-GitHub downloads use HTTPS with at most five HTTPS redirects, a five-second
-connect timeout and a 25-second timeout per download. No credentials go to GitHub.
+per plugin at 256 MiB. Archives can contain up to 5,000 regular files and
+directories. A batch can unpack up to 512 MiB and 20,000 entries in total.
+GitHub downloads use HTTPS with at most five redirects, each to `github.com`
+or a subdomain of `githubusercontent.com` over HTTPS. The connect timeout is
+five seconds and the timeout per download is 25 seconds. No credentials go
+to GitHub.
 Use releases you trust; the hashes check integrity and do not sign the code.
 
 Installation is one batch. Already matching builds are unchanged. If a
 download, validation or reload fails, none of the new builds take effect.
 A successful install places changed builds at `<plugins folder>/<id>` and
 reloads once. The plugins folder must hold child builds rather than a single
-build at its root.
+build at its root. An existing plugin folder can be replaced only when its root
+contains a recognized build with the matching ID. If an install finds a
+project, a build under `dist/`, or other content in its place, move the folder
+out of the plugins folder by hand first.
+
+Before swapping folders, the server writes a recovery journal in its private
+data directory. Startup and the next install or remove restore a previous build
+from its backup if the live folder is missing, then clear temporary folders and
+the journal. Restoring before the catalog scan keeps an interrupted upgrade
+from being treated as a plugin removal.
 
 Remove accepts one or more IDs in one batch. It refuses a built-in ID or a
 plugin required by another installed plugin unless that dependent is also
@@ -441,7 +453,7 @@ Legacy owner-issued invite keys still work.
 `cargo test --locked -p server --test plugin_releases --jobs 4` builds real
 plugins and serves their archives from a loopback HTTP fixture. Debug builds
 accept `TOKAMAQ_PLUGIN_RELEASES_URL` for that fixture; release builds only
-download from GitHub and its HTTPS redirects.
+download from GitHub and the allowed HTTPS redirect hosts.
 
 `cargo test --locked -p server --test plugins --jobs 2` builds real SDK plugins
 through the public artifact command. It tests nested calls with one engine slot, atomic

@@ -220,6 +220,10 @@ pub(crate) enum Command {
     RunSignIn(sign_in::SignInRequest),
     SignInMethods(oneshot::Sender<Result<Vec<crate::plugins::SignInMethod>, Error>>),
     Reload(String, oneshot::Sender<Result<Json, Error>>),
+    PreparePluginEdit(
+        tokio::sync::OwnedMutexGuard<()>,
+        oneshot::Sender<Result<tokio::sync::OwnedMutexGuard<()>, crate::plugins::release::Failure>>,
+    ),
     ChangePlugins {
         change: crate::plugins::install::Change,
         guard: tokio::sync::OwnedMutexGuard<()>,

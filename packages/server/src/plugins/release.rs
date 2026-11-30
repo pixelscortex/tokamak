@@ -18,6 +18,9 @@ use std::{
 const INDEX_LIMIT: u64 = 1024 * 1024;
 const ARCHIVE_LIMIT: u64 = 64 * 1024 * 1024;
 const UNPACKED_LIMIT: u64 = 256 * 1024 * 1024;
+const ENTRY_LIMIT: usize = 5_000;
+const BATCH_UNPACKED_LIMIT: u64 = 512 * 1024 * 1024;
+const BATCH_ENTRY_LIMIT: usize = 20_000;
 // Bound tar metadata, padding and trailing gzip data as well as file contents.
 const TAR_LIMIT: u64 = UNPACKED_LIMIT + 16 * 1024 * 1024;
 
@@ -111,6 +114,7 @@ impl Release {
             return Err(Failure::input("Invalid release tag"));
         }
         let mut base = github()?;
+        let release_origin = base.origin();
         let mut path = base
             .path_segments_mut()
             .map_err(|_| Failure::local("Invalid GitHub URL"))?;
@@ -127,13 +131,20 @@ impl Release {
             .user_agent("tokamaq-server")
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(25))
-            .redirect(Policy::custom(|attempt| {
+            .redirect(Policy::custom(move |attempt| {
                 let url = attempt.url();
-                if url.scheme() == "https" && url.username().is_empty() && url.password().is_none()
-                {
+                let github = url.scheme() == "https"
+                    && url.host_str().is_some_and(|host| {
+                        host == "github.com" || host.ends_with(".githubusercontent.com")
+                    });
+                let fixture = cfg!(debug_assertions)
+                    && url.scheme() == "http"
+                    && url.origin() == release_origin;
+                if (github || fixture) && url.username().is_empty() && url.password().is_none() {
                     Policy::limited(5).redirect(attempt)
                 } else {
-                    attempt.error("Release assets must redirect to HTTPS without credentials")
+                    attempt
+                        .error("Release assets must redirect to GitHub HTTPS without credentials")
                 }
             }))
             .build()
@@ -279,6 +290,7 @@ impl Entry {
         &self,
         bytes: &[u8],
         root: &Path,
+        batch: &mut UnpackBudget,
     ) -> Result<(tempfile::TempDir, String), Failure> {
         if !format!("{:x}", Sha256::digest(bytes)).eq_ignore_ascii_case(&self.sha256) {
             return Err(Failure::release(format!(
@@ -286,11 +298,8 @@ impl Entry {
                 self.id
             )));
         }
-        let stage = tempfile::Builder::new()
-            .prefix(".install-")
-            .tempdir_in(root)
-            .map_err(Failure::local)?;
-        unpack(bytes, stage.path()).map_err(|error| {
+        let stage = super::install::stage(root).map_err(Failure::local)?;
+        unpack(bytes, stage.path(), batch).map_err(|error| {
             Failure::release(format!("Invalid archive for {}: {error}", self.id))
         })?;
         if !stage.path().join("manifest.json").is_file() {
@@ -313,12 +322,27 @@ impl Entry {
     }
 }
 
-fn unpack(bytes: &[u8], stage: &Path) -> io::Result<()> {
+#[derive(Default)]
+pub(crate) struct UnpackBudget {
+    bytes: u64,
+    entries: usize,
+}
+
+fn unpack(bytes: &[u8], stage: &Path, batch: &mut UnpackBudget) -> io::Result<()> {
     let stage = stage.canonicalize()?;
     let mut archive = tar::Archive::new(MultiGzDecoder::new(bytes).take(TAR_LIMIT + 1));
     archive.set_ignore_zeros(true);
     let mut total = 0;
-    for entry in archive.entries()? {
+    for (index, entry) in archive.entries()?.enumerate() {
+        if index >= ENTRY_LIMIT {
+            return Err(io::Error::other("Archive contains more than 5,000 entries"));
+        }
+        batch.entries += 1;
+        if batch.entries > BATCH_ENTRY_LIMIT {
+            return Err(io::Error::other(
+                "Install batch contains more than 20,000 entries",
+            ));
+        }
         let mut entry = entry?;
         let path = entry.path()?;
         let safe = path.components().all(|part| match part {
@@ -342,6 +366,10 @@ fn unpack(bytes: &[u8], stage: &Path) -> io::Result<()> {
             total += entry.size().min(UNPACKED_LIMIT + 1);
             if total > UNPACKED_LIMIT {
                 return Err(io::Error::other("Unpacked files exceed 256 MiB"));
+            }
+            batch.bytes += entry.size();
+            if batch.bytes > BATCH_UNPACKED_LIMIT {
+                return Err(io::Error::other("Unpacked install batch exceeds 512 MiB"));
             }
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent)?;

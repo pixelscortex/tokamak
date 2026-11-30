@@ -2,7 +2,7 @@ use super::{Adapter, response::answer};
 use crate::plugins::{
     Catalog,
     install::{Build, Change, Source},
-    release::{self, Entry, Failure, Location, Release},
+    release::{self, Entry, Failure, Location, Release, UnpackBudget},
 };
 use axum::{
     Router,
@@ -106,7 +106,10 @@ async fn install_release(
 ) -> Result<Response, Failure> {
     let input: InstallInput = parse(body)?;
     validate_ids(&input.plugins)?;
-    let guard = edit_guard(adapter)?;
+    let guard = adapter
+        .server
+        .prepare_plugin_edit(edit_guard(adapter)?)
+        .await?;
     let release = Release::new(&input.location)?;
     let index = release.index().await?;
     let entries = index.select(&input.plugins)?;
@@ -178,16 +181,23 @@ async fn stage_and_install<'a>(
     mut guard: OwnedMutexGuard<()>,
 ) -> Result<(), Failure> {
     let mut builds = BTreeMap::new();
+    let mut budget = UnpackBudget::default();
     for entry in entries {
         let bytes = release.download(entry).await?;
         let root = root.to_owned();
         let unpack_entry = entry.clone();
         // Keep the edit lease while extraction finishes, even if the caller disconnects.
-        let (unpacked, lease) =
-            tokio::task::spawn_blocking(move || (unpack_entry.unpack(&bytes, &root), guard))
-                .await
-                .map_err(Failure::local)?;
+        let (unpacked, lease, spent) = tokio::task::spawn_blocking(move || {
+            (
+                unpack_entry.unpack(&bytes, &root, &mut budget),
+                guard,
+                budget,
+            )
+        })
+        .await
+        .map_err(Failure::local)?;
         guard = lease;
+        budget = spent;
         let (stage, manifest_sha256) = unpacked?;
         let source = Source {
             repo: location.repo.clone(),
@@ -224,10 +234,14 @@ async fn remove_plugins(
     validate_ids(&input.plugins)?;
     let guard = edit_guard(adapter)?;
     let ids: BTreeSet<_> = input.plugins.into_iter().collect();
-    let result = adapter
-        .server
-        .change_plugins(Change::Remove(ids.clone()), guard)
-        .await;
+    let result = async {
+        let guard = adapter.server.prepare_plugin_edit(guard).await?;
+        adapter
+            .server
+            .change_plugins(Change::Remove(ids.clone()), guard)
+            .await
+    }
+    .await;
     let results: Vec<_> = ids
         .iter()
         .map(|id| Outcome {

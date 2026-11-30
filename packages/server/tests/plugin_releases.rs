@@ -55,12 +55,163 @@ async fn release_installation_rolls_back_and_removal_respects_dependencies() {
     let server = Server::start(temp.path(), &releases).await;
 
     assert_access(&server).await;
+    assert_project_refused(&server).await;
     assert_install_and_upgrade(&server, &assets).await;
     assert_failed_upgrades(&server, &assets, temp.path()).await;
+    let file = store_plugin_data(&server).await;
+    let server = assert_swap_recovery(server, temp.path(), &releases, &file).await;
+    assert_failed_removal(&server, temp.path(), &file).await;
     assert_removal(server, temp.path(), &releases).await;
 }
 
+async fn assert_project_refused(server: &Server) {
+    let folder = server.plugins.join("b");
+    fs::create_dir(&folder).unwrap();
+    let source = folder.join("source.ts");
+    fs::write(&source, "export const original = true;").unwrap();
+    // Exercise both a folder whose purpose is unknown and a known project.
+    for project in [false, true] {
+        let package = folder.join("package.json");
+        if project {
+            fs::write(&package, r#"{"name":"b"}"#).unwrap();
+        }
+        let (status, result) = server.install(None, &["a"]).await;
+        assert_eq!(status, 422, "{result}");
+        assert_eq!(
+            result["results"][1]["reason"],
+            "b is installed from a project folder; remove it by hand first"
+        );
+        assert_eq!(
+            fs::read_to_string(&source).unwrap(),
+            "export const original = true;"
+        );
+        assert!(!server.plugins.join("a").exists());
+        if project {
+            assert_eq!(fs::read_to_string(&package).unwrap(), r#"{"name":"b"}"#);
+            fs::remove_file(package).unwrap();
+        }
+    }
+    fs::remove_file(source).unwrap();
+    fs::remove_dir(folder).unwrap();
+}
+
+fn state_key() -> Value {
+    json!({"plugin":"b","key":"draft"})
+}
+
+async fn store_plugin_data(server: &Server) -> String {
+    let mut state = state_key();
+    state["value"] = json!("saved draft");
+    assert_eq!(
+        server
+            .call("mutation", "tokamaq:writeWindowState", state)
+            .await,
+        json!({"Ok":null})
+    );
+    let upload = server.call("mutation", "b/ops:openUpload", json!({})).await;
+    let path = upload["Ok"]["url"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{upload}"));
+    let (status, file) = reply(
+        server
+            .client
+            .post(format!("{}{path}", server.base))
+            .header("content-type", "text/plain")
+            .body("saved content"),
+    )
+    .await;
+    assert_eq!(status, 200, "{file}");
+    file["id"].as_str().unwrap().to_owned()
+}
+
+async fn assert_plugin_data(server: &Server, file: &str) {
+    assert_eq!(
+        server
+            .call("query", "tokamaq:readWindowState", state_key())
+            .await["Ok"],
+        json!({"value":"saved draft"})
+    );
+    let response = server
+        .client
+        .get(format!("{}/storage/files/{file}", server.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.text().await.unwrap(), "saved content");
+}
+
+fn interrupted_swap(root: &Path, plugins: &Path) {
+    let backup = plugins.join(".plugin-backup-ABC123");
+    fs::create_dir(&backup).unwrap();
+    fs::write(
+        root.join(".plugin-swap.json"),
+        json!({"root":plugins, "backup":backup.file_name().unwrap().to_str().unwrap(), "originals":["b"]})
+            .to_string(),
+    )
+    .unwrap();
+    fs::rename(plugins.join("b"), backup.join("old-0")).unwrap();
+    fs::create_dir(plugins.join(".install-ABC123")).unwrap();
+    fs::create_dir(plugins.join(".plugin-backup-DEF456")).unwrap();
+}
+
+fn assert_swap_cleaned(root: &Path, plugins: &Path) {
+    assert!(!root.join(".plugin-swap.json").exists());
+    assert_eq!(fs::read_dir(plugins).unwrap().count(), 2);
+    assert!(plugins.join("b/manifest.json").is_file());
+}
+
+async fn assert_swap_recovery(server: Server, root: &Path, releases: &str, file: &str) -> Server {
+    let plugins = server.plugins.clone();
+    server.stop().await;
+    interrupted_swap(root, &plugins);
+
+    let server = Server::start(root, releases).await;
+    assert_swap_cleaned(root, &plugins);
+    assert_eq!(
+        server
+            .call("query", "b/ops:releaseVersion", json!({}))
+            .await["Ok"],
+        "second"
+    );
+    assert_plugin_data(&server, file).await;
+
+    assert_eq!(server.install(Some("v2"), &["b"]).await.0, 200);
+    interrupted_swap(root, &plugins);
+    let (status, result) = server.install(Some("v2"), &["b"]).await;
+    assert_eq!(status, 200, "{result}");
+    assert_eq!(result["results"][0]["status"], "unchanged");
+    assert_swap_cleaned(root, &plugins);
+    assert_plugin_data(&server, file).await;
+    server
+}
+
+async fn assert_failed_removal(server: &Server, root: &Path, file: &str) {
+    let healthy = server.catalog().await;
+    let sources = root.join("plugin-sources.json");
+    let saved = fs::read(&sources).unwrap();
+    fs::remove_file(&sources).unwrap();
+    fs::create_dir(&sources).unwrap();
+
+    let (status, result) = server.remove(&["a", "b"]).await;
+    assert_eq!(status, 422, "{result}");
+    assert!(
+        result["results"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("plugin sources")
+    );
+    assert_eq!(server.catalog().await, healthy);
+    assert!(server.plugins.join("b/manifest.json").is_file());
+    assert_plugin_data(server, file).await;
+
+    fs::remove_dir(&sources).unwrap();
+    fs::write(&sources, saved).unwrap();
+}
+
 async fn assert_install_and_upgrade(server: &Server, assets: &Assets) {
+    assert_eq!(server.available(Some("redirect")).await.0, 200);
+    assert_eq!(server.available(Some("redirect-other-origin")).await.0, 502);
     let (status, index) = server.available(None).await;
     assert_eq!(status, 200);
     assert_eq!(index["formatVersion"], 1);
@@ -274,20 +425,33 @@ async fn assert_access(server: &Server) {
                 .headers()
                 .contains_key("access-control-allow-origin")
         );
+        let requested_headers = if method == reqwest::Method::GET {
+            "authorization"
+        } else {
+            "authorization,content-type"
+        };
         let response = server
             .client
             .request(reqwest::Method::OPTIONS, format!("{}{path}", server.base))
             .header("origin", ORIGIN)
             .header("access-control-request-method", method.as_str())
-            .header(
-                "access-control-request-headers",
-                "authorization,content-type",
-            )
+            .header("access-control-request-headers", requested_headers)
             .send()
             .await
             .unwrap();
         assert_eq!(response.status(), 204);
         assert_eq!(response.headers()["access-control-allow-origin"], ORIGIN);
+        let allows = |name, value: &str| {
+            response.headers()[name]
+                .to_str()
+                .unwrap()
+                .split(',')
+                .any(|allowed| allowed.trim().eq_ignore_ascii_case(value))
+        };
+        assert!(allows("access-control-allow-methods", method.as_str()));
+        for header in requested_headers.split(',') {
+            assert!(allows("access-control-allow-headers", header));
+        }
     }
     let invalid = server
         .post("/plugins/install", json!({"repo":"x/../y"}))
@@ -559,6 +723,19 @@ async fn serve_asset(State(assets): State<Assets>, uri: Uri, headers: HeaderMap)
     let path = uri
         .path()
         .replace("/releases/latest/download/", "/releases/download/v1/");
+    if let Some(location) = if path.ends_with("/redirect/plugins.json") {
+        Some("/example/plugins/releases/download/v1/plugins.json")
+    } else if path.ends_with("/redirect-other-origin/plugins.json") {
+        Some("http://127.0.0.1:1/example/plugins/releases/download/v1/plugins.json")
+    } else {
+        None
+    } {
+        return Response::builder()
+            .status(StatusCode::FOUND)
+            .header("location", location)
+            .body(Body::empty())
+            .unwrap();
+    }
     if path.ends_with("/upstream-error/plugins.json") {
         return Response::builder()
             .status(StatusCode::SERVICE_UNAVAILABLE)
@@ -610,13 +787,27 @@ fn build_fixtures(root: &Path) -> Fixtures {
     fs::write(
         fixtures.join("b/api.ts"),
         format!(
-            "{}\nexport {{ releaseVersion }} from \"./src/server/ops\";\n",
+            "{}\nexport {{ releaseVersion, openUpload }} from \"./src/server/ops\";\n",
             fs::read_to_string(fixtures.join("b/api.ts")).unwrap()
         ),
     )
     .unwrap();
     let ops = fixtures.join("b/src/server/ops.ts");
-    let original_ops = fs::read_to_string(&ops).unwrap();
+    fs::write(
+        fixtures.join("b/src/server/schema.ts"),
+        r#"import { defineSchema, defineTable, v } from "@tokamaq/sdk";
+        export default defineSchema({
+            items: defineTable({ source: v.string() }),
+            attachments: defineTable({ file: v.file() }),
+        });"#,
+    )
+    .unwrap();
+    let original_ops = format!(
+        "{}
+export const openUpload = mutation({{handler: (ctx) => ctx.storage.upload(\"attachments.file\")}});
+",
+        fs::read_to_string(&ops).unwrap()
+    );
     let config = fixtures.join("b/vite.config.ts");
     let original_config = fs::read_to_string(&config).unwrap();
     for rel in ["packages/build", "app", "tsconfig.json"] {
