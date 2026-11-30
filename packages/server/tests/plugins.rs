@@ -304,7 +304,7 @@ fn standalone_binary_exposes_only_authenticated_plugin_controls_and_cli() {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&token, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    let binary = env!("CARGO_BIN_EXE_tokamak-server");
+    let binary = env!("CARGO_BIN_EXE_tokamaq-server");
     let mut process = Process(
         std::process::Command::new(binary)
             .arg("--local-dir")
@@ -458,7 +458,7 @@ fn build_source(installation: &Installation, plugin: Option<Value>) -> PathBuf {
 fn write_server_config(source: &std::path::Path) {
     std::fs::write(
         source.join("src/server/tsconfig.json"),
-        r#"{"extends":"@tokamak/sdk/tsconfig.server.json"}"#,
+        r#"{"extends":"@tokamaq/sdk/tsconfig.server.json"}"#,
     )
     .unwrap();
 }
@@ -469,11 +469,11 @@ fn write_build_source(source: &std::path::Path, plugin: Option<Value>, ui: bool)
         .canonicalize()
         .unwrap();
     std::fs::create_dir_all(source.join("src/server")).unwrap();
-    std::fs::create_dir_all(source.join("node_modules/@tokamak")).unwrap();
+    std::fs::create_dir_all(source.join("node_modules/@tokamaq")).unwrap();
     for package in ["sdk", "build", "ui", "runtime"] {
         std::os::unix::fs::symlink(
             root.join("packages").join(package),
-            source.join("node_modules/@tokamak").join(package),
+            source.join("node_modules/@tokamaq").join(package),
         )
         .unwrap();
     }
@@ -484,7 +484,7 @@ fn write_build_source(source: &std::path::Path, plugin: Option<Value>, ui: bool)
     .unwrap();
     std::fs::write(
         source.join("src/server/ops.ts"),
-        "import { query } from '@tokamak/sdk'; export const answer = query({handler: () => 42});\n",
+        "import { query } from '@tokamaq/sdk'; export const answer = query({handler: () => 42});\n",
     )
     .unwrap();
     let mut options = json!({});
@@ -497,7 +497,7 @@ fn write_build_source(source: &std::path::Path, plugin: Option<Value>, ui: bool)
     std::fs::write(
         source.join("vite.config.ts"),
         format!(
-            r#"import {{tokamak}} from "@tokamak/build/vite"; export default {{plugins:[tokamak({options})]}};"#
+            r#"import {{tokamaq}} from "@tokamaq/build/vite"; export default {{plugins:[tokamaq({options})]}};"#
         ),
     )
     .unwrap();
@@ -521,7 +521,7 @@ fn write_build_source(source: &std::path::Path, plugin: Option<Value>, ui: bool)
         std::fs::create_dir_all(source.join("src/client")).unwrap();
         std::fs::write(
             source.join("src/client/tsconfig.json"),
-            r#"{"extends":"@tokamak/sdk/tsconfig.window.json"}"#,
+            r#"{"extends":"@tokamaq/sdk/tsconfig.window.json"}"#,
         )
         .unwrap();
     }
@@ -541,7 +541,7 @@ fn build_artifact(source: &std::path::Path) -> (bool, String) {
     let output = std::process::Command::new("proto")
         .args(["run", "bun", "--"])
         .env("PROTO_BUN_VERSION", bun)
-        .args(["node_modules/@tokamak/build/src/build.ts", "."])
+        .args(["node_modules/@tokamaq/build/src/build.ts", "."])
         .current_dir(source)
         .output()
         .unwrap();
@@ -563,20 +563,20 @@ fn out_of_tree_plugin_with_a_page_builds() {
     write_server_config(&source);
     std::fs::write(
         source.join("plugin.ts"),
-        r#"import {definePlugin} from "@tokamak/sdk"; export default definePlugin({id:"page",version:"1.0.0"});"#,
+        r#"import {definePlugin} from "@tokamaq/sdk"; export default definePlugin({id:"page",version:"1.0.0"});"#,
     )
     .unwrap();
     std::fs::write(
         source.join("src/client/api.tsx"),
-        r#"import {view} from "@tokamak/sdk/client";
-import {Button} from "@tokamak/ui";
+        r#"import {view} from "@tokamaq/sdk/client";
+import {Button} from "@tokamaq/ui";
 export const Page = view({route:"/hello"}, () => <Button class="text-ink">Hello</Button>);"#,
     )
     .unwrap();
     std::fs::write(
         source.join("src/client/styles.css"),
         r#"@import "tailwindcss/utilities.css" layer(utilities);
-@import "@tokamak/ui/theme.css" reference;"#,
+@import "@tokamaq/ui/theme.css" reference;"#,
     )
     .unwrap();
     let (success, output) = build_artifact(&source);
@@ -609,7 +609,7 @@ fn out_of_tree_plugin_uses_a_neighbour_plugin() {
     write_build_source(&owner, None, true);
     std::fs::write(
         owner.join("plugin.ts"),
-        r#"import {definePlugin} from "@tokamak/sdk"; export default definePlugin({id:"owner",version:"1.0.0"});"#,
+        r#"import {definePlugin} from "@tokamaq/sdk"; export default definePlugin({id:"owner",version:"1.0.0"});"#,
     )
     .unwrap();
     std::fs::write(
@@ -630,12 +630,12 @@ fn out_of_tree_plugin_uses_a_neighbour_plugin() {
     write_server_config(&consumer);
     std::fs::write(
         consumer.join("plugin.ts"),
-        r#"import {definePlugin} from "@tokamak/sdk"; export default definePlugin({id:"consumer",version:"1.0.0",depends:["owner"]});"#,
+        r#"import {definePlugin} from "@tokamaq/sdk"; export default definePlugin({id:"consumer",version:"1.0.0",depends:["owner"]});"#,
     )
     .unwrap();
     std::fs::write(
         consumer.join("src/server/ops.ts"),
-        r#"import {action} from "@tokamak/sdk";
+        r#"import {action} from "@tokamaq/sdk";
 import {api} from "plugin:owner/server";
 export const read = action({handler: ctx => ctx.use(api).answer({})});"#,
     )
@@ -1021,7 +1021,7 @@ fn assert_authenticated_plugin_controls(base: &str, binary: &str, local: &std::p
             for command in [vec!["plugin", "list"], vec!["plugin", "reload", "b"]] {
                 let output = std::process::Command::new(binary)
                     .args(command)
-                    .env("TOKAMAK_SERVER_DIR", local)
+                    .env("TOKAMAQ_SERVER_DIR", local)
                     .output()
                     .unwrap();
                 assert!(
@@ -1162,7 +1162,7 @@ async fn removing_a_plugin_clears_its_saved_window_state() {
             .sender()
             .request(Request::Mutation {
                 id: 1,
-                name: "tokamak:writeWindowState".into(),
+                name: "tokamaq:writeWindowState".into(),
                 args: json!({"plugin": plugin, "key": "pins", "value": [plugin]}),
             })
             .unwrap();
@@ -1199,7 +1199,7 @@ async fn startup_removes_hash_only_window_state_and_keeps_owned_rows() {
     let data = tempfile::tempdir().unwrap();
     let storage = || Storage::Disk(data.path().join("db"));
     let database = Database::open(storage()).await.unwrap();
-    let table = DataSpace::plugin("tokamak.host")
+    let table = DataSpace::plugin("tokamaq.host")
         .unwrap()
         .table(&Table::new("window_state").unwrap())
         .unwrap();
@@ -1235,7 +1235,7 @@ async fn read_window_state(session: &mut Session, plugin: &str, key: &str) -> Va
         .sender()
         .request(server::protocol::Request::Query {
             id: 1,
-            name: "tokamak:readWindowState".into(),
+            name: "tokamaq:readWindowState".into(),
             args: json!({"plugin": plugin, "key": key}),
         })
         .unwrap();
@@ -1333,7 +1333,7 @@ async fn save_member_pins(session: &mut Session, name: &str) {
         .sender()
         .request(server::protocol::Request::Mutation {
             id: 2,
-            name: "tokamak:writeWindowState".into(),
+            name: "tokamaq:writeWindowState".into(),
             args: json!({"plugin":"notes","key":"pins","value":[name]}),
         })
         .unwrap();
@@ -1371,19 +1371,19 @@ async fn revoke_member_over_http(address: std::net::SocketAddr, owner: &str, id:
 }
 
 #[test]
-fn plugin_create_makes_a_plugin_that_builds_in_tokamak_plugins() {
+fn plugin_create_makes_a_plugin_that_builds_in_tokamaq_plugins() {
     let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .unwrap();
-    // A tokamak-plugins layout: plugins/<id> and the links setup.sh makes in
+    // A tokamaq-plugins layout: plugins/<id> and the links setup.sh makes in
     // the repository's node_modules, pointing into this checkout.
     let repo = tempfile::tempdir().unwrap();
     for (name, target) in [
-        ("@tokamak/sdk", "packages/sdk"),
-        ("@tokamak/build", "packages/build"),
-        ("@tokamak/ui", "packages/ui"),
-        ("@tokamak/runtime", "packages/runtime"),
+        ("@tokamaq/sdk", "packages/sdk"),
+        ("@tokamaq/build", "packages/build"),
+        ("@tokamaq/ui", "packages/ui"),
+        ("@tokamaq/runtime", "packages/runtime"),
         ("solid-js", "packages/build/node_modules/solid-js"),
         ("@solidjs/web", "packages/build/node_modules/@solidjs/web"),
         ("tailwindcss", "packages/ui/node_modules/tailwindcss"),
@@ -1397,7 +1397,7 @@ fn plugin_create_makes_a_plugin_that_builds_in_tokamak_plugins() {
     let folder = repo.path().join("plugins/hello");
     std::fs::create_dir_all(folder.parent().unwrap()).unwrap();
     let create = || {
-        std::process::Command::new(env!("CARGO_BIN_EXE_tokamak-server"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_tokamaq-server"))
             .args(["plugin", "create"])
             .arg(&folder)
             .output()
@@ -1412,17 +1412,17 @@ fn plugin_create_makes_a_plugin_that_builds_in_tokamak_plugins() {
     let skill = std::fs::read_to_string(folder.join("SKILL.md")).unwrap();
     assert_eq!(
         skill,
-        std::fs::read_to_string(workspace.join("skills/develop-tokamak-plugin/SKILL.md")).unwrap()
+        std::fs::read_to_string(workspace.join("skills/develop-tokamaq-plugin/SKILL.md")).unwrap()
     );
     let package = std::fs::read_to_string(folder.join("package.json")).unwrap();
-    assert!(!package.contains("@tokamak/"), "{package}");
+    assert!(!package.contains("@tokamaq/"), "{package}");
     assert!(!create().status.success());
     assert_eq!(
         std::fs::read_to_string(folder.join("SKILL.md")).unwrap(),
         skill
     );
 
-    // Build it as tokamak-plugins does: from the repository root, with the
+    // Build it as tokamaq-plugins does: from the repository root, with the
     // builder found through the link. A temp folder has no .prototools, so
     // pass the checkout's pinned Bun version to proto directly.
     let tools = std::fs::read_to_string(workspace.join(".prototools")).unwrap();
@@ -1434,7 +1434,7 @@ fn plugin_create_makes_a_plugin_that_builds_in_tokamak_plugins() {
     let built = std::process::Command::new("proto")
         .args(["run", "bun", "--"])
         .env("PROTO_BUN_VERSION", bun)
-        .args(["node_modules/@tokamak/build/src/build.ts", "plugins/hello"])
+        .args(["node_modules/@tokamaq/build/src/build.ts", "plugins/hello"])
         .current_dir(repo.path())
         .output()
         .unwrap();
@@ -1684,7 +1684,7 @@ async fn start_plugin_catalog_server(root: &Installation) -> (Process, String, r
         std::fs::set_permissions(&token, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
     let mut process = Process(
-        std::process::Command::new(env!("CARGO_BIN_EXE_tokamak-server"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_tokamaq-server"))
             .arg("--local-dir")
             .arg(&local)
             .arg("--plugins")

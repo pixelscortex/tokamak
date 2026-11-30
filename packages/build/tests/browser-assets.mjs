@@ -7,9 +7,9 @@ import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 const workspace = resolve(import.meta.dir, "../../..");
-const directory = await mkdtemp(resolve(tmpdir(), "tokamak-browser-assets-"));
+const directory = await mkdtemp(resolve(tmpdir(), "tokamaq-browser-assets-"));
 const fixture = resolve(workspace, "packages/build/tests/fixtures/browser");
-const binary = resolve(workspace, "target/debug/tokamak-server");
+const binary = resolve(workspace, "target/debug/tokamaq-server");
 const built = spawnSync("proto", ["run", "bun", "--", "packages/build/src/build.ts", fixture], {
   cwd: workspace,
   stdio: "inherit",
@@ -55,7 +55,7 @@ try {
       stdio: ["ignore", "ignore", "inherit"],
       env: {
         ...process.env,
-        ...(mode === "configured" ? { TOKAMAK_ALLOWED_ORIGINS: "http://configured.example" } : {}),
+        ...(mode === "configured" ? { TOKAMAQ_ALLOWED_ORIGINS: "http://configured.example" } : {}),
       },
     });
     const exited = new Promise((resolve) => child.on("exit", resolve));
@@ -127,7 +127,7 @@ try {
         await curl(plugin.uiUrl, origin, 401, "");
         await curl(plugin.uiUrl, origin, 401, "", `?token=${token}`);
       } else {
-        await Bun.write("/tmp/tokamak-plugin-catalog-example.json", JSON.stringify(catalog, null, 2));
+        await Bun.write("/tmp/tokamaq-plugin-catalog-example.json", JSON.stringify(catalog, null, 2));
       }
       const ws = `${base.replace("http://", "ws://")}/ws`;
       await websocket(ws, origin, true, token);

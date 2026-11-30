@@ -11,7 +11,7 @@ import {
   type Id,
   type ApiFromModule,
   type FunctionReference,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 
 const self = createApi<{ ops: ApiFromModule<typeof import("./ops")> }>("a");
 import {

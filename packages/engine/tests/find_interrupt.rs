@@ -4,7 +4,7 @@
 //! array later freed the dangling element and the process segfaulted.
 //!
 //! The fix is a one-line patch carried in `vendor/rquickjs-sys` (see
-//! `TOKAMAK_PATCHES.md` there). A regression is a SIGSEGV, which would kill the
+//! `TOKAMAQ_PATCHES.md` there). A regression is a SIGSEGV, which would kill the
 //! whole test harness and hide every other result, so each method runs in a
 //! child process and the parent asserts the child was not killed by a signal.
 use engine::{Bundle, Error, Limits, OpRegistry, Pool, PoolConfig};

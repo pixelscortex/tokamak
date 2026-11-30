@@ -99,7 +99,7 @@ function writeValue(value: unknown): JsonObject {
   return jsonSnapshot(value) as JsonObject;
 }
 
-const rangeState = Symbol("tokamak.indexRange");
+const rangeState = Symbol("tokamaq.indexRange");
 interface RangeState {
   owner: object;
   eq: EqualityClause[];

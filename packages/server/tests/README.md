@@ -36,7 +36,7 @@ There are no added dependencies or enlarged native stacks.
 with the full plugin host. The suites build test fixtures; standalone Server
 fixtures that need local calls use a separate Runner for those calls. Tests for
 the individual plugins live in the
-[tokamak-plugins repository](https://github.com/pixelscortex/tokamak-plugins).
+[tokamaq-plugins repository](https://github.com/pixelscortex/tokamaq-plugins).
 
 The cloud build runs the server and action suites once with the actions-only
 host. Shared-server routing tests confirm the cloud Server can serve a window
@@ -45,7 +45,7 @@ Runner, its full host and the lifecycle test binary as positive controls.
 
 ## TKM7 transport and ownership acceptance
 
-`sdk_transport.rs` runs the same `TokamakClient` workflow in
+`sdk_transport.rs` runs the same `TokamaqClient` workflow in
 `sdk-transport-driver.mjs` through two real native sessions (a test-only stdio
 message bridge, no listener) and two real WebSockets connected to the shipped
 headless binary. It covers query/mutation kind enforcement, error correlation,
@@ -274,10 +274,10 @@ The same command with `CLAUDECODE=1 AI_AGENT=1` completed all 28 tasks in
 Build the release server and use the plugin host from the local test build:
 
 ```sh
-cargo build --locked -p tokamak-plugin-host
-cargo build --locked --release -p server --bin tokamak-server
-TOKAMAK_PLUGIN_HOST="$PWD/target/debug/tokamak-plugin-host" \
-  proto run bun -- packages/server/tests/triggers-driver.mjs target/release/tokamak-server --benchmark
+cargo build --locked -p tokamaq-plugin-host
+cargo build --locked --release -p server --bin tokamaq-server
+TOKAMAQ_PLUGIN_HOST="$PWD/target/debug/tokamaq-plugin-host" \
+  proto run bun -- packages/server/tests/triggers-driver.mjs target/release/tokamaq-server --benchmark
 ```
 
 The driver measures 201 SDK mutation round trips per case after 30 warmups.

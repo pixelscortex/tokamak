@@ -1,4 +1,4 @@
-import { hook } from "@tokamak/sdk";
+import { hook } from "@tokamaq/sdk";
 import { hookedAction, hookedPoint } from "plugin:machine-outsider/server";
 
 export const action = hook(hookedAction, { before: (_ctx, args) => args });

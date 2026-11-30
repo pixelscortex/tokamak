@@ -8,7 +8,7 @@ import { bearerHeaders } from "./auth";
  * answered, which is all "found the server" claims.
  */
 
-export type Reach = { ok: true; ms: number } | { ok: false; kind: "no-answer" | "not-tokamak"; ms: number };
+export type Reach = { ok: true; ms: number } | { ok: false; kind: "no-answer" | "not-tokamaq"; ms: number };
 
 export type Access = "accepted" | "rejected" | "unknown";
 
@@ -26,7 +26,7 @@ export async function reach(origin: string, options: ProbeOptions = {}): Promise
     try {
       const response = await fetch(url, { cache: "no-store", signal });
       if (response.ok && (await response.text()).trim() === "ok") return { ok: true, ms: ms() };
-      return { ok: false, kind: "not-tokamak", ms: ms() };
+      return { ok: false, kind: "not-tokamaq", ms: ms() };
     } catch {
       if (signal.aborted) return { ok: false, kind: "no-answer", ms: ms() };
     }

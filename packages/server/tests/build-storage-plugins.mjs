@@ -11,13 +11,13 @@ for (const id of ["storage-one", "storage-two"]) {
   await symlink(join(workspace, "app/node_modules"), join(root, "node_modules"), "dir");
   await writeFile(
     join(root, "plugin.ts"),
-    `import { definePlugin } from "@tokamak/sdk";
+    `import { definePlugin } from "@tokamaq/sdk";
 export default definePlugin({ id: "${id}", version: "1.0.0" });`,
   );
   await writeFile(
     join(root, "vite.config.ts"),
-    `import { tokamak } from ${JSON.stringify(join(workspace, "packages/build/src/vite.ts"))};
-export default { plugins: [tokamak({ ui: false })] };`,
+    `import { tokamaq } from ${JSON.stringify(join(workspace, "packages/build/src/vite.ts"))};
+export default { plugins: [tokamaq({ ui: false })] };`,
   );
   await cp(fixture, join(root, "src/server"), { recursive: true });
   const child = Bun.spawn([process.execPath, join(workspace, "packages/build/src/build.ts"), root], {

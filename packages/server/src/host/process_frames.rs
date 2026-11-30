@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use std::time::Duration;
-use tokamak_worker::WORKER_FRAME_BYTES;
+use tokamaq_worker::WORKER_FRAME_BYTES;
 use tokio::{
     io::{AsyncBufRead, AsyncBufReadExt, AsyncWriteExt},
     sync::mpsc,

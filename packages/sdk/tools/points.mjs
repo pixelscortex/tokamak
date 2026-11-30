@@ -138,7 +138,7 @@ export function discoverPoints(files, checker, definitions, warn = () => {}) {
   const references = [];
   function collect(node) {
     if (legacyPointCall(checker, node))
-      throw new Error(`${sourceLocation(node)}: Import point from "@tokamak/sdk" and write point(ctx, ...).`);
+      throw new Error(`${sourceLocation(node)}: Import point from "@tokamaq/sdk" and write point(ctx, ...).`);
     if (pointCall(checker, node)) calls.set(node, []);
     ts.forEachChild(node, collect);
   }
@@ -334,7 +334,7 @@ export function pointReferenceTypes(points, kind, namespace, qualified, aliases)
     .map(([name, { input, result }]) => {
       const argsType = render(input);
       const resultType = result ? render(result) : argsType;
-      return `readonly ${JSON.stringify(name)}: import("@tokamak/sdk").PointReference<${JSON.stringify(kind)}, ${argsType}, ${resultType}, ${JSON.stringify(namespace) ?? "string"}, ${JSON.stringify(`${qualified}#${name}`)}, ${!result}>;`;
+      return `readonly ${JSON.stringify(name)}: import("@tokamaq/sdk").PointReference<${JSON.stringify(kind)}, ${argsType}, ${resultType}, ${JSON.stringify(namespace) ?? "string"}, ${JSON.stringify(`${qualified}#${name}`)}, ${!result}>;`;
     })
     .join("")}} }`;
 }

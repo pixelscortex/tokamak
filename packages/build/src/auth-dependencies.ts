@@ -1,4 +1,4 @@
-import type { PluginDefinition } from "@tokamak/sdk";
+import type { PluginDefinition } from "@tokamaq/sdk";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { functionPlacement } from "../../sdk/tools/placement.mjs";
@@ -16,7 +16,7 @@ export function signInDependency(root: string, plugin: PluginDefinition, catalog
 
   const catalogs = new Set([
     catalog && resolve(root, catalog),
-    process.env.TOKAMAK_PLUGIN_DIR,
+    process.env.TOKAMAQ_PLUGIN_DIR,
     dirname(root),
   ]);
   for (const directory of catalogs) {

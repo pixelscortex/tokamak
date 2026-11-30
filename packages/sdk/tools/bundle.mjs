@@ -124,7 +124,7 @@ async function generateReferences(root, pluginRoot, files, modules, namespace, p
     const list = names?.length ? `[\n${names.map((name) => "  " + quote(name) + ",").join("\n")}\n]` : "[]";
     return (
       header +
-      `import { createApi${mapping ? ", type " + mapping : ""} } from "@tokamak/sdk";\n` +
+      `import { createApi${mapping ? ", type " + mapping : ""} } from "@tokamaq/sdk";\n` +
       aliases.join("") +
       `type References = ${type};\n` +
       `export const ${name}: References = createApi(${quote(namespace) ?? "undefined"}${names ? ", " + list : ""}${points && Object.keys(points).length ? `, ${quote(kinds)}, ${quote(points)}` : ""});\n`
@@ -287,7 +287,7 @@ export async function bundleFeature(folder, namespace, splitActions = namespace 
     }
     async function buildServer(naming, contents, plugins) {
       const built = await Bun.build({
-        entrypoints: ["tokamak-feature:entry"],
+        entrypoints: ["tokamaq-feature:entry"],
         target: "browser",
         format: "esm",
         splitting: false,
@@ -303,11 +303,11 @@ export async function bundleFeature(folder, namespace, splitActions = namespace 
           {
             name: "stable-feature-entry",
             setup(build) {
-              build.onResolve({ filter: /^tokamak-feature:entry$/ }, () => ({
+              build.onResolve({ filter: /^tokamaq-feature:entry$/ }, () => ({
                 path: "entry",
-                namespace: "tokamak-feature",
+                namespace: "tokamaq-feature",
               }));
-              build.onLoad({ filter: /.*/, namespace: "tokamak-feature" }, () => ({
+              build.onLoad({ filter: /.*/, namespace: "tokamaq-feature" }, () => ({
                 contents,
                 loader: "ts",
                 resolveDir: root,
@@ -317,7 +317,7 @@ export async function bundleFeature(folder, namespace, splitActions = namespace 
           {
             name: "portable-sdk",
             setup(build) {
-              build.onResolve({ filter: /^@tokamak\/sdk$/ }, () => ({
+              build.onResolve({ filter: /^@tokamaq\/sdk$/ }, () => ({
                 path: join(sdkRoot, "src/index.ts"),
               }));
             },
@@ -472,9 +472,9 @@ async function checkFeature(root, pluginRoot, temporary, generated, files, entry
   if (check.exitCode !== 0) {
     const diagnostics = (stdout + stderr).replace(/\x1b\[[0-9;]*m/g, "");
     const advice = [];
-    if (/Property 'local' does not exist on type .*TokamakClient/.test(diagnostics))
+    if (/Property 'local' does not exist on type .*TokamaqClient/.test(diagnostics))
       advice.push("Use client.action(...)");
-    if (/Property 'hasLocal' does not exist on type .*TokamakClient/.test(diagnostics))
+    if (/Property 'hasLocal' does not exist on type .*TokamaqClient/.test(diagnostics))
       advice.push("Call the action and handle the noMachine failure");
     if (
       /Property 'proc' does not exist on type .*?(?:Query|Mutation|Action)Context/.test(diagnostics) ||

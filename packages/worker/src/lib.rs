@@ -115,8 +115,8 @@ impl Process {
             .env_clear()
             .envs(env)
             .current_dir(cwd);
-        if let Some(heap) = std::env::var_os("TOKAMAK_PLUGIN_HOST_HEAP_MIB") {
-            command.env("TOKAMAK_PLUGIN_HOST_HEAP_MIB", heap);
+        if let Some(heap) = std::env::var_os("TOKAMAQ_PLUGIN_HOST_HEAP_MIB") {
+            command.env("TOKAMAQ_PLUGIN_HOST_HEAP_MIB", heap);
         }
         // Native remains open through spawn. Only this child keeps it across exec.
         let (child, containment, guardian) = spawn_group(command, Some(fd))?;
@@ -131,7 +131,7 @@ impl Process {
             executable
                 .parent()
                 .ok_or("Action process executable directory missing")?
-                .with_file_name("tokamak-server")
+                .with_file_name("tokamaq-server")
         } else {
             executable
         };
@@ -174,7 +174,7 @@ impl Process {
         let mut command = tokio::process::Command::new(host);
         command.args(mode).arg(code).env_clear().current_dir(cwd);
         if let Some(options) = inspection {
-            command.env("TOKAMAK_ACTION_INSPECT", options);
+            command.env("TOKAMAQ_ACTION_INSPECT", options);
         }
         let (child, containment, guardian) = spawn_group(command, None)
             .map_err(|error| format!("Launch {}: {error}", host.display()))?;

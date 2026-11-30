@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { action, v } from "@tokamak/sdk";
+import { action, v } from "@tokamaq/sdk";
 
 export const read = action({
   on: "caller",

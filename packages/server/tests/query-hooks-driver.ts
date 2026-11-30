@@ -4,7 +4,7 @@ import { createInterface } from "node:readline";
 import {
   InProcessTransport,
   RemoteFunctionError,
-  TokamakClient,
+  TokamaqClient,
   type Event,
   type Id,
 } from "../../sdk/src/index";
@@ -21,7 +21,7 @@ lines.on("line", (line) => {
   else deliver(message.event);
 });
 
-const client = new TokamakClient(
+const client = new TokamaqClient(
   new InProcessTransport({
     send: (request) => send({ request }),
     listen(onEvent) {
@@ -76,7 +76,7 @@ async function names_policy_errors_and_enforces_read_only_scope() {
       if (mode === "throw") {
         assert.equal(error.kind, "hookException");
         assert.equal(error.data, "policy threw: depth limit is just text");
-        assert.doesNotMatch(JSON.stringify(error), / at |policy\.ts|tokamak-module/);
+        assert.doesNotMatch(JSON.stringify(error), / at |policy\.ts|tokamaq-module/);
       }
       return true;
     });
@@ -288,7 +288,7 @@ async function mutation_hooks_transform_and_share_the_save() {
 }
 
 try {
-  if (process.env.TOKAMAK_HOOK_BENCHMARK === "1") {
+  if (process.env.TOKAMAQ_HOOK_BENCHMARK === "1") {
     const { measureHooks } = await import("./hook-measurement");
     await measureHooks(client);
   } else {

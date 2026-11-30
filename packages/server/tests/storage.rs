@@ -180,7 +180,7 @@ fn dir(root: &TempDir, name: &str) -> PathBuf {
 }
 
 fn host_table(name: &str) -> Table {
-    DataSpace::plugin("tokamak.host")
+    DataSpace::plugin("tokamaq.host")
         .unwrap()
         .table(&Table::new(name).unwrap())
         .unwrap()
@@ -935,10 +935,10 @@ async fn concurrent_patch_loses_even_with_the_current_offset() {
 }
 
 async fn storage_cli(root: &TempDir, offline: bool, remove: bool) -> String {
-    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_tokamak-server"));
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_tokamaq-server"));
     command
         .kill_on_drop(true)
-        .env("TOKAMAK_SERVER_DIR", root.path());
+        .env("TOKAMAQ_SERVER_DIR", root.path());
     if offline {
         command.arg("--data").arg(root.path().join("db"));
     }

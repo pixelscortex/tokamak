@@ -59,12 +59,12 @@ test("removing the selected server falls back to This Mac and forgets its token"
 
 test("a page served by a hosted server has only that server, with the token it saved before", async () => {
   localStorage.setItem(hostedTokenKey, "saved-before");
-  const { servers, dispose } = make({ origin: "https://tokamak.example.app" });
+  const { servers, dispose } = make({ origin: "https://tokamaq.example.app" });
   expect(servers.canAdd).toBe(false);
   expect(servers.list()).toEqual([
-    expect.objectContaining({ id: "origin", kind: "origin", name: "tokamak", token: "saved-before" }),
+    expect.objectContaining({ id: "origin", kind: "origin", name: "tokamaq", token: "saved-before" }),
   ]);
-  join(servers, "https://tokamak.example.app", "replaced");
+  join(servers, "https://tokamaq.example.app", "replaced");
   flush();
   expect(await servers.endpointOf(servers.current())).toMatchObject({ token: "replaced" });
   expect(localStorage.getItem(hostedTokenKey)).toBe("replaced");

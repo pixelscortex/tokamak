@@ -7,8 +7,8 @@ import { startRunner } from "../fake-agent/start-runner";
 interface DesktopWindow {
   isTauri: boolean;
   __TAURI_INTERNALS__: unknown;
-  __tokamakDesktop(command: string, args: Record<string, unknown>): Promise<unknown>;
-  __tokamakDesktopEvent(channel: number, payload: unknown): void;
+  __tokamaqDesktop(command: string, args: Record<string, unknown>): Promise<unknown>;
+  __tokamaqDesktopEvent(channel: number, payload: unknown): void;
 }
 
 /**
@@ -33,13 +33,13 @@ export async function asDesktop(
   readonly revealed: number;
 }> {
   // Inside the run's folder, which the runner removes at the end.
-  const plugins = options.plugins ?? process.env.TOKAMAK_PLUGIN_DIR!;
-  const scratch = await mkdtemp(join(dirname(process.env.TOKAMAK_PLUGIN_DIR!), "desktop-"));
+  const plugins = options.plugins ?? process.env.TOKAMAQ_PLUGIN_DIR!;
+  const scratch = await mkdtemp(join(dirname(process.env.TOKAMAQ_PLUGIN_DIR!), "desktop-"));
   const home = join(scratch, "home");
   await mkdir(home);
   const binary = resolve(
     import.meta.dirname,
-    `../../target/debug/tokamak-runner${process.platform === "win32" ? ".exe" : ""}`,
+    `../../target/debug/tokamaq-runner${process.platform === "win32" ? ".exe" : ""}`,
   );
   const boot = () =>
     startRunner({
@@ -58,16 +58,16 @@ export async function asDesktop(
   const listening = new Map<string, () => void>();
 
   await context.exposeBinding(
-    "__tokamakDesktop",
+    "__tokamaqDesktop",
     async ({ page }, command: string, args: { events: number; url?: string }) => {
       switch (command) {
-        case "tokamak_endpoint":
+        case "tokamaq_endpoint":
           return runner.endpoint;
         case "quit_listen": {
           let index = 0;
           quitChannel = (message) =>
             page.evaluate(
-              ([id, payload]) => (window as unknown as DesktopWindow).__tokamakDesktopEvent(id, payload),
+              ([id, payload]) => (window as unknown as DesktopWindow).__tokamaqDesktopEvent(id, payload),
               [args.events, { index: index++, message }] as const,
             );
           return null;
@@ -112,8 +112,8 @@ export async function asDesktop(
     const scope = window as unknown as DesktopWindow;
     scope.isTauri = true;
     // Desktop tests open their target view directly instead of going through the welcome page.
-    localStorage.setItem("tokamak.welcomed", "1");
-    scope.__tokamakDesktopEvent = (channel: number, payload: unknown) => callbacks.get(channel)?.(payload);
+    localStorage.setItem("tokamaq.welcomed", "1");
+    scope.__tokamaqDesktopEvent = (channel: number, payload: unknown) => callbacks.get(channel)?.(payload);
     scope.__TAURI_INTERNALS__ = {
       transformCallback(callback: (payload: unknown) => void) {
         callbacks.set(++id, callback);
@@ -132,7 +132,7 @@ export async function asDesktop(
               : value,
           ]),
         );
-        return scope.__tokamakDesktop(command, plain);
+        return scope.__tokamaqDesktop(command, plain);
       },
     };
   });

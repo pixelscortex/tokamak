@@ -9,7 +9,7 @@ type P1 = Extract<NonNullable<{
 }>, object>;
 type P2 = Extract<NonNullable<Parameters<typeof import("../api")["AttributeScreen"]>[0]>, object>;
 type P3 = Extract<NonNullable<P2 & { readonly $row: { readonly item: string; readonly index: () => number } }>, object>;
-export declare const find: import("@tokamak/sdk/client").ScreenFind<{
+export declare const find: import("@tokamaq/sdk/client").ScreenFind<{
   "button": P1;
   "main": P2;
   "attr-root": P2;

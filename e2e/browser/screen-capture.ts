@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { screenTree } from "./screen-tree";
 
-export const out = process.env.TOKAMAK_SCREENS;
+export const out = process.env.TOKAMAQ_SCREENS;
 
 // Each screenshot also writes the drawn tree (screen-tree.ts) for the Paper copy of the app.
 export async function shot(page: Page, name: string) {

@@ -134,7 +134,7 @@ impl Transaction {
 
             let core = &tx.state.storage;
             tx.inner
-                .get_or_add_tb(None, "tokamak", "tokamak", &rid.table, None)
+                .get_or_add_tb(None, "tokamaq", "tokamaq", &rid.table, None)
                 .await?;
             tx.indexes(None, Some(&row)).await?;
             tx.inner

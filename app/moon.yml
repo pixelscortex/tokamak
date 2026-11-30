@@ -20,7 +20,7 @@ tasks:
       cache: false
       mutex: "cargo"
   server-build:
-    command: "cargo build --locked -p server -p tokamak-plugin-host"
+    command: "cargo build --locked -p server -p tokamaq-plugin-host"
     options:
       cache: false
       mutex: "cargo"

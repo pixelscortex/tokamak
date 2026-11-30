@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { action, v } from "@tokamak/sdk";
+import { action, v } from "@tokamaq/sdk";
 
 function check(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);

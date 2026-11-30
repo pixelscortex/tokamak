@@ -1,4 +1,4 @@
-import { Button, Dialog, Menu, Select, Tooltip } from "@tokamak/ui";
+import { Button, Dialog, Menu, Select, Tooltip } from "@tokamaq/ui";
 
 export const TextStyleInButton = (props: { showActions: boolean }) => (
   <>

@@ -112,7 +112,7 @@ async fn sixty_four_calls_to_a_two_mib_bundle_all_succeed() {
 
 fn large_bundle() -> std::path::PathBuf {
     let directory =
-        std::env::temp_dir().join(format!("tokamak-action-test-{}", std::process::id()));
+        std::env::temp_dir().join(format!("tokamaq-action-test-{}", std::process::id()));
     std::fs::create_dir_all(&directory).unwrap();
     let path = directory.join("large.js");
     let data = "x".repeat(2 * 1024 * 1024);

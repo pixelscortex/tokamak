@@ -1,4 +1,4 @@
-import { createFunctions, v } from "@tokamak/sdk";
+import { createFunctions, v } from "@tokamaq/sdk";
 import schema from "./schema";
 import { createRecord } from "./createRecord";
 const { query, mutation } = createFunctions(schema);

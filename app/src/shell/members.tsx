@@ -1,4 +1,4 @@
-import { Avatar, Button, Dialog, icons, Menu } from "@tokamak/ui";
+import { Avatar, Button, Dialog, icons, Menu } from "@tokamaq/ui";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { Endpoint } from "../host/endpoint";

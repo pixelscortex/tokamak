@@ -21,7 +21,7 @@ export async function triggerFixtures(
     owner,
     "triggers.ts",
     `
-    import { createFunctions, createTrigger, v } from "@tokamak/sdk";
+    import { createFunctions, createTrigger, v } from "@tokamaq/sdk";
     import { api } from "./_generated/api";
     import { internal } from "./_generated/internal";
     import schema from "./schema";
@@ -66,7 +66,7 @@ export async function triggerFixtures(
     ${
       ownerStages
         ? `export const keepLooping = trigger("loopA", async (ctx, change) => {
-      const id: import("@tokamak/sdk").Id<"loopA"> = change.id;
+      const id: import("@tokamaq/sdk").Id<"loopA"> = change.id;
       if (id) await ctx.db.insert("loopB", {});
     });`
         : ""
@@ -94,7 +94,7 @@ export async function triggerFixtures(
     dependent,
     "schema.ts",
     `
-    import { defineSchema, defineTable, v } from "@tokamak/sdk";
+    import { defineSchema, defineTable, v } from "@tokamaq/sdk";
     import { tables } from "plugin:owner/tables";
     export default defineSchema({
       links: defineTable({ item: ${depends === undefined && table === "items" ? "v.ref(tables.items)" : "v.string()"} }),
@@ -109,7 +109,7 @@ export async function triggerFixtures(
     dependent,
     "rows.ts",
     `
-    import { createFunctions, createTrigger, v, type Id, type TableDocument } from "@tokamak/sdk";
+    import { createFunctions, createTrigger, v, type Id, type TableDocument } from "@tokamaq/sdk";
     import { api as owner } from "plugin:owner/server";
     import { tables } from "plugin:owner/tables";
     import schema from "./schema";
@@ -181,7 +181,7 @@ export async function triggerFixtures(
       leaf,
       "audit.ts",
       `
-      import { createTrigger, createFunctions } from "@tokamak/sdk";
+      import { createTrigger, createFunctions } from "@tokamaq/sdk";
       import schema from "./schema";
       const trigger = createTrigger(schema);
       const { query } = createFunctions(schema);
@@ -195,7 +195,7 @@ export async function triggerFixtures(
       leaf,
       "schema.ts",
       `
-      import { defineSchema, defineTable, v } from "@tokamak/sdk";
+      import { defineSchema, defineTable, v } from "@tokamaq/sdk";
       import { tables } from "plugin:dependent/tables";
       export default defineSchema({
         leaves: defineTable({ link: v.optional(v.ref(tables.links)) }),

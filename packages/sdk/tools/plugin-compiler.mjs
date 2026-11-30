@@ -3,7 +3,7 @@ import ts from "typescript";
 import { relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const generated = (root) => resolve(root, ".tokamak/types");
+export const generated = (root) => resolve(root, ".tokamaq/types");
 
 export function serverConfigPath(directory, pluginRoot) {
   return (

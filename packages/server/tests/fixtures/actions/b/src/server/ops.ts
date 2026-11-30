@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { action, mutation, query, v, createApi } from "@tokamak/sdk";
+import { action, mutation, query, v, createApi } from "@tokamaq/sdk";
 import { actionLoop, callLoop } from "../contracts";
 import { readCall, writeCall } from "plugin:record/server";
 
@@ -13,7 +13,7 @@ export const waitThroughReload = action({
     return ctx.runQuery(b.ops.publicRead, {});
   },
 });
-const b = createApi<{ ops: { publicRead: import("@tokamak/sdk").FunctionReference<"query", {}, string> } }>(
+const b = createApi<{ ops: { publicRead: import("@tokamaq/sdk").FunctionReference<"query", {}, string> } }>(
   "b",
 );
 export const privateRead = query({ handler: () => "private" });

@@ -1,1 +1,1 @@
-export * from "@tokamak/runtime/router";
+export * from "@tokamaq/runtime/router";

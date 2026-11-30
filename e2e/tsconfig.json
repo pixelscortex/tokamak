@@ -3,7 +3,7 @@
   "compilerOptions": {
     "types": ["node"],
     "paths": {
-      "@tokamak/sdk": ["../packages/sdk/src/index.ts"]
+      "@tokamaq/sdk": ["../packages/sdk/src/index.ts"]
     },
     "lib": ["ES2022", "DOM"],
     "skipLibCheck": true,

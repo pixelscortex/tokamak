@@ -23,7 +23,7 @@ const screen = `
 `;
 const manifest = async (path) => JSON.parse(await readFile(resolve(path, "dist/manifest.json"), "utf8"));
 const imports = `
-  import { after, append, attach, attrs, before, hide, prepend, layer } from "@tokamak/sdk/client";
+  import { after, append, attach, attrs, before, hide, prepend, layer } from "@tokamaq/sdk/client";
   import * as owner from "plugin:owner/client";
 `;
 

@@ -1,5 +1,5 @@
 import { onCleanup } from "solid-js";
-import type { Shortcuts } from "@tokamak/sdk/client";
+import type { Shortcuts } from "@tokamaq/sdk/client";
 
 const apple = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 

@@ -9,7 +9,7 @@ storage/
 └── uploads/<upload id>.part
 ```
 
-The coordinator owns two tables in `tokamak.host`. `storage_files` stores the
+The coordinator owns two tables in `tokamaq.host`. `storage_files` stores the
 file id, owning plugin and field, optional path and name, MIME type, size,
 lowercase hex SHA-256 and creation time. `storage_uploads` stores the upload id,
 target plugin and field, optional path and name, size limit and accepted MIME
@@ -44,18 +44,18 @@ moved into place before the file record is committed and the upload record is
 removed. A failed commit removes the moved bytes. An upload that exceeds a size
 limit (`413`) or fails the type check (`415`) cannot be resumed (`410`).
 
-- `tokamak-server storage uploads` prints one line per unfinished upload:
+- `tokamaq-server storage uploads` prints one line per unfinished upload:
   plugin, field, path, received bytes, total length, opening time (Unix
   milliseconds), and state. A dash means no path or no known length.
-- `tokamak-server storage uploads --remove` removes those records and their
+- `tokamaq-server storage uploads --remove` removes those records and their
   parts, cancels any active writers, and prints the count. It leaves published
   files alone. There is no automatic cleanup.
 
 The commands use the running local server's discovery and credential, like
-`plugin list`. `TOKAMAK_SERVER_DIR` selects the local directory. If there is no
+`plugin list`. `TOKAMAQ_SERVER_DIR` selects the local directory. If there is no
 discovery file, they open that directory's stopped `store` database directly.
 For a stopped standalone server or stale discovery, run
-`tokamak-server --data <database-path> storage uploads [--remove]`. A running
+`tokamaq-server --data <database-path> storage uploads [--remove]`. A running
 standalone server without local discovery must be stopped first.
 
 `GET` and `HEAD /storage/files/<id>` require only the link. Downloads stream

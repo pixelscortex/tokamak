@@ -17,7 +17,7 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 
 pub const PATH: &str = "/machine";
-pub const STAGE_PLANS_HEADER: &str = "x-tokamak-runner-plans";
+pub const STAGE_PLANS_HEADER: &str = "x-tokamaq-runner-plans";
 pub const STAGE_PLANS: &str = "hooks-and-points";
 pub const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
 pub const HEARTBEAT_LIMIT: Duration = Duration::from_secs(15);
@@ -32,8 +32,8 @@ pub fn heartbeat() -> (Duration, Duration) {
             .filter(|&ms| ms > 0)
             .map_or(default, Duration::from_millis)
     }
-    let interval = setting("TOKAMAK_MACHINE_HEARTBEAT_INTERVAL_MS", HEARTBEAT_INTERVAL);
-    let limit = setting("TOKAMAK_MACHINE_HEARTBEAT_LIMIT_MS", HEARTBEAT_LIMIT);
+    let interval = setting("TOKAMAQ_MACHINE_HEARTBEAT_INTERVAL_MS", HEARTBEAT_INTERVAL);
+    let limit = setting("TOKAMAQ_MACHINE_HEARTBEAT_LIMIT_MS", HEARTBEAT_LIMIT);
     if interval < limit {
         (interval, limit)
     } else {

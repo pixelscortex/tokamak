@@ -6,7 +6,7 @@
  * and Stop and quit runs each blocker's `stop` before the app closes:
  *
  * ```ts
- * import { onQuit } from "@tokamak/sdk/client";
+ * import { onQuit } from "@tokamaq/sdk/client";
  * onQuit(async () =>
  *   (await running()).length ? { message: "Claude is still working in 1 thread", stop: stopAll } : undefined,
  * );
@@ -24,7 +24,7 @@ export interface QuitBlocker {
 export type QuitCheck = () => QuitBlocker | undefined | Promise<QuitBlocker | undefined>;
 
 // Kept on globalThis: the app and every plugin bundle must reach the same checks.
-const KEY = Symbol.for("tokamak.quitChecks");
+const KEY = Symbol.for("tokamaq.quitChecks");
 
 function checks(): Set<QuitCheck> {
   const scope = globalThis as typeof globalThis & { [KEY]?: Set<QuitCheck> };

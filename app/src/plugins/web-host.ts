@@ -4,7 +4,7 @@ import {
   windowStateModule,
   windowStateStorage,
   type WindowStateTransport,
-} from "@tokamak/sdk/window-state-host";
+} from "@tokamaq/sdk/window-state-host";
 import { createSignal } from "solid-js";
 import { parse } from "virtual:plugin-lexer";
 import type { ModuleExports, PluginManifest, PluginModuleHost } from "../../../packages/runtime/js/plugins";
@@ -181,7 +181,7 @@ export class WebPluginHost implements PluginModuleHost {
     const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
       byte.toString(16).padStart(2, "0"),
     ).join("");
-    const source = `import { claimWindowState } from "@tokamak/sdk/window-state-host";
+    const source = `import { claimWindowState } from "@tokamaq/sdk/window-state-host";
 export default claimWindowState(${JSON.stringify(key)});`;
     generation.stateUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
     generation.urls.add(generation.stateUrl);

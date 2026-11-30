@@ -1,7 +1,7 @@
 /** Manifest-first loading and generation retirement. No UI asset is requested
  * until load() is called by a contribution or a cross-plugin import. */
 import { createMemo, createSignal } from "solid-js";
-import type { JsonValue } from "@tokamak/sdk";
+import type { JsonValue } from "@tokamaq/sdk";
 type ContributionKind = "component-action" | "view";
 export type ModuleExports = Readonly<Record<string, unknown>>;
 export interface PluginModuleHost {

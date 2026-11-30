@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { Dialog, Menu, Select, Tooltip, icons } from "@tokamak/ui";
+import { Dialog, Menu, Select, Tooltip, icons } from "@tokamaq/ui";
 import { CommandList } from "./command.tsx";
 import { Caption, Section } from "./frame.tsx";
 

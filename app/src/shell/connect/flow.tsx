@@ -1,7 +1,7 @@
 import { Match, Switch, createSignal, onCleanup, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Region } from "@tokamak/sdk/client";
-import { Icon, icons } from "@tokamak/ui";
+import { Region } from "@tokamaq/sdk/client";
+import { Icon, icons } from "@tokamaq/ui";
 import { nameFromHost, parseInvite, type ParsedInvite, type ServerAddress } from "../../host/invite";
 import { discoverSignIn, exchangeOwnerKey } from "../../host/sign-in";
 import { checkAccess, reach } from "../../host/reach";

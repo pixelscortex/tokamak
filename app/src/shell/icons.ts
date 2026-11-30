@@ -1,4 +1,4 @@
-// Remix Icon 4.9.1 line paths (Apache-2.0) the shell needs beyond @tokamak/ui's set.
+// Remix Icon 4.9.1 line paths (Apache-2.0) the shell needs beyond @tokamaq/ui's set.
 export const shellIcons = {
   sidebar:
     "M21 3C21.552 3 22 3.448 22 4V20C22 20.552 21.552 21 21 21H3C2.448 21 2 20.552 2 20V4C2 3.448 2.448 3 3 3H21ZM7 5H4V19H7V5ZM20 5H9V19H20V5Z",

@@ -34,7 +34,7 @@ test("negative margin is denied on primitives even with a variant", () => {
   const { status, out } = lint("negative-margin-primitive.tsx");
   expect(status).not.toBe(0);
   expect(out.match(/: error /g)).toHaveLength(2);
-  expect(out.match(/tokamak\(no-negative-margin\)/g)).toHaveLength(2);
+  expect(out.match(/tokamaq\(no-negative-margin\)/g)).toHaveLength(2);
   expect(out).toContain('"-ms-3" is a negative margin');
   expect(out).toContain('"hover:-mb-2" is a negative margin');
 });
@@ -46,15 +46,15 @@ test.each([
 ] as const)("%s fails with %s and names the alternative", (fixture, rule, alternative, count) => {
   const { status, out } = lint(fixture);
   expect(status).not.toBe(0);
-  expect(out.split(`tokamak(${rule})`)).toHaveLength(count + 1);
+  expect(out.split(`tokamaq(${rule})`)).toHaveLength(count + 1);
   expect(out).toContain(alternative);
 });
 
 test("class rules read helper calls, branches and complete template tokens", () => {
   const { status, out } = lint("class-expressions.tsx");
   expect(status).not.toBe(0);
-  expect(out.match(/tokamak\(no-negative-margin\)/g)).toHaveLength(3);
-  expect(out.match(/tokamak\(no-text-style-in-button\)/g)).toHaveLength(3);
+  expect(out.match(/tokamaq\(no-negative-margin\)/g)).toHaveLength(3);
+  expect(out.match(/tokamaq\(no-text-style-in-button\)/g)).toHaveLength(3);
   for (const token of ["hover:-mt-2", "-mx-2", "-ms-3", "lowercase", "uppercase", "underline"]) {
     expect(out).toContain(`"${token}"`);
   }

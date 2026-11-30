@@ -1,7 +1,7 @@
 import { createMemo, createSignal, createUniqueId, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import type { User } from "@tokamak/sdk";
-import { Button, Icon } from "@tokamak/ui";
+import type { User } from "@tokamaq/sdk";
+import { Button, Icon } from "@tokamaq/ui";
 import { bearerHeaders } from "../host/auth";
 import { readSnapshots } from "../host/snapshots";
 import type { Endpoint } from "../host/endpoint";

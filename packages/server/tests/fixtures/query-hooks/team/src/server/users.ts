@@ -1,5 +1,5 @@
 import { directory } from "../contracts";
-import { createFunctions, v } from "@tokamak/sdk";
+import { createFunctions, v } from "@tokamaq/sdk";
 import schema from "./schema";
 import { api } from "./_generated/api";
 import { internal } from "./_generated/internal";

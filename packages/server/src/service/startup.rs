@@ -377,11 +377,11 @@ async fn initialize_standalone_schema(
 }
 
 fn action_startup() -> Result<Option<Arc<crate::host::action_process::Supervisor>>, Error> {
-    if tokamak_worker::require_plugin_platform(std::env::consts::OS).is_err() {
+    if tokamaq_worker::require_plugin_platform(std::env::consts::OS).is_err() {
         return Ok(None);
     }
-    let host = tokamak_worker::Process::action_host_path().map_err(Error::Invalid)?;
-    let heap = tokamak_worker::configured_action_heap_bytes().map_err(Error::Invalid)?;
+    let host = tokamaq_worker::Process::action_host_path().map_err(Error::Invalid)?;
+    let heap = tokamaq_worker::configured_action_heap_bytes().map_err(Error::Invalid)?;
     Ok(Some(crate::host::action_process::Supervisor::new(
         host, heap,
     )))

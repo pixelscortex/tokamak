@@ -1,4 +1,4 @@
-// Fails the build when a public export of @tokamak/sdk (or its Solid entry)
+// Fails the build when a public export of @tokamaq/sdk (or its Solid entry)
 // has no <api-declaration> or <auto-type-table> on an SDK reference page.
 // Signatures regenerate on every build; this keeps the list of them complete.
 import { readdir, readFile } from "node:fs/promises";

@@ -14,7 +14,7 @@ try {
     await cp(new URL(`./fixtures/actions/${id}/`, import.meta.url), join(root, id), { recursive: true });
   await cp(join(workspace, "packages/server/tests/fixtures/record"), join(root, "record"), {
     recursive: true,
-    filter: (path) => !["dist", "_generated", "node_modules", ".tokamak"].includes(path.split("/").at(-1)),
+    filter: (path) => !["dist", "_generated", "node_modules", ".tokamaq"].includes(path.split("/").at(-1)),
   });
   // Install all peers before checking any public API's transitive types.
   for (const id of ["record", "a", "b"])
@@ -51,8 +51,8 @@ try {
           };
     await writeFile(
       join(path, "vite.config.ts"),
-      `import { tokamak } from ${JSON.stringify(join(workspace, "packages/build/src/vite.ts"))};
-export default { plugins: [tokamak(${JSON.stringify(options)})] };`,
+      `import { tokamaq } from ${JSON.stringify(join(workspace, "packages/build/src/vite.ts"))};
+export default { plugins: [tokamaq(${JSON.stringify(options)})] };`,
     );
     const child = Bun.spawn([process.execPath, join(workspace, "packages/build/src/build.ts"), path], {
       cwd: workspace,
@@ -76,11 +76,11 @@ export default { plugins: [tokamak(${JSON.stringify(options)})] };`,
         types: ["node"],
         allowImportingTsExtensions: true,
         paths: {
-          "plugin:b/server": [join(root, "a/.tokamak/types/b/server.d.ts")],
-          "plugin:b/contracts": [join(root, "a/.tokamak/types/b/contracts.d.ts")],
-          "plugin:record/server": [join(root, "b/.tokamak/types/record/server.d.ts")],
-          "@tokamak/sdk": [join(workspace, "packages/sdk/src/index.ts")],
-          "@tokamak/sdk/web": [join(workspace, "packages/sdk/web.d.ts")],
+          "plugin:b/server": [join(root, "a/.tokamaq/types/b/server.d.ts")],
+          "plugin:b/contracts": [join(root, "a/.tokamaq/types/b/contracts.d.ts")],
+          "plugin:record/server": [join(root, "b/.tokamaq/types/record/server.d.ts")],
+          "@tokamaq/sdk": [join(workspace, "packages/sdk/src/index.ts")],
+          "@tokamaq/sdk/web": [join(workspace, "packages/sdk/web.d.ts")],
         },
       },
       files: [driver],

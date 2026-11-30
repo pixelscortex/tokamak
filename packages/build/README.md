@@ -1,4 +1,4 @@
-# Tokamak artifact build
+# Tokamaq artifact build
 
 Build a plugin artifact by passing its folder to the builder:
 
@@ -8,9 +8,9 @@ proto run bun -- packages/build/src/build.ts /path/to/plugin-source
 
 ## Building outside the checkout
 
-Install the Tokamak checkout's workspace dependencies with
+Install the Tokamaq checkout's workspace dependencies with
 `proto run bun -- install --frozen-lockfile`. In the plugin or its parent
-workspace's `node_modules/@tokamak/`, link `sdk`, `build`, `ui` and `runtime`
+workspace's `node_modules/@tokamaq/`, link `sdk`, `build`, `ui` and `runtime`
 to the checkout's corresponding `packages/` directories. Keep the links pointing
 to the real checkout so the builder and SDK can resolve their installed tools
 (Vite, TypeScript, the Solid compiler and Tailwind's compiler and scanner).
@@ -23,19 +23,19 @@ plugins use `4.3.5`). A setup using the checkout's existing installs can
 symlink these individual dependency directories instead.
 
 ```sh
-bun node_modules/@tokamak/build/src/build.ts <plugin-folder>
+bun node_modules/@tokamaq/build/src/build.ts <plugin-folder>
 ```
 
 Use Bun 1.4.4, as pinned by the checkout. The plugin folder can be absolute or
 relative to the current directory.
-Extend `@tokamak/sdk/tsconfig.server.json` for server code and
-`@tokamak/sdk/tsconfig.window.json` for window code. If the plugin has no server
+Extend `@tokamaq/sdk/tsconfig.server.json` for server code and
+`@tokamaq/sdk/tsconfig.window.json` for window code. If the plugin has no server
 config, the builder uses the SDK's server base. Window tests can import
-`@tokamak/build/window-test-config` and `@tokamak/build/client-surface`.
+`@tokamaq/build/window-test-config` and `@tokamaq/build/client-surface`.
 
 Keep source for plugins imported as `plugin:<id>/server` or `plugin:<id>/client`
 in sibling folders named by ID. The builder looks for dependency manifests
-beside the plugin, in the configured plugin catalog, or in `TOKAMAK_PLUGIN_DIR`.
+beside the plugin, in the configured plugin catalog, or in `TOKAMAQ_PLUGIN_DIR`.
 
 ## Artifacts
 
@@ -60,8 +60,8 @@ slot/component names still come from the compiler, without executing the client.
 Final file hashes cover JavaScript, source maps, CSS and server output.
 
 Shared imports remain bare: `solid-js`, `solid-js/*`, `@solidjs/web` (including
-subpaths), `@tokamak/sdk` (including subpaths), `@tokamak/ui` (including subpaths),
-`@tokamak/runtime/router`, `@ui-sdk/solid` and `@ui-sdk/core` (including subpaths),
+subpaths), `@tokamaq/sdk` (including subpaths), `@tokamaq/ui` (including subpaths),
+`@tokamaq/runtime/router`, `@ui-sdk/solid` and `@ui-sdk/core` (including subpaths),
 and compiler-emitted `@plugins/*` module names. Authors use
 `import { Panel } from "plugin:example/client"`. The compiler emits
 `@plugins/example/ui`; the web loader resolves it to the dependency's
@@ -76,23 +76,23 @@ assets use `private, max-age=31536000, immutable` caching and JavaScript uses
 `text/javascript`.
 
 Asset GET, catalog GET and WebSocket upgrades accept exactly the origins in
-`TOKAMAK_ALLOWED_ORIGINS` (comma-separated, replacing the defaults):
+`TOKAMAQ_ALLOWED_ORIGINS` (comma-separated, replacing the defaults):
 `tauri://localhost`, `http://tauri.localhost`, `http://127.0.0.1:1420`.
 Other origins receive 403. Requests without Origin remain supported.
 Desktop mode requires the existing local token. The window sends
 `Authorization: Bearer …` for HTTP, including asset and stylesheet fetches.
 It applies the fetched CSS as a constructed stylesheet, which it removes
 when the plugin generation retires.
-On browser WebSocket upgrades it offers `tokamak` and
-`tokamak.bearer.<percent-encoded token>` as subprotocols; the server selects
-only `tokamak`. Missing or wrong credentials receive 401. Tokenless loopback development exposes these routes too,
+On browser WebSocket upgrades it offers `tokamaq` and
+`tokamaq.bearer.<percent-encoded token>` as subprotocols; the server selects
+only `tokamaq`. Missing or wrong credentials receive 401. Tokenless loopback development exposes these routes too,
 with the same origin checks. Control routes remain native-only and require
 header authorization in desktop mode.
 
 Run the focused build tests from this directory with `sh tests/run.sh`.
 The browser fixture lives in `tests/fixtures/browser`; its optional cross-plugin
 module need not be installed to build or serve it.
-After building `target/debug/tokamak-server`, run the real curl/WebSocket checks from the
+After building `target/debug/tokamaq-server`, run the real curl/WebSocket checks from the
 repository root with `proto run bun -- packages/build/tests/browser-assets.mjs`.
 They cover loopback, desktop token authentication and a configured origin list.
 
@@ -121,7 +121,7 @@ statically and are never executed by the builder.
 
 `plugin:<id>/tables` exposes generated handles for the tables in a sibling
 plugin's server schema. Add the owner to `depends` to use one in `v.ref`. The
-builder makes a local type copy in `.tokamak/types/<id>/tables.d.ts` and emits
+builder makes a local type copy in `.tokamaq/types/<id>/tables.d.ts` and emits
 only qualified table names at runtime. Do not check in or hand edit the copy.
 
 Within a plugin, use `src/server/_generated/api.ts` from the window. Its runtime
@@ -135,7 +135,7 @@ Static imports declare dependencies and literal dynamic imports declare optional
 dependencies. The web loader rewrites both to revision-owned browser modules.
 Public client types come from `src/client/api.ts` or `src/client/api.tsx`.
 
-The builder generates ignored type facades in `.tokamak/types` and configures
+The builder generates ignored type facades in `.tokamaq/types` and configures
 its checkers automatically. For editor checking outside the builder, add these
 paths to the plugin's tsconfig (relative to the plugin root):
 
@@ -143,9 +143,9 @@ paths to the plugin's tsconfig (relative to the plugin root):
 {
   "compilerOptions": {
     "paths": {
-      "plugin:*/server": [".tokamak/types/*/server.d.ts"],
-      "plugin:*/client": [".tokamak/types/*/client.d.ts"],
-      "plugin:*": [".tokamak/types/*/server.d.ts"]
+      "plugin:*/server": [".tokamaq/types/*/server.d.ts"],
+      "plugin:*/client": [".tokamaq/types/*/client.d.ts"],
+      "plugin:*": [".tokamaq/types/*/server.d.ts"]
     }
   }
 }
@@ -186,7 +186,7 @@ Commit the generated `_generated/components.d.ts` next to the client entry.
 Export actions from the contributing plugin's client entry:
 
 ```tsx
-import { after } from "@tokamak/sdk/client";
+import { after } from "@tokamaq/sdk/client";
 import * as chat from "plugin:chat/client";
 
 export const Branch = after(chat.find("title", { in: "Header" }), BranchChip);
@@ -227,7 +227,7 @@ HTML attributes, `current` reads booleans as true when present and false when
 absent, and other attributes as strings or `undefined` when absent.
 
 ```tsx
-import { attrs } from "@tokamak/sdk/client";
+import { attrs } from "@tokamaq/sdk/client";
 import * as chat from "plugin:chat/client";
 
 export const Busy = attrs(chat.find("article", { in: "Message" }), (props) => ({

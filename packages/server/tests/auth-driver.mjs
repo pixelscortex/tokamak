@@ -18,11 +18,11 @@ import { Readable } from "node:stream";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { authCaller, createApi, TokamakClient, WebSocketTransport } from "../../sdk/src/index";
+import { authCaller, createApi, TokamaqClient, WebSocketTransport } from "../../sdk/src/index";
 import { within } from "./within.ts";
 
 const binary = process.argv[2];
-assert.ok(binary, "Expected the path to the tokamak-server binary");
+assert.ok(binary, "Expected the path to the tokamaq-server binary");
 
 const timeoutMs = 20_000;
 const workspace = fileURLToPath(new URL("../../../", import.meta.url));
@@ -36,7 +36,7 @@ async function buildPlugin(root, broken = false) {
   if (broken) {
     await writeFile(
       join(plugin, "src/server/identity.ts"),
-      `import { query } from "@tokamak/sdk";
+      `import { query } from "@tokamaq/sdk";
 export const read = query({ handler: () => "unreachable" });
 throw new Error("Broken plugin");`,
     );
@@ -66,9 +66,9 @@ async function serve(binary, root, plugin, shared, check, extraEnv = {}) {
     env: {
       ...process.env,
       ...extraEnv,
-      TOKAMAK_ACCESS_TOKEN: ownerToken,
-      TOKAMAK_OWNER_NAME: "Test Owner",
-      TOKAMAK_ALLOWED_ORIGINS: appOrigin,
+      TOKAMAQ_ACCESS_TOKEN: ownerToken,
+      TOKAMAQ_OWNER_NAME: "Test Owner",
+      TOKAMAQ_ALLOWED_ORIGINS: appOrigin,
       ...(process.platform === "linux" && !shared ? { PATH: "" } : {}),
     },
     stdout: "pipe",
@@ -81,7 +81,7 @@ async function serve(binary, root, plugin, shared, check, extraEnv = {}) {
     const address = await within(
       new Promise((resolve, reject) => {
         lines.on("line", (line) => {
-          const match = line.match(/Tokamak listening on (ws:\/\/127\.0\.0\.1:\d+\/ws)/);
+          const match = line.match(/Tokamaq listening on (ws:\/\/127\.0\.0\.1:\d+\/ws)/);
           if (match) resolve(match[1]);
         });
         lines.on("close", () => reject(new Error("Server exited before readiness")));
@@ -111,7 +111,7 @@ async function serve(binary, root, plugin, shared, check, extraEnv = {}) {
 
 async function withClient(address, token, run) {
   const url = new URL(address);
-  const socket = new WebSocket(url, token ? ["tokamak", `tokamak.bearer.${token}`] : undefined);
+  const socket = new WebSocket(url, token ? ["tokamaq", `tokamaq.bearer.${token}`] : undefined);
   try {
     await within(
       new Promise((resolve, reject) => {
@@ -121,10 +121,10 @@ async function withClient(address, token, run) {
       "WebSocket connection",
       timeoutMs,
     );
-    assert.equal(socket.protocol, token ? "tokamak" : "");
+    assert.equal(socket.protocol, token ? "tokamaq" : "");
     const transport = new WebSocketTransport(socket);
     try {
-      await run(new TokamakClient(transport), socket, transport);
+      await run(new TokamaqClient(transport), socket, transport);
     } finally {
       transport.close();
     }
@@ -273,7 +273,7 @@ async function verifyDevicePermissions(address, device, firstSocket, ownerDevice
   });
 }
 
-const root = await mkdtemp(join(tmpdir(), "tokamak-auth-"));
+const root = await mkdtemp(join(tmpdir(), "tokamaq-auth-"));
 try {
   const plugin = await buildPlugin(root);
   if (process.argv.includes("--members")) await verifyMembers(plugin);
@@ -311,8 +311,8 @@ async function verifyMembers(probe) {
       },
       "",
     );
-  const writeDraft = "tokamak:writeWindowState";
-  const readDraft = "tokamak:readWindowState";
+  const writeDraft = "tokamaq:writeWindowState";
+  const readDraft = "tokamaq:readWindowState";
   const state = { plugin: "auth-test", key: "member-draft" };
   let removedMember;
   let aliceKey;
@@ -662,7 +662,7 @@ async function verifySignIn(probe) {
       assert.equal((await request(address, "/auth/owner/setup", setup, firstKey)).status, 403);
       assert.equal((await admin(address, "/members/owner/devices", { name: "Bypass" })).status, 404);
     },
-    { TOKAMAK_TRUSTED_PROXY: "127.0.0.1, 203.0.113.9" },
+    { TOKAMAQ_TRUSTED_PROXY: "127.0.0.1, 203.0.113.9" },
   );
   assert.ok(!logs.includes(fields.password) && !logs.includes(firstKey) && !logs.includes(secondKey));
 
@@ -698,7 +698,7 @@ async function verifySignIn(probe) {
   await writeFile(
     join(alternate, "plugin.ts"),
     `
-    import { definePlugin } from "@tokamak/sdk";
+    import { definePlugin } from "@tokamaq/sdk";
     export default definePlugin({ id: "alternate-auth", version: "1.0.0", depends: ["auth", "auth-test"] });
   `,
   );
@@ -707,8 +707,8 @@ async function verifySignIn(probe) {
     JSON.stringify({ extends: join(workspace, "tsconfig.json") }),
   );
   const alternateMethod = `
-    import type {} from "@tokamak/sdk/web";
-    import { action, createApi, fail, internalAction, provide, query, v, type FunctionReference } from "@tokamak/sdk";
+    import type {} from "@tokamaq/sdk/web";
+    import { action, createApi, fail, internalAction, provide, query, v, type FunctionReference } from "@tokamaq/sdk";
     type ReadRef = FunctionReference<"query", Record<string, never>, unknown>;
     import * as auth from "plugin:auth/contracts";
     export const exposed = query({ handler: () => "public" });

@@ -61,7 +61,7 @@ impl Realm {
 
                     let (entry, evaluated) = Module::declare(
                         ctx.clone(),
-                        "tokamak:actions",
+                        "tokamaq:actions",
                         include_str!(concat!(env!("OUT_DIR"), "/actions.js")),
                     )?
                     .eval()?;
@@ -183,7 +183,7 @@ fn js_error(ctx: &Ctx<'_>, error: rquickjs::Error, output: &CallOutput) -> anyho
 fn strip_wrapper_frames(stack: &str) -> String {
     stack
         .lines()
-        .filter(|line| !(line.trim_start().starts_with("at ") && line.contains("tokamak:actions:")))
+        .filter(|line| !(line.trim_start().starts_with("at ") && line.contains("tokamaq:actions:")))
         .collect::<Vec<_>>()
         .join("\n")
 }

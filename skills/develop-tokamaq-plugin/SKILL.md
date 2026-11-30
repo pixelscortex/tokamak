@@ -1,38 +1,38 @@
 ---
-name: develop-tokamak-plugin
-description: Build, install and reload a Tokamak plugin in the tokamak-plugins repository, and write its server part, caller actions, window part and contracts. Use when creating or changing a Tokamak plugin.
+name: develop-tokamaq-plugin
+description: Build, install and reload a Tokamaq plugin in the tokamaq-plugins repository, and write its server part, caller actions, window part and contracts. Use when creating or changing a Tokamaq plugin.
 ---
 
-Plugins live in the separate `tokamak-plugins` repository, one folder per plugin at `plugins/<id>/`,
-named by its id. They build against a Tokamak checkout on disk; nothing is
+Plugins live in the separate `tokamaq-plugins` repository, one folder per plugin at `plugins/<id>/`,
+named by its id. They build against a Tokamaq checkout on disk; nothing is
 published yet. The app ships with no plugins: it loads the builds in its
 **plugins folder**. To **install** a plugin is to place its build there.
 
 ## Set up
 
-- Clone Tokamak next to `tokamak-plugins` as `../tokamak`, or anywhere and set
-  `TOKAMAK_DIR`. Install its dependencies there with
+- Clone Tokamaq next to `tokamaq-plugins` as `../tokamaq`, or anywhere and set
+  `TOKAMAQ_DIR`. Install its dependencies there with
   `proto run bun -- install --frozen-lockfile`.
-- In `tokamak-plugins`, run `./setup.sh`. It links `@tokamak/sdk`,
-  `@tokamak/build`, `@tokamak/ui`, `@tokamak/runtime` and the toolchain they
+- In `tokamaq-plugins`, run `./setup.sh`. It links `@tokamaq/sdk`,
+  `@tokamaq/build`, `@tokamaq/ui`, `@tokamaq/runtime` and the toolchain they
   build with into `node_modules`. Run it again after moving the checkout.
-- Change Tokamak in its own repository, never through the links.
+- Change Tokamaq in its own repository, never through the links.
 
 ## Create
 
 Copy `plugins/hello`, the smallest working plugin, or run
-`tokamak-server plugin create plugins/<id>` from `tokamak-plugins` with a
-`tokamak-server` built from the Tokamak checkout. Either way the plugin has:
+`tokamaq-server plugin create plugins/<id>` from `tokamaq-plugins` with a
+`tokamaq-server` built from the Tokamaq checkout. Either way the plugin has:
 
 - `plugin.ts`: `definePlugin({ id, version, ... })`. List the plugins it uses
   in `depends` or `optional`.
-- `package.json` with no `@tokamak/*` dependencies; `setup.sh` provides them.
-- `src/server/` with `tsconfig.json` extending `@tokamak/sdk/tsconfig.server.json`.
-- `src/client/` with `tsconfig.json` extending `@tokamak/sdk/tsconfig.window.json`
-  and `styles.css` importing `@tokamak/ui/theme.css` by reference.
-- `DESIGN.md`: the plugin's design note (see the `tokamak-design` skill).
+- `package.json` with no `@tokamaq/*` dependencies; `setup.sh` provides them.
+- `src/server/` with `tsconfig.json` extending `@tokamaq/sdk/tsconfig.server.json`.
+- `src/client/` with `tsconfig.json` extending `@tokamaq/sdk/tsconfig.window.json`
+  and `styles.css` importing `@tokamaq/ui/theme.css` by reference.
+- `DESIGN.md`: the plugin's design note (see the `tokamaq-design` skill).
 
-Configs extend Tokamak's packages by name, never by a path into the checkout.
+Configs extend Tokamaq's packages by name, never by a path into the checkout.
 A plugin that uses another plugin builds when both sit side by side in
 `plugins/`.
 
@@ -45,19 +45,19 @@ A plugin that uses another plugin builds when both sit side by side in
 - `./install.sh --dev <id>` installs into the dev (debug) build's plugins
   folder instead.
 - If the app is not running, the plugin loads at the next start. The script
-  prints the plugins folder, each reload result and the Tokamak commit it
+  prints the plugins folder, each reload result and the Tokamaq commit it
   built against. An app older than that commit may fail to load the build.
 - To build without installing, run
-  `proto run bun -- node_modules/@tokamak/build/src/build.ts plugins/<id>`.
+  `proto run bun -- node_modules/@tokamaq/build/src/build.ts plugins/<id>`.
 - `proto run bun -- run check` type-checks every plugin, as the editor does.
 - Commit the generated references in `src/server/_generated/` and component
   declarations in `src/client/_generated/`.
-- Test against a throwaway folder (`TOKAMAK_PLUGIN_DIR`, `TOKAMAK_SERVER_DIR`)
+- Test against a throwaway folder (`TOKAMAQ_PLUGIN_DIR`, `TOKAMAQ_SERVER_DIR`)
   unless told to install into the owner's app.
 - A plugin that fails to load is skipped with a reason; the others still
   load. Settings → Plugins shows loaded and failed plugins. The catalog
-  (`GET /plugins`, or `tokamak-server plugin list` with
-  `TOKAMAK_SERVER_DIR` set to the app's data folder) lists each reason under
+  (`GET /plugins`, or `tokamaq-server plugin list` with
+  `TOKAMAQ_SERVER_DIR` set to the app's data folder) lists each reason under
   `skipped`, such as "not built" or "needs chat, which is not installed".
 
 ## Write the plugin
@@ -81,7 +81,7 @@ A plugin that uses another plugin builds when both sit side by side in
   Use `ctx.runQuery`, `ctx.runMutation`, and `ctx.runAction` with your own
   plugin's generated references. Those calls have no signed-in member.
   Read declared `env:NAME` permissions with `await ctx.env("NAME")`.
-  Set `TOKAMAK_PUBLIC_URL` on the Server to read `ctx.serverUrl`. Core routes
+  Set `TOKAMAQ_PUBLIC_URL` on the Server to read `ctx.serverUrl`. Core routes
   `/plugins/<id>/<revision>/assets/<name...>` and `/plugins/<id>/reload` take
   precedence. Handle `OPTIONS` yourself if you need CORS. Duplicate headers
   are joined and response `Set-Cookie` is dropped. Pass `request.signal` to
@@ -141,7 +141,7 @@ A plugin that uses another plugin builds when both sit side by side in
   // src/server: mutation
   const { url } = await ctx.storage.upload("attachments.file", { name });
   // src/client: window
-  const { id } = await sendFile(url, file); // from "@tokamak/sdk/client"; resumes by itself
+  const { id } = await sendFile(url, file); // from "@tokamaq/sdk/client"; resumes by itself
   await client.mutation(api.attachments.add, { name: file.name, file: id });
   // src/server: query
   const link = await ctx.storage.url(row.file);

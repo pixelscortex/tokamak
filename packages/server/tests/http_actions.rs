@@ -44,7 +44,7 @@ fn build_fixture() -> tempfile::TempDir {
     let fixture = tempfile::tempdir_in(target).unwrap();
     std::fs::write(
         fixture.path().join(".env.local"),
-        "TOKAMAK_HTTP_FIXTURE_KEY=fixture-secret-key\nTOKAMAK_HTTP_FIXTURE_SECRET=undeclared-value\n",
+        "TOKAMAQ_HTTP_FIXTURE_KEY=fixture-secret-key\nTOKAMAQ_HTTP_FIXTURE_SECRET=undeclared-value\n",
     )
     .unwrap();
     let output = Command::new("proto")
@@ -123,7 +123,7 @@ async fn check_data_access(origin: &str) {
     );
     assert_eq!(
         result["denied"],
-        "environment permission denied: requires env:TOKAMAK_HTTP_FIXTURE_SECRET"
+        "environment permission denied: requires env:TOKAMAQ_HTTP_FIXTURE_SECRET"
     );
     assert_eq!(result["unset"], Value::Null);
 }
@@ -148,8 +148,8 @@ async fn check_routing(origin: &str, route: &str) {
     let server_url = if cfg!(feature = "local-runtime") {
         origin.to_owned()
     } else {
-        std::env::var("TOKAMAK_PUBLIC_URL").map_or_else(
-            |_| "Set TOKAMAK_PUBLIC_URL to read ctx.serverUrl on a hosted Server".into(),
+        std::env::var("TOKAMAQ_PUBLIC_URL").map_or_else(
+            |_| "Set TOKAMAQ_PUBLIC_URL to read ctx.serverUrl on a hosted Server".into(),
             |value| value.trim_end_matches('/').to_owned(),
         )
     };
@@ -460,9 +460,9 @@ async fn check_uploads(origin: &str, route: &str) {
 }
 
 async fn check_slot_wait(origin: &str) {
-    let cap = std::env::var("TOKAMAK_HTTP_PLUGIN_SLOTS").map_or(32, |value| value.parse().unwrap());
+    let cap = std::env::var("TOKAMAQ_HTTP_PLUGIN_SLOTS").map_or(32, |value| value.parse().unwrap());
     let global =
-        std::env::var("TOKAMAK_HTTP_TOTAL_SLOTS").map_or(96, |value| value.parse().unwrap());
+        std::env::var("TOKAMAQ_HTTP_TOTAL_SLOTS").map_or(96, |value| value.parse().unwrap());
     let client = reqwest::Client::new();
     let upstream = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let target = format!("http://{}/hold", upstream.local_addr().unwrap());
@@ -542,7 +542,7 @@ async fn check_response_failures(origin: &str) {
     )
     .await;
     tokio::time::sleep(Duration::from_millis(75)).await;
-    let first_headers = std::env::var("TOKAMAK_HTTP_FIRST_HEADERS_MS")
+    let first_headers = std::env::var("TOKAMAQ_HTTP_FIRST_HEADERS_MS")
         .map_or(300_000, |value| value.parse().unwrap());
     pause();
     advance(Duration::from_millis(first_headers + 1)).await;

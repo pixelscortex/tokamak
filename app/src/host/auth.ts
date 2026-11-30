@@ -7,5 +7,5 @@ export function socketProtocols(token: string | null): string[] | undefined {
   // Browsers cannot set Authorization on WebSocket upgrades. Parentheses are
   // not valid subprotocol characters even though encodeURIComponent leaves them.
   const credential = encodeURIComponent(token).replace(/[()]/g, (char) => (char === "(" ? "%28" : "%29"));
-  return ["tokamak", `tokamak.bearer.${credential}`];
+  return ["tokamaq", `tokamaq.bearer.${credential}`];
 }

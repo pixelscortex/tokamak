@@ -12,7 +12,7 @@ pub(crate) async fn inspect_legacy(code: &Path) -> Result<bool, String> {
 }
 
 pub(super) async fn inspect_action(code: &Path, worker_entry: bool) -> Result<Value, String> {
-    let heap = tokamak_worker::configured_action_heap_bytes()?;
+    let heap = tokamaq_worker::configured_action_heap_bytes()?;
     let mut message = inspect(code, Some((heap, worker_entry)), "plugin action bundle").await?;
     if message["ok"] != true {
         return Err("Invalid plugin host inspection response".into());
@@ -25,8 +25,8 @@ async fn inspect(
     action: Option<(usize, bool)>,
     subject: &str,
 ) -> Result<Value, String> {
-    let host = tokamak_worker::Process::action_host_path()?;
-    let mut child = tokamak_worker::Process::inspect_actions(&host, code, action)?;
+    let host = tokamaq_worker::Process::action_host_path()?;
+    let mut child = tokamaq_worker::Process::inspect_actions(&host, code, action)?;
     let (_stdin, stdout, _stderr) = child.pipes()?;
     let mut output = BufReader::new(stdout);
     let mut buffer = Vec::new();

@@ -1,6 +1,6 @@
 import { fail } from "../../sdk/src/functions.ts";
 import { expect, test } from "bun:test";
-import { createApi, TokamakClient } from "../../sdk/src/index.ts";
+import { createApi, TokamaqClient } from "../../sdk/src/index.ts";
 import { LocalFunctions } from "../js/local.ts";
 
 function routeAction(artifactCode) {
@@ -55,7 +55,7 @@ test("only a changed or removed local artifact retires its running worker", asyn
     launches.push(worker);
     return worker;
   });
-  const client = new TokamakClient(server, functions);
+  const client = new TokamaqClient(server, functions);
   const a = createApi("alpha");
   const b = createApi("beta");
   try {
@@ -107,7 +107,7 @@ test("many local calls at once read the plugin catalog once, and again only afte
     async retire() {},
     async close() {},
   }));
-  const client = new TokamakClient(server, functions);
+  const client = new TokamaqClient(server, functions);
   const a = createApi("alpha");
   try {
     const results = await Promise.all(Array.from({ length: 40 }, () => client.action(a.jobs.run, {})));
@@ -146,7 +146,7 @@ test("a plugin installed before its notice arrives is found, and a missing one c
     async retire() {},
     async close() {},
   }));
-  const client = new TokamakClient(server, functions);
+  const client = new TokamaqClient(server, functions);
   const a = createApi("alpha");
   const missing = createApi("missing");
   try {

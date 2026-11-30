@@ -1,4 +1,4 @@
-import { Button, Row, Tooltip } from "@tokamak/ui";
+import { Button, Row, Tooltip } from "@tokamaq/ui";
 
 export const FixedControlSizes = () => (
   <div class="mt-2 flex flex-col gap-2 density-dense">

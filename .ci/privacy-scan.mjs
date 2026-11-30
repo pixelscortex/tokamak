@@ -6,7 +6,7 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The words and names this computer must never leak: the login, the home folder and
-// TOKAMAK_PRIVATE_WORDS (comma-separated, set locally only; never write the words in the repo).
+// TOKAMAQ_PRIVATE_WORDS (comma-separated, set locally only; never write the words in the repo).
 function localPrivacy() {
   const login = userInfo().username;
   // These logins are also normal words in prompts and source paths.
@@ -14,7 +14,7 @@ function localPrivacy() {
   return {
     homePath: homedir().replaceAll("\\", "/").toLowerCase(),
     genericLogin,
-    privateWords: (process.env.TOKAMAK_PRIVATE_WORDS ?? "")
+    privateWords: (process.env.TOKAMAQ_PRIVATE_WORDS ?? "")
       .split(",")
       .map((word) => word.trim().toLowerCase())
       .filter(Boolean),
@@ -36,7 +36,7 @@ const skippedFiles = new Set([
 // Names the app had before these checks, matched by shape so the words never appear here.
 // Each is removed from its line before the line is checked.
 const allowedShapes = new Map([
-  ["app/src-tauri/tauri.conf.json", [/"identifier": "com\.[\w-]+\.Tokamak"/g]],
+  ["app/src-tauri/tauri.conf.json", [/"identifier": "com\.[\w-]+\.Tokamaq"/g]],
   ["packages/server/src/main.rs", [/ProjectDirs::from\("com", "[\w-]+", name\)/g]],
   ["Cargo.toml", [/rquickjs-sys = \{ git = "https:\/\/github\.com\/[\w-]+\/rquickjs"/g]],
 ]);

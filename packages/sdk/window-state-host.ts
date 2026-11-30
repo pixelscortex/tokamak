@@ -26,7 +26,7 @@ export function windowStateStorage(
   workspaceKey: string,
   transport?: WindowStateTransport,
 ): WindowStateStorage {
-  const deviceKey = (key: string) => JSON.stringify(["tokamak.window-state", workspaceKey, plugin, key]);
+  const deviceKey = (key: string) => JSON.stringify(["tokamaq.window-state", workspaceKey, plugin, key]);
 
   return {
     device: {

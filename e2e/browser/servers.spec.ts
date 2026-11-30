@@ -27,7 +27,7 @@ test("add a server, switch to it, create a thread there and remove it", async ({
   await token.fill("not-the-token");
   await page.getByRole("button", { name: "Join" }).click();
   await expect(flow(page).getByRole("alert")).toContainText("This invite wasn't accepted");
-  await token.fill(process.env.TOKAMAK_E2E_HOSTED_TOKEN!);
+  await token.fill(process.env.TOKAMAQ_E2E_HOSTED_TOKEN!);
   await page.getByRole("button", { name: "Join" }).click();
   await page.getByRole("textbox", { name: "Your name" }).fill("Noor");
   await page.getByRole("button", { name: "Open 127.0.0.1:43124" }).click();
@@ -61,8 +61,8 @@ test("add a server, switch to it, create a thread there and remove it", async ({
 
 test("a hosted browser creates a thread without a local part", async ({ page }) => {
   await page.addInitScript(
-    (token) => localStorage.setItem("tokamak.access-token", token),
-    process.env.TOKAMAK_E2E_HOSTED_TOKEN!,
+    (token) => localStorage.setItem("tokamaq.access-token", token),
+    process.env.TOKAMAQ_E2E_HOSTED_TOKEN!,
   );
   await page.goto("http://127.0.0.1:43124/p/integration-fixture");
   await expect(footer(page)).toHaveText("127.0.0.1:43124");

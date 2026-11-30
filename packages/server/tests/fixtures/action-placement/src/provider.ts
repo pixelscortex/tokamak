@@ -1,4 +1,4 @@
-import { action, internalAction, provide, v } from "@tokamak/sdk";
+import { action, internalAction, provide, v } from "@tokamaq/sdk";
 import { api } from "./_generated/api";
 import { localPlace, place } from "./contracts";
 

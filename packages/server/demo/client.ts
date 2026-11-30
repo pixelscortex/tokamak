@@ -1,7 +1,7 @@
 // Run with Bun after bundling ./feature. Two real independent connections use
 // one SDK client implementation; the second observes the first client's commit.
 import { format } from "node:util";
-import { TokamakClient, WebSocketTransport } from "../../sdk/src/index";
+import { TokamaqClient, WebSocketTransport } from "../../sdk/src/index";
 import { api } from "./feature/_generated/api";
 
 const address = Bun.argv[2] ?? "ws://127.0.0.1:3000/ws";
@@ -14,7 +14,7 @@ async function connect() {
     });
   });
   const transport = new WebSocketTransport(socket);
-  return { client: new TokamakClient(transport), transport };
+  return { client: new TokamaqClient(transport), transport };
 }
 
 const first = await connect();

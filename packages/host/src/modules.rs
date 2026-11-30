@@ -57,9 +57,9 @@ impl Resolver for Resolve {
         if matches!(
             name,
             "node:path" | "node:fs/promises" | "node:os" | "node:crypto" | "node:url"
-        ) || (base == "tokamak:entry" && self.0.path(name).is_some())
-            || (base == "node:fs/promises" && name == "tokamak:fs")
-            || (base == "node:path" && name == "tokamak:path")
+        ) || (base == "tokamaq:entry" && self.0.path(name).is_some())
+            || (base == "node:fs/promises" && name == "tokamaq:fs")
+            || (base == "node:path" && name == "tokamaq:path")
         {
             Ok(name.to_owned())
         } else {
@@ -82,11 +82,11 @@ impl Loader for Load {
     ) -> Result<Module<'js, Declared>> {
         let ctx = ctx.clone();
         match name {
-            name if name == "tokamak:path" || action_builtin(name).is_some() => {
+            name if name == "tokamaq:path" || action_builtin(name).is_some() => {
                 load_builtin(ctx, name)
             }
             "node:fs/promises" => Module::declare(ctx, name, include_str!("fs.js")),
-            "tokamak:fs" => Module::declare_def::<NativeFs, _>(ctx, name),
+            "tokamaq:fs" => Module::declare_def::<NativeFs, _>(ctx, name),
             _ => {
                 let path = self
                     .0

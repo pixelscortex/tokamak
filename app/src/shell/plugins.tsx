@@ -1,7 +1,7 @@
 import { createEffect, createSignal, createUniqueId, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { Button, Icon, icons } from "@tokamak/ui";
+import { Button, Icon, icons } from "@tokamaq/ui";
 import { bearerHeaders } from "../host/auth";
 import type { Endpoint } from "../host/endpoint";
 import { assetURL } from "../plugins/adapter";

@@ -1,2 +1,2 @@
-import { definePlugin } from "@tokamak/sdk";
+import { definePlugin } from "@tokamaq/sdk";
 export default definePlugin({ id: "internal-caller", version: "1.0.0", depends: ["internal-test"] });

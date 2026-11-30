@@ -1,8 +1,8 @@
 import { createEffect, createSignal, onCleanup, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Outlet, type AnyRouter } from "@tanstack/solid-router";
-import { RegionProvider, ShortcutContext, usePageTitleValue, useRegionFilled } from "@tokamak/sdk/client";
-import { Button, icons } from "@tokamak/ui";
+import { RegionProvider, ShortcutContext, usePageTitleValue, useRegionFilled } from "@tokamaq/sdk/client";
+import { Button, icons } from "@tokamaq/ui";
 import { nameFromHost } from "../host/invite";
 import { checkAccess, reach } from "../host/reach";
 import { createServers, defaultServers, type Servers } from "../host/servers";
@@ -47,7 +47,7 @@ function Body(props: ShellProps): JSX.Element {
       if (!answer.ok)
         return answer.kind === "no-answer"
           ? { reason: "Not answering." }
-          : { reason: "Something answered, but it isn't a Tokamak server." };
+          : { reason: "Something answered, but it isn't a Tokamaq server." };
       if ((await checkAccess(endpoint.http, endpoint.token ?? "", { timeout: 5_000 })) === "rejected")
         return { reason: "The server no longer accepts this device’s key.", needs: "token" };
       return undefined;
@@ -120,7 +120,7 @@ export function createShellState(
   createEffect(
     () => pageTitle() ?? navigation.current()?.title,
     (name) => {
-      document.title = name ? `${name} · Tokamak` : "Tokamak";
+      document.title = name ? `${name} · Tokamaq` : "Tokamaq";
     },
   );
 

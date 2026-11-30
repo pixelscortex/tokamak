@@ -1,5 +1,5 @@
 {
-  "name": "@tokamak/build",
+  "name": "@tokamaq/build",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "@solidjs/vite-plugin": "3.0.0",
     "@tailwindcss/node": "4.3.4",
     "@tailwindcss/oxide": "4.3.4",
-    "@tokamak/sdk": "workspace:*",
+    "@tokamaq/sdk": "workspace:*",
     "magic-string": "0.30.21",
     "tailwindcss": "4.3.4",
     "typescript": "5.9.3",

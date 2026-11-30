@@ -1,11 +1,11 @@
 ---
 title: Design rules
-description: The tokens and rules every Tokamak screen and plugin is built from.
+description: The tokens and rules every Tokamaq screen and plugin is built from.
 ---
 
-These rules come from the design mock-ups in the Paper file "Tokamak —
+These rules come from the design mock-ups in the Paper file "Tokamaq —
 Directions" (page "System v1 · rules, composer, chat"). The tokens, the
-primitives and a lint config that enforces this page ship in `@tokamak/ui`.
+primitives and a lint config that enforces this page ship in `@tokamaq/ui`.
 The app's `/kit` page shows every token and primitive in both themes.
 
 The goal is a system, not a look. A plugin author or an agent that follows this
@@ -15,7 +15,7 @@ any component.
 ## What the system provides
 
 - **Tokens:** tones, type, spacing and radii, as Tailwind theme values in
-  `@tokamak/ui/theme.css`.
+  `@tokamaq/ui/theme.css`.
 - **Rules:** this page.
 - **A few primitives:** only what a plugin cannot reasonably build itself.
   The composer is not one of them; it belongs to the chat plugin.
@@ -31,13 +31,13 @@ Everything else is built by each plugin from the tokens and the rules.
    ```css
    @layer ui-sdk;
    @import "tailwindcss";
-   @import "@tokamak/ui/theme.css";
+   @import "@tokamaq/ui/theme.css";
    ```
 
-2. Use the primitives from `@tokamak/ui`. Compound ones are namespaces:
+2. Use the primitives from `@tokamaq/ui`. Compound ones are namespaces:
 
    ```tsx
-   import { Button, Dialog, icons } from "@tokamak/ui";
+   import { Button, Dialog, icons } from "@tokamaq/ui";
 
    <Dialog.Root>
      <Dialog.Trigger>Rename</Dialog.Trigger>
@@ -59,16 +59,16 @@ Everything else is built by each plugin from the tokens and the rules.
 
 3. Build everything else from tokens and helpers, the way the primitives
    are built: the look of a primitive is its class list, in its own file,
-   with `tv` for variants and `cn` for merging (both from `@tokamak/ui`).
+   with `tv` for variants and `cn` for merging (both from `@tokamaq/ui`).
    CSS files hold tokens and helpers only.
 4. Turn on the lint config. With Oxlint, extend it and repeat its `settings`
    block, because Oxlint's `extends` does not carry settings:
 
    ```json
    {
-     "extends": ["./node_modules/@tokamak/ui/lint/oxlint.json"],
+     "extends": ["./node_modules/@tokamaq/ui/lint/oxlint.json"],
      "settings": {
-       "shadcn": { "ui": "@tokamak/ui", "themeImports": ["^@tokamak/ui/"] }
+       "shadcn": { "ui": "@tokamaq/ui", "themeImports": ["^@tokamaq/ui/"] }
      }
    }
    ```
@@ -76,15 +76,15 @@ Everything else is built by each plugin from the tokens and the rules.
    With ESLint:
 
    ```js
-   import { tokamak } from "@tokamak/ui/lint";
+   import { tokamaq } from "@tokamaq/ui/lint";
    import tsParser from "@typescript-eslint/parser";
-   export default [tokamak({ files: ["src/client/**/*.tsx"], parser: tsParser })];
+   export default [tokamaq({ files: ["src/client/**/*.tsx"], parser: tsParser })];
    ```
 
 The lint config reports raw colours, arbitrary values, classes that do not
 exist in the theme (such as `p-5`), inline styles, restyled primitives,
 corners that are not concentric and a density looser than its container.
-Each message names what to use instead. It runs over `@tokamak/ui` itself
+Each message names what to use instead. It runs over `@tokamaq/ui` itself
 with no exemptions.
 
 ## Helpers
@@ -194,7 +194,7 @@ have a job:
 
 ## Type
 
-Geist for text, Geist Mono for data, both bundled with `@tokamak/ui`. Three
+Geist for text, Geist Mono for data, both bundled with `@tokamaq/ui`. Three
 sizes, plus two narrow roles:
 
 | Role    | Utility        | Size / line | Weight           | Tone             | Used for                                 |
@@ -233,7 +233,7 @@ a row or chip) and `avatar` (18, an initial disc). One radius scale: 4, 8, 12, 1
 
 - **Nested corners:** inner radius = `max(0, outer radius − the gap)`. Use
   `nest-*` on the container and `rounded-inner` on the child, and it holds by
-  construction. Otherwise the lint rule `tokamak/concentric-radius` checks it
+  construction. Otherwise the lint rule `tokamaq/concentric-radius` checks it
   and names the radius to use. It applies when the child sits inside the corner's curve (the gap is
   smaller than the outer radius) and paints a surface. A square child that
   paints inside a rounded parent is also wrong, unless the parent clips.
@@ -300,7 +300,7 @@ Three densities over the same parts:
 | Dense   | 32         | 8              |
 
 A container sets its density with a `density-*` class. Inside it, density can
-only get tighter; the lint rule `tokamak/density-inward` reports a looser one.
+only get tighter; the lint rule `tokamaq/density-inward` reports a looser one.
 With none, normal applies. Density changes height and padding only; the text
 stays at the row role.
 
@@ -363,9 +363,9 @@ words.
   `aria-label` or a label. It toggles with a click, Space and Enter.
 - One line of text is an `Input`; `mono` for links and codes, `invalid` for a
   wrong value, with the reason in words beside it.
-- Outside primitive source, use size, density or parent gap in place of negative margins (`tokamak/no-negative-margin`).
-- Use `Button` or `<Row as="button">` for actions outside primitive source, tests and fixtures (`tokamak/no-raw-button`).
-- Let button labels and leads inherit typography and tone; row buttons style their own title, detail and trail (`tokamak/no-text-style-in-button`).
+- Outside primitive source, use size, density or parent gap in place of negative margins (`tokamaq/no-negative-margin`).
+- Use `Button` or `<Row as="button">` for actions outside primitive source, tests and fixtures (`tokamaq/no-raw-button`).
+- Let button labels and leads inherit typography and tone; row buttons style their own title, detail and trail (`tokamaq/no-text-style-in-button`).
 
 ## Threads
 
@@ -385,14 +385,14 @@ The frame every plugin view sits in. Plugins do not draw it; they fill it.
 
 - **Regions.** A view puts content in the sidebar, the page header and the right
   panel with `Region.Sidebar`, `Region.Header` and `Region.Panel` from
-  `@tokamak/sdk/client`. An empty region is hidden; an empty header shows the
+  `@tokamaq/sdk/client`. An empty region is hidden; an empty header shows the
   view's title. The sidebar is dense (32 px rows).
 - **Rail.** One entry per view, named by the view's title in its tooltip. The
   current view is ink on the selected fill, the others tertiary. A view names
   its icon with `view({ route, icon }, …)`: one single-colour 24 × 24 path, a
   literal or a `const` string, shown in the rail, its tab and search. Without
   one the rail shows the title's first letter.
-- **Page title.** `usePageTitle(() => title)` from `@tokamak/sdk/client` names
+- **Page title.** `usePageTitle(() => title)` from `@tokamaq/sdk/client` names
   the page while the view is mounted (chat passes the thread's title). The
   shell shows it in the tab, in an empty page header and in the window title;
   without it they show the view's title.

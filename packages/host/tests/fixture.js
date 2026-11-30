@@ -25,7 +25,7 @@ export const functions = {
   environment: callerAction((name) => ({
     value: process.env[name],
     enumerable: Object.entries(process.env).some(([key]) => key === name),
-    missing: process.env.TOKAMAK_UNSET_FIXTURE === undefined,
+    missing: process.env.TOKAMAQ_UNSET_FIXTURE === undefined,
     node: typeof process.versions.node,
     platform: process.platform,
     ownPath: Object.prototype.hasOwnProperty.call(process.env, "PATH"),
@@ -135,7 +135,7 @@ export const functions = {
     return errors;
   }),
   filesystem: callerAction(async (raw) => {
-    const dir = await fs.mkdtemp(join(tmpdir(), "tokamak-fs-"));
+    const dir = await fs.mkdtemp(join(tmpdir(), "tokamaq-fs-"));
     const from = join(dir, "from");
     const to = join(dir, "to");
     const bytes = Buffer.concat([Buffer.from(from + "/"), Uint8Array.from(raw)]);

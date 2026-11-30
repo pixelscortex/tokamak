@@ -1,5 +1,5 @@
 import { bearerHeaders } from "../host/auth";
-import type { JsonValue } from "@tokamak/sdk";
+import type { JsonValue } from "@tokamaq/sdk";
 import type { Endpoint as ServerEndpoint } from "../host/endpoint";
 export type { Endpoint as ServerEndpoint } from "../host/endpoint";
 import type { PluginAssets, PluginCatalog, PluginManifest } from "../../../packages/runtime/js/plugins";

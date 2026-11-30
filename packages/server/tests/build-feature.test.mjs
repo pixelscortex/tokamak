@@ -27,7 +27,7 @@ async function sourceAt(root, name) {
 async function query(source, module, value) {
   await writeFile(
     join(source, `${module}.ts`),
-    `import { query } from '@tokamak/sdk';
+    `import { query } from '@tokamaq/sdk';
 export const read = query({ handler: () => ${JSON.stringify(value)} });\n`,
   );
 }

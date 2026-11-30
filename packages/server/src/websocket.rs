@@ -54,9 +54,9 @@ const MESSAGE_BYTES: usize = engine::MAX_WIRE_MESSAGE_BYTES;
 pub const DEVICE_SIGNED_OUT: u16 = 4001;
 const PLUGIN_MACHINE_STREAM_PATH: &str = "/devices/machines/live";
 const DEVICE_STREAM_PATH: &str = "/devices/live";
-pub const WS_PROTOCOL: &str = "tokamak";
+pub const WS_PROTOCOL: &str = "tokamaq";
 const RUNNER_WORKER_PATH: &str = "/local-worker";
-const WS_BEARER_PREFIX: &str = "tokamak.bearer.";
+const WS_BEARER_PREFIX: &str = "tokamaq.bearer.";
 const DEVICE_REVOKE_PATH: &str = "/devices/{id}/revoke";
 const LAST_SEEN_FLUSH_INTERVAL: Duration = Duration::from_secs(60);
 
@@ -94,7 +94,7 @@ impl Adapter {
 
 fn allowed_origins(web: Option<&HostedWeb>) -> Arc<Vec<String>> {
     Arc::new({
-        let mut origins: Vec<String> = std::env::var("TOKAMAK_ALLOWED_ORIGINS")
+        let mut origins: Vec<String> = std::env::var("TOKAMAQ_ALLOWED_ORIGINS")
             .map(|value| {
                 value
                     .split(',')
@@ -320,7 +320,7 @@ fn check_listener_address(
 }
 
 fn trusted_sign_in_proxies() -> io::Result<Vec<std::net::IpAddr>> {
-    std::env::var("TOKAMAK_TRUSTED_PROXY")
+    std::env::var("TOKAMAQ_TRUSTED_PROXY")
         .unwrap_or_default()
         .split(',')
         .map(str::trim)
@@ -584,7 +584,7 @@ fn with_origin(mut response: Response, origin: Option<&axum::http::HeaderValue>)
 }
 
 // Direct HTTP hosting needs no origin configuration, even on a wildcard bind.
-// TLS proxies use TOKAMAK_PUBLIC_URL; never trust forwarded headers for this.
+// TLS proxies use TOKAMAQ_PUBLIC_URL; never trust forwarded headers for this.
 fn same_http_origin(headers: &HeaderMap, origin: &axum::http::HeaderValue) -> bool {
     headers
         .get("host")
@@ -744,7 +744,7 @@ fn authorization_preflight(
 
 fn websocket_bearer(headers: &HeaderMap) -> Option<std::borrow::Cow<'_, str>> {
     // Browser WebSockets cannot set Authorization. Read the credential from
-    // the offered protocols, and negotiate only the public "tokamak" protocol.
+    // the offered protocols, and negotiate only the public "tokamaq" protocol.
     let protocol = headers
         .get_all("sec-websocket-protocol")
         .iter()

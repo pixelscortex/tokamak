@@ -1,6 +1,6 @@
 # Action web APIs
 
-Tokamak embeds QuickJS through `Engine`. Bun bundles JavaScript at build time;
+Tokamaq embeds QuickJS through `Engine`. Bun bundles JavaScript at build time;
 neither Bun nor Node is used at runtime. Native web operations exchange owned
 JSON and byte chunks through `OpRegistry`, so they do not depend on QuickJS.
 `web::install` is the small engine-specific adapter.
@@ -213,7 +213,7 @@ generated API, real QuickJS action engine, embedded database and session protoco
 | Typed/client API        | Throwaway strict type checks rejected action `db`, query-as-mutation references and actions through transactional contexts. `client.action` emitted an `action` request with `proof/ops:noDb` and correlated its response.                                 |
 
 For browser-targeted third-party declarations, action authors can opt into the
-SDK's type-only `@tokamak/sdk/web` entry. It provides standard DOM declaration
+SDK's type-only `@tokamaq/sdk/web` entry. It provides standard DOM declaration
 libraries, which are a **typing superset**, not a runtime compatibility promise.
 The portable SDK's own source checker still allows only ES2022. The AI SDK's
 Node HTTP/Buffer and JSON Schema type references need build-only `@types/node`
@@ -242,7 +242,7 @@ Final-source allocator recheck: bare **100,744**, surface
 bare RSS and 52,992 KiB with APIs, or **732.48 KiB added per world**; the modest
 variation from Phase 1 reflects allocator/OS variability and the final adapters.
 
-An additional real WebSocket proof drove `TokamakClient(WebSocketTransport)`
+An additional real WebSocket proof drove `TokamaqClient(WebSocketTransport)`
 against the public server adapter: an action and concurrent query shared one
 socket, the query completed in **149 ms**, the idle action returned after
 **1,502 ms**, and the SDK streaming action returned three persisted rows with

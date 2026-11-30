@@ -4,13 +4,13 @@ import type { FunctionDefinition, FunctionKind } from "./functions";
 import type { Id } from "./values";
 import type { Visibility } from "./visibility";
 
-const callableReference: unique symbol = Symbol("tokamak.reference.callable");
+const callableReference: unique symbol = Symbol("tokamaq.reference.callable");
 
-const referenceTypes: unique symbol = Symbol("tokamak.reference.types");
+const referenceTypes: unique symbol = Symbol("tokamaq.reference.types");
 
-export const functionKind: unique symbol = Symbol("tokamak.function.kind");
+export const functionKind: unique symbol = Symbol("tokamaq.function.kind");
 
-export const functionName: unique symbol = Symbol("tokamak.function.name");
+export const functionName: unique symbol = Symbol("tokamaq.function.name");
 
 export interface FunctionReference<
   K extends FunctionKind,

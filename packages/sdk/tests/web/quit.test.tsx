@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { onQuit, quitBlockers } from "@tokamak/sdk/client";
+import { onQuit, quitBlockers } from "@tokamaq/sdk/client";
 
 describe("quitting with work in progress", () => {
   test("the app hears every blocker, and a broken or silent check blocks nothing", async () => {

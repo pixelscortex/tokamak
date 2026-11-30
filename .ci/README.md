@@ -31,7 +31,7 @@ Run `bash .ci/release-macos.sh` on macOS arm64 for a manual local release, or
 manually dispatch the **Unsigned macOS release** workflow. The Tauri hook builds
 the Runner and plugin host before bundling. The script then builds the
 cloud Server and actions-only host for the standalone archive. Outputs are
-`.ci-results/macos-arm64/Tokamak.app`, `Tokamak-macos-arm64.zip`, the standalone
+`.ci-results/macos-arm64/Tokamaq.app`, `Tokamaq-macos-arm64.zip`, the standalone
 `server-macos-arm64.tar.gz`, and `SHA256SUMS.txt`. The zip preserves macOS bundle
 metadata. Actions artifacts wrap the directory for download; use the inner zip
 to distribute the app. Nothing is signed, notarized or published.
@@ -90,7 +90,7 @@ Runner and cache documentation: [Windows runner sizes](https://depot.dev/docs/gi
 
 Download **desktop-windows-x64** from the CI run's Artifacts section (or use
 `gh run download <run-id> -n desktop-windows-x64`). Extract the artifact and run
-`Tokamak_0.1.0_x64-setup.exe` on Windows x64. The artifact expires after seven days.
+`Tokamaq_0.1.0_x64-setup.exe` on Windows x64. The artifact expires after seven days.
 The installer is unsigned; Windows may require accepting its unknown-publisher
 prompt. No signing secrets are required.
 

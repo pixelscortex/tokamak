@@ -233,7 +233,7 @@ impl Coordinator {
     pub(super) fn action_process(
         &self,
     ) -> Result<&Arc<crate::host::action_process::Supervisor>, &'static str> {
-        tokamak_worker::require_plugin_platform(std::env::consts::OS)?;
+        tokamaq_worker::require_plugin_platform(std::env::consts::OS)?;
         self.action_process
             .as_ref()
             .ok_or("Action process unavailable")

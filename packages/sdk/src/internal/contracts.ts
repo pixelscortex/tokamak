@@ -5,17 +5,17 @@ import { jsonSnapshot, type JsonValue } from "../values";
 export const contractName = /^[A-Za-z][A-Za-z0-9_-]*$/;
 export const MEMBER_HOOK_RUN = "run";
 
-const contractBrand: unique symbol = Symbol.for("tokamak.contract");
-const providerBrand: unique symbol = Symbol.for("tokamak.contract.provider");
-export const contractScope = Symbol.for("tokamak.contract.scope");
-export const providerIdentity = Symbol.for("tokamak.contract.buildIdentity");
+const contractBrand: unique symbol = Symbol.for("tokamaq.contract");
+const providerBrand: unique symbol = Symbol.for("tokamaq.contract.provider");
+export const contractScope = Symbol.for("tokamaq.contract.scope");
+export const providerIdentity = Symbol.for("tokamaq.contract.buildIdentity");
 
 /** A stable cache key for this registration in this local build. */
 export function localProviderIdentity(provider: object): object | undefined {
   return (provider as { [providerIdentity]?: object })[providerIdentity];
 }
 
-export const openChannel = Symbol.for("tokamak.contract.channel");
+export const openChannel = Symbol.for("tokamaq.contract.channel");
 
 export function hasLocalChannel(provider: object): boolean {
   return typeof (provider as { [openChannel]?: unknown })[openChannel] === "function";

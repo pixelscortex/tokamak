@@ -45,7 +45,7 @@ export default app.config({
   // expose to the bundle, and a local docs site has no use for them. No blog, no RSS.
   preset: recommendedPreset({ ogImage: false, rss: false }),
   site: {
-    name: "Tokamak",
+    name: "Tokamaq",
     // Set when the site is deployed; sitemap URLs stay relative until then.
     // baseUrl: "https://example.com",
   },

@@ -170,7 +170,7 @@ export function agentTurn<T>(
   const { version, threadId, turnId, ...input } = request;
   if (version !== AGENT_TURN_PROTOCOL)
     throw new Error(
-      `Agent turn protocol mismatch: ai uses version ${typeof version === "number" ? version : "unversioned"}; the plugin host uses version ${AGENT_TURN_PROTOCOL}. Update Tokamak and the ai plugin together.`,
+      `Agent turn protocol mismatch: ai uses version ${typeof version === "number" ? version : "unversioned"}; the plugin host uses version ${AGENT_TURN_PROTOCOL}. Update Tokamaq and the ai plugin together.`,
     );
   if (typeof threadId !== "string" || typeof turnId !== "string")
     throw new TypeError("An agent turn requires a thread and turn id");

@@ -3,7 +3,7 @@
 @import "fumadocs-ui/css/preset.css";
 @import "fumapress/css/preset.css";
 
-/* The wiki's own styles. Nothing here is shared with the app's @tokamak/ui theme. */
+/* The wiki's own styles. Nothing here is shared with the app's @tokamaq/ui theme. */
 
 @theme {
   --font-mono: "Geist Mono", ui-monospace, monospace;

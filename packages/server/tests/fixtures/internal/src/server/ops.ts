@@ -1,4 +1,4 @@
-import { createFunctions, defineSchema, defineTable, fail, v } from "@tokamak/sdk";
+import { createFunctions, defineSchema, defineTable, fail, v } from "@tokamaq/sdk";
 import { internal } from "./_generated/internal";
 
 export const schema = defineSchema({ entries: defineTable({ title: v.string() }) });

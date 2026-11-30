@@ -25,7 +25,7 @@ async function build(id, requirements, files) {
   await writeFile(
     join(root, "plugin.ts"),
     `
-    import { definePlugin } from "@tokamak/sdk";
+    import { definePlugin } from "@tokamaq/sdk";
     export default definePlugin({ id: "${id}", version: "1.0.0", ${requirements} });
   `,
   );
@@ -45,8 +45,8 @@ async function build(id, requirements, files) {
 function provider(id, value) {
   return {
     "provider.ts": `
-      import { internalAction, internalQuery, action, query, v } from "@tokamak/sdk";
-      import { provide } from "@tokamak/sdk";
+      import { internalAction, internalQuery, action, query, v } from "@tokamaq/sdk";
+      import { provide } from "@tokamaq/sdk";
       import * as ai from "plugin:${owner}/contracts";
       import { type TurnCtx } from "plugin:${owner}/contracts";
 
@@ -76,14 +76,14 @@ function provider(id, value) {
 async function checkReloads() {
   await build(owner, "", {
     "contracts.ts": `
-      import { contract } from "@tokamak/sdk";
+      import { contract } from "@tokamaq/sdk";
       export type TurnCtx = { folder: string };
       export const agent = contract<{ id: string; name: string; info: () => Promise<string> }>("agent", { on: "caller", dataMethods: true });
       export const turnHooks = contract<{ before?: (t: TurnCtx) => Promise<boolean> }>("turnHooks", { on: "caller", dataMethods: true });
       export const service = contract<{ id: string; name: string; inspect: () => string; call: (a: { text: string }) => Promise<string> }>("service");
     `,
     "main.ts": `
-      import { action, query, v } from "@tokamak/sdk";
+      import { action, query, v } from "@tokamaq/sdk";
       import { agent, service, turnHooks } from "./contracts";
       let counter = 0;
       export const localCall = action({ on: "caller",
@@ -172,7 +172,7 @@ async function checkReloads() {
     binary: process.argv[3],
     plugins: installs,
     directory: join(scratch, "desktop"),
-    env: { TOKAMAK_PLUGIN_HOST: process.env.TOKAMAK_TEST_RUNNER_HOST ?? process.env.TOKAMAK_PLUGIN_HOST },
+    env: { TOKAMAQ_PLUGIN_HOST: process.env.TOKAMAQ_TEST_RUNNER_HOST ?? process.env.TOKAMAQ_PLUGIN_HOST },
   });
   const client = await connect(url, { token, launch: desktop.launch, cleanup });
   const api = createApi(owner);
@@ -230,7 +230,7 @@ async function prepareAuth(install) {
   const id = "fixture-sign-in";
   await build(id, 'depends: ["auth"]', {
     "provider.ts": `
-      import { internalAction, provide, v } from "@tokamak/sdk";
+      import { internalAction, provide, v } from "@tokamaq/sdk";
       import * as auth from "plugin:auth/contracts";
       export default provide(auth.method, {
         id: "basic",

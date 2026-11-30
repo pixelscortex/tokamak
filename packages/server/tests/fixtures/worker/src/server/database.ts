@@ -1,4 +1,4 @@
-import { mutation, query, v } from "@tokamak/sdk";
+import { mutation, query, v } from "@tokamaq/sdk";
 export const insert = mutation({
   args: { value: v.string() },
   handler: ({ db }, { value }) => db.insert("items", { value }),

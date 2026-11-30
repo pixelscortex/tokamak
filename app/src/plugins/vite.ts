@@ -5,19 +5,19 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
-const prefix = "virtual:tokamak-host/";
+const prefix = "virtual:tokamaq-host/";
 function hostSpecifiers() {
   const packages = [
     "solid-js",
     "@solidjs/web",
-    "@tokamak/sdk",
-    "@tokamak/ui",
+    "@tokamaq/sdk",
+    "@tokamaq/ui",
     "@ui-sdk/solid",
     "@ui-sdk/core",
   ];
   return [
     ...packages.flatMap((name) => {
-      const path = name.startsWith("@tokamak/")
+      const path = name.startsWith("@tokamaq/")
         ? resolve(import.meta.dirname, `../../../packages/${name.slice(9)}/package.json`)
         : resolve(import.meta.dirname, "../../node_modules", name, "package.json");
       const { exports } = JSON.parse(readFileSync(path, "utf8"));
@@ -26,7 +26,7 @@ function hostSpecifiers() {
         .filter((key) => key !== "./web" && !/\.json$|\.css$|\*|^\.\/(lint|kit)$/.test(key))
         .map((key) => name + (key === "." ? "" : key.slice(1)));
     }),
-    "@tokamak/runtime/router",
+    "@tokamaq/runtime/router",
   ];
 }
 function importMap(imports: Record<string, string>) {
@@ -39,7 +39,7 @@ export function pluginModules(): Plugin {
   const chunks = new Map<string, string>();
   let production = false;
   return {
-    name: "tokamak-plugin-modules",
+    name: "tokamaq-plugin-modules",
     enforce: "post",
     configResolved(config) {
       production = config.command === "build";
@@ -54,7 +54,7 @@ export function pluginModules(): Plugin {
       const specifier = decodeURIComponent(id.slice(prefix.length + 1));
       if (!specifiers.includes(specifier)) throw new Error(`Unknown host module: ${specifier}`);
       const target =
-        specifier === "@tokamak/runtime/router" ? resolve(import.meta.dirname, "router.ts") : specifier;
+        specifier === "@tokamaq/runtime/router" ? resolve(import.meta.dirname, "router.ts") : specifier;
       return `export * from ${JSON.stringify(target)};`;
     },
     buildStart() {
@@ -79,7 +79,7 @@ export function pluginModules(): Plugin {
           );
           const { json, hash } = importMap(imports);
           return html
-            .replace(/\s*__TOKAMAK_HOST_IMPORT_MAP__\s*/, json)
+            .replace(/\s*__TOKAMAQ_HOST_IMPORT_MAP__\s*/, json)
             .replace("'HOST_MAP_HASH'", `'sha256-${hash}'`);
         }
         return html;
@@ -93,7 +93,7 @@ export function pluginModules(): Plugin {
       for (const asset of Object.values(bundle))
         if (asset.type === "asset" && asset.fileName.endsWith(".html")) {
           asset.source = String(asset.source)
-            .replace(/\s*__TOKAMAK_HOST_IMPORT_MAP__\s*/, json)
+            .replace(/\s*__TOKAMAQ_HOST_IMPORT_MAP__\s*/, json)
             .replace("'HOST_MAP_HASH'", `'sha256-${hash}'`);
         }
     },
@@ -126,12 +126,12 @@ export function pluginFixtures(): Plugin {
     );
   };
   return {
-    name: "tokamak-plugin-fixtures",
+    name: "tokamaq-plugin-fixtures",
     configureServer(server) {
       server.middlewares.use(serve);
     },
     configurePreviewServer(server) {
-      if (process.env.TOKAMAK_PLUGIN_FIXTURES === "1") server.middlewares.use(serve);
+      if (process.env.TOKAMAQ_PLUGIN_FIXTURES === "1") server.middlewares.use(serve);
     },
   };
 }

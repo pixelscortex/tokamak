@@ -3,8 +3,8 @@ import { render } from "@solidjs/web";
 import { createRoot, createSignal, flush } from "solid-js";
 import { screen, waitFor } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
-import { createApi, type FunctionReference, type SubscriptionEvent, type TokamakClient } from "@tokamak/sdk";
-import { useQuery } from "@tokamak/sdk/solid";
+import { createApi, type FunctionReference, type SubscriptionEvent, type TokamaqClient } from "@tokamaq/sdk";
+import { useQuery } from "@tokamaq/sdk/solid";
 import { ClientRouter, router } from "../src/router";
 
 const api = createApi<{
@@ -23,7 +23,7 @@ test("query variant changes subscriptions and disposes them", () => {
   createRoot((stop) => {
     dispose = stop;
     const [args, setArgs] = createSignal({ threadId: "threads:a" });
-    const query = useQuery({ subscribe } as unknown as TokamakClient, api.messages.list, args);
+    const query = useQuery({ subscribe } as unknown as TokamaqClient, api.messages.list, args);
     flush();
     observers[0]!({ value: [] });
     flush();

@@ -1,5 +1,5 @@
 import { normalizePath, type InlineConfig, type PluginOption } from "vite";
-import { definePlugin, type PluginDefinition } from "@tokamak/sdk";
+import { definePlugin, type PluginDefinition } from "@tokamaq/sdk";
 import { declaresAccessTo } from "../../sdk/src/plugin";
 import { dirname, relative, resolve, sep } from "node:path";
 import { existsSync, realpathSync } from "node:fs";
@@ -30,7 +30,7 @@ import { signInDependency } from "./auth-dependencies.ts";
 
 export const PLUGIN_UI_BUILD_ENABLED = true;
 
-export function tokamak(
+export function tokamaq(
   options: { backend?: false; ui?: false; plugin?: PluginDefinition; pluginCatalog?: string } = {},
 ): PluginOption {
   let root: string;
@@ -42,7 +42,7 @@ export function tokamak(
   return [
     pluginBoundary(() => root),
     {
-      name: "tokamak-application",
+      name: "tokamaq-application",
       config(config, environment) {
         if (environment.command !== "build") {
           throw new Error("Plugin artifacts require a build");
@@ -81,19 +81,19 @@ export function tokamak(
             emptyOutDir: false,
             outDir: "dist",
             lib: {
-              entry: resolve(root, ".tokamak-backend-entry.js"),
+              entry: resolve(root, ".tokamaq-backend-entry.js"),
               formats: ["es"],
-              fileName: () => ".tokamak-backend-entry.js",
+              fileName: () => ".tokamaq-backend-entry.js",
             },
           },
         };
       },
       resolveId(id) {
-        if (normalizePath(id) === normalizePath(resolve(root, ".tokamak-backend-entry.js")))
-          return "\0tokamak-backend-entry";
+        if (normalizePath(id) === normalizePath(resolve(root, ".tokamaq-backend-entry.js")))
+          return "\0tokamaq-backend-entry";
       },
       load(id) {
-        if (id === "\0tokamak-backend-entry") return "export {};";
+        if (id === "\0tokamaq-backend-entry") return "export {};";
       },
       async buildStart() {
         hasLocal =

@@ -6,13 +6,13 @@ const parent = fileURLToPath(new URL("../.dev/", import.meta.url));
 await mkdir(parent, { recursive: true });
 const directory = await mkdtemp(`${parent}server-`);
 try {
-  const plugins = process.env.TOKAMAK_PLUGIN_DIR ?? `${directory}/plugins`;
-  if (process.env.TOKAMAK_PLUGIN_DIR === undefined) await mkdir(plugins);
+  const plugins = process.env.TOKAMAQ_PLUGIN_DIR ?? `${directory}/plugins`;
+  if (process.env.TOKAMAQ_PLUGIN_DIR === undefined) await mkdir(plugins);
   const child = spawn(
-    `${root}target/debug/tokamak-server`,
+    `${root}target/debug/tokamaq-server`,
     [
       // --local-dir resets the listener, so the explicit port must follow it.
-      ...(process.env.TOKAMAK_SERVER_DIR ? ["--local-dir", process.env.TOKAMAK_SERVER_DIR] : []),
+      ...(process.env.TOKAMAQ_SERVER_DIR ? ["--local-dir", process.env.TOKAMAQ_SERVER_DIR] : []),
       "--data",
       `${directory}/store`,
       "--listen",

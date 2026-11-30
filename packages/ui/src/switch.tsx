@@ -33,7 +33,7 @@ function callKeyHandler(handler: KeyHandler | undefined, event: KeyboardEvent) {
 export function Switch(props: SwitchProps): JSX.Element {
   const rest = omit(props, "class", "onKeyDown");
   // ui-sdk follows the ARIA switch pattern, where Enter submits the form and only
-  // Space toggles. Tokamak's switches also toggle on Enter, like its buttons. Our
+  // Space toggles. Tokamaq's switches also toggle on Enter, like its buttons. Our
   // handler runs before ui-sdk's and preventDefault skips it, so Enter never also
   // submits; the click goes through ui-sdk's press, which honours readOnly.
   const keyDown = (event: KeyboardEvent & { currentTarget: HTMLButtonElement }) => {

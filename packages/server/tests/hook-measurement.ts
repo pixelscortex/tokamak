@@ -1,9 +1,9 @@
-import type { TokamakClient } from "../../sdk/src/index";
+import type { TokamaqClient } from "../../sdk/src/index";
 import { api } from "./fixtures/query-hooks/team/src/server/_generated/api";
 
 // Each sample includes SDK transport, coordinator, JS, the database read or
 // transaction commit, and the transport reply. Builds and warmup are excluded.
-export async function measureHooks(client: TokamakClient) {
+export async function measureHooks(client: TokamaqClient) {
   const cases = {
     queryPlain: () => client.query(api.bench.readPlain, {}),
     queryNoop: () => client.query(api.bench.readNoop, {}),

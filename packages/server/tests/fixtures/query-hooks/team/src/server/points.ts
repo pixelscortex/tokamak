@@ -1,4 +1,4 @@
-import { createFunctions, point, v, type QueryContext } from "@tokamak/sdk";
+import { createFunctions, point, v, type QueryContext } from "@tokamaq/sdk";
 import schema from "./schema";
 
 const { query, mutation, action } = createFunctions(schema);

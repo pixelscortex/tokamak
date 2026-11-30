@@ -19,7 +19,7 @@ use rquickjs::{
     TypedArray, function::Async,
 };
 use serde_json::{Value, json};
-use tokamak_worker::{
+use tokamaq_worker::{
     HTTP_ACTION_LOG_PACKET, HTTP_ACTION_OP_CAPACITY, HTTP_ACTION_OP_PACKET, WORKER_FRAME_BYTES,
 };
 use tokio::sync::{oneshot, watch};
@@ -61,14 +61,14 @@ pub(crate) async fn run(path: &Path) -> Result<()> {
 
             let (entry, evaluated) = Module::declare(
                 ctx.clone(),
-                "tokamak:http-action",
+                "tokamaq:http-action",
                 include_str!("http_action.js"),
             )?
             .eval()?;
             evaluated.into_future::<()>().await?;
             let serve: Function = entry.get("serve")?;
             let (plugin, evaluated) =
-                Module::declare(ctx.clone(), "tokamak-http-actions.js", source)?.eval()?;
+                Module::declare(ctx.clone(), "tokamaq-http-actions.js", source)?.eval()?;
             evaluated.into_future::<()>().await?;
             let handlers: Object = plugin.get("handlers")?;
 

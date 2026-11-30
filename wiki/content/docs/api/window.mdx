@@ -3,7 +3,7 @@ title: Window
 description: Declare pages and extensible components, add actions to named elements, and keep window state.
 ---
 
-Import the window API from `@tokamak/sdk/client`. Export pages, components
+Import the window API from `@tokamaq/sdk/client`. Export pages, components
 and actions from your plugin's `src/client/api.tsx` so the build can discover them.
 
 ## Pages and components
@@ -14,7 +14,7 @@ Names come from a static `data-part`, then a static `id`, then the component
 or tag name. `data-part-ignore` excludes a subtree.
 
 ```tsx
-import { view } from "@tokamak/sdk/client";
+import { view } from "@tokamaq/sdk/client";
 
 export const Composer = () => (
   <section>
@@ -72,7 +72,7 @@ to leave it alone. If another add-on already set a key, read `current` for
 that key to combine the values and avoid an overwrite warning.
 
 ```tsx
-import { attrs } from "@tokamak/sdk/client";
+import { attrs } from "@tokamaq/sdk/client";
 import * as chat from "plugin:chat/client";
 
 export const Busy = attrs(chat.find("article", { in: "Message" }), (props) => ({

@@ -10,7 +10,7 @@ for legacy applications and test fixtures.
 `bun run server:status` and `bun run server:stop` operate on the standalone
 local server without building anything.
 
-`tokamak-server --local-dir <directory> --bundle <path>` opens `<directory>/store`,
+`tokamaq-server --local-dir <directory> --bundle <path>` opens `<directory>/store`,
 reads a private 64-hex-character `server.token`, binds an ephemeral loopback
 port and publishes `server.json` after backend startup. Capability-protected
 `/health`, `/shutdown` and `/ws` reject browser Origins. Discovery includes
@@ -21,7 +21,7 @@ An OS-held `server-owner.lock` spans startup through final discovery cleanup.
 It is released by the OS on process failure; do not delete the lock file to
 try to steal ownership. This closes the datastore-close/readiness-removal race.
 
-`tokamak-server --local-path` discovers the standard application directory without
+`tokamaq-server --local-path` discovers the standard application directory without
 opening storage. Desktop and server retain the existing application store.
 Normal desktop exit/crash does not stop the server. There is no automatic
 reconnect, mutation replay, crash supervisor or account-level remote access.
@@ -85,8 +85,8 @@ to this service and feeds the ONE `Session::recv` stream to its listener. The
 native host must dispose/drop Session when the connection closes, including on
 receive failure; retaining Session means retaining its subscriptions. No port,
 HTTP stack, or per-call reply channel is involved in this embedding path.
-`new TokamakClient(new InProcessTransport(nativeConnection))` and
-`new TokamakClient(new WebSocketTransport(openSocket))` share all SDK correlation,
+`new TokamaqClient(new InProcessTransport(nativeConnection))` and
+`new TokamaqClient(new WebSocketTransport(openSocket))` share all SDK correlation,
 subscription, error, teardown and application code. No implicit retry/reconnect.
 
 ### Headless executable
@@ -94,14 +94,14 @@ subscription, error, teardown and application code. No implicit retry/reconnect.
 ```sh
 moon run sdk:bundle -- packages/server/demo/feature
 moon run server:check server:build
-./target/debug/tokamak-server --data ./tokamak.db --listen 127.0.0.1:3000 \
+./target/debug/tokamaq-server --data ./tokamaq.db --listen 127.0.0.1:3000 \
   --bundle packages/server/demo/feature/dist/bundle.js --workers 2
 # In another terminal (two SDK clients, add/list/live update):
 proto run bun -- packages/server/demo/client.ts ws://127.0.0.1:3000/ws
 ```
 
 Exactly one of `--bundle` or `--plugins` is required. Defaults:
-`--data tokamak.db`, `--listen 127.0.0.1:3000`.
+`--data tokamaq.db`, `--listen 127.0.0.1:3000`.
 Additional budgets: `--queue`, `--heap-bytes`, `--call-ms`, `--load-ms`. The
 WebSocket endpoint is `/ws`; its adapter forwards Tower requests and ordered
 Events without another execution/data path. It limits connections to 64 and
@@ -494,6 +494,6 @@ See [Plugin host](../host/README.md) for the action process and the Runner's
 plugin process. Caller actions and server actions are unavailable on Windows.
 
 Connected Runner heartbeat timing can be tuned on both processes with
-`TOKAMAK_MACHINE_HEARTBEAT_INTERVAL_MS` (default 5000) and
-`TOKAMAK_MACHINE_HEARTBEAT_LIMIT_MS` (default 15000). Use positive values
+`TOKAMAQ_MACHINE_HEARTBEAT_INTERVAL_MS` (default 5000) and
+`TOKAMAQ_MACHINE_HEARTBEAT_LIMIT_MS` (default 15000). Use positive values
 with the interval below the limit.

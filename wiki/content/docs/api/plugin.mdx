@@ -9,11 +9,11 @@ manifest by hand. Loading, dependency resolution and grants are host concerns.
 
 ```ts title="vite.config.ts"
 import { defineConfig } from "vite";
-import { definePlugin } from "@tokamak/sdk";
-import { tokamak } from "@tokamak/build/vite";
+import { definePlugin } from "@tokamaq/sdk";
+import { tokamaq } from "@tokamaq/build/vite";
 
 export default defineConfig({
-  plugins: [tokamak({ plugin: definePlugin({ id: "acme.notes", version: "0.1.0" }) })],
+  plugins: [tokamaq({ plugin: definePlugin({ id: "acme.notes", version: "0.1.0" }) })],
 });
 ```
 
@@ -22,7 +22,7 @@ export default defineConfig({
 <api-declaration path="../../../../packages/sdk/src/plugin.ts" name="definePlugin" />
 
 The ID is a stable lowercase identifier (`acme.notes`), the version is a
-semantic version, and `api` names a host API range such as `tokamak@^1`.
+semantic version, and `api` names a host API range such as `tokamaq@^1`.
 Unknown fields are rejected, and `contributes` holds only static arrays.
 
 ## PluginDefinition

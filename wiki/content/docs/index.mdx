@@ -1,14 +1,14 @@
 ---
 title: Getting started
-description: Build, run and check Tokamak.
+description: Build, run and check Tokamaq.
 ---
 
-Tokamak is a Rust server with TypeScript plugins and a Solid 2 web client.
+Tokamaq is a Rust server with TypeScript plugins and a Solid 2 web client.
 Tauri 2 supplies the desktop window. The client is rendered in the browser DOM.
 
 | Directory           | Purpose                                                           |
 | ------------------- | ----------------------------------------------------------------- |
-| `packages/server/`  | Server and storage; builds `tokamak-server`                       |
+| `packages/server/`  | Server and storage; builds `tokamaq-server`                       |
 | `packages/engine/`  | Server QuickJS engine, budgets and worker pool                    |
 | `packages/runtime/` | Server facade, local server tools, reusable plugin lifecycle code |
 | `packages/sdk/`     | Portable transport and plugin API, plus Solid 2 DOM entries       |
@@ -29,7 +29,7 @@ proto run bun -- install --frozen-lockfile
 
 Run `proto run bun -- run app` for the desktop client. It starts the Runner
 and connects automatically. Install plugins from the separate
-[tokamak-plugins repository](https://github.com/pixelscortex/tokamak-plugins);
+[tokamaq-plugins repository](https://github.com/pixelscortex/tokamaq-plugins);
 use its `./install.sh --dev` for the development app. For browser development,
 run `proto run bun -- run server:start` and `proto run bun -- run --cwd app dev`
 in separate terminals, then open `http://127.0.0.1:1420`. The browser server helper

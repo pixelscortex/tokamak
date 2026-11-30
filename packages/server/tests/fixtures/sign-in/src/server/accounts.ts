@@ -1,4 +1,4 @@
-import { createFunctions, fail, onMember, v, type ModelFromSchema, type QueryContext } from "@tokamak/sdk";
+import { createFunctions, fail, onMember, v, type ModelFromSchema, type QueryContext } from "@tokamaq/sdk";
 import * as auth from "plugin:auth/contracts";
 import { internal } from "./_generated/internal";
 import schema from "./schema";

@@ -1,21 +1,21 @@
 import { test, expect } from "bun:test";
 import { build } from "vite";
 import { resolve } from "node:path";
-import { tokamak } from "../src/vite";
+import { tokamaq } from "../src/vite";
 import { hostModule } from "../src/ui-build-config";
 
 test("browser plugin emits DOM ESM with host imports, routes and qualified parts", async () => {
   const root = resolve(import.meta.dir, "fixtures/browser");
-  const result = await build({ root, configFile: false, plugins: [tokamak()], build: { write: false } });
+  const result = await build({ root, configFile: false, plugins: [tokamaq()], build: { write: false } });
   const output = Array.isArray(result) ? result[0]! : result;
   if (!("output" in output)) throw new Error("Expected one build");
   const ui = output.output.find((file) => file.fileName === "ui.js");
   if (!ui || ui.type !== "chunk") throw new Error("Missing UI");
   expect(ui.code).toContain("export {");
-  expect(ui.code).not.toContain("__tokamakModules");
+  expect(ui.code).not.toContain("__tokamaqModules");
   expect(ui.imports).toContain("@solidjs/web");
   expect(ui.imports).toContain("solid-js");
-  expect(ui.imports).toContain("@tokamak/sdk/client");
+  expect(ui.imports).toContain("@tokamaq/sdk/client");
   expect(ui.dynamicImports).toContain("@plugins/other/ui");
   expect(ui.code).toContain("useQuery");
   expect(ui.code).toContain("browser-fixture.FixtureBody");
@@ -31,12 +31,12 @@ test("browser plugin emits DOM ESM with host imports, routes and qualified parts
     "solid-js",
     "solid-js/store",
     "@solidjs/web",
-    "@tokamak/sdk",
-    "@tokamak/sdk/solid",
-    "@tokamak/sdk/client",
-    "@tokamak/ui",
-    "@tokamak/ui/button",
-    "@tokamak/runtime/router",
+    "@tokamaq/sdk",
+    "@tokamaq/sdk/solid",
+    "@tokamaq/sdk/client",
+    "@tokamaq/ui",
+    "@tokamaq/ui/button",
+    "@tokamaq/runtime/router",
     "@ui-sdk/solid/button",
     "@ui-sdk/core/button",
     "@plugins/other",
@@ -61,7 +61,7 @@ test("static plugin imports infer dependencies and styles remain optional", asyn
       entry,
       `${await readFile(entry, "utf8")}\nexport { Remote } from "plugin:required/client";`,
     );
-    const result = await build({ root, configFile: false, plugins: [tokamak()], build: { write: false } });
+    const result = await build({ root, configFile: false, plugins: [tokamaq()], build: { write: false } });
     const output = Array.isArray(result) ? result[0]! : result;
     if (!("output" in output)) throw new Error("Expected one build");
     const ui = output.output.find((file) => file.fileName === "ui.js");
@@ -87,7 +87,7 @@ test("a view declares a literal route and may set its title and icon", async () 
     const result = await build({
       root,
       configFile: false,
-      plugins: [tokamak()],
+      plugins: [tokamaq()],
       build: { write: false },
       logLevel: "silent",
     });

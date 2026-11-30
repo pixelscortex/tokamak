@@ -45,7 +45,7 @@ impl DataSpace {
     }
     pub(super) fn owns_schema_table(&self, physical: &str, declared: &BTreeSet<&str>) -> bool {
         if let Some(plugin) = self.owner() {
-            return plugin != "tokamak.host" && physical.starts_with(&self.prefix);
+            return plugin != "tokamaq.host" && physical.starts_with(&self.prefix);
         }
         // A legacy bundle has no prefix. Only its declared tables are in scope,
         // and qualified table names (including kernel metadata) remain reserved.

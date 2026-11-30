@@ -2,7 +2,7 @@
 
 This module is the concrete storage facade: ownership/lifecycle, transactions,
 documents, constrained query plans, change footprints and plugin namespaces.
-TokamakDB opens SurrealDB's storage backends directly and uses its catalog,
+TokamaqDB opens SurrealDB's storage backends directly and uses its catalog,
 record and b-tree index APIs. It has no SurrealQL parser, planner, SDK client,
 node bootstrap or maintenance task. `Object`, `Value` and `SurrealValue` are
 reexported from `surrealdb-types`; conversion to internal storage values is
@@ -166,6 +166,6 @@ writes without advancing epochs.
 The exact 4.0.0 storage APIs are internal: factory/sequences ownership, catalog
 providers, record envelopes/key encoding, IndexEnv/IndexOperation and
 IndexKeyspace must be reviewed together on an upgrade. The idx feature selection
-follows the proven 4.0.0 probe (`vector-index` enabled); TokamakDB exposes and
+follows the proven 4.0.0 probe (`vector-index` enabled); TokamaqDB exposes and
 runs only ordinary/unique b-tree operations. Full-text and
 CJK features are disabled. There is no storage-version migration in this layer.

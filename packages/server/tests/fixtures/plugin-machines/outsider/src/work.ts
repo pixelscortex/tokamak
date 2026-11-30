@@ -1,5 +1,5 @@
-import { action, point, query, v, type MachineId } from "@tokamak/sdk";
-import { machines } from "@tokamak/sdk/unstable";
+import { action, point, query, v, type MachineId } from "@tokamaq/sdk";
+import { machines } from "@tokamaq/sdk/unstable";
 import { probe } from "./contracts";
 
 export const where = action({

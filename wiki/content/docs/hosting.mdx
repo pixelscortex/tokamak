@@ -6,13 +6,13 @@ description: Run the server and web UI in one container.
 Build and run locally:
 
 ```sh
-docker build -t tokamak .
+docker build -t tokamaq .
 # Generate a private token of at least 32 characters; don't commit it.
-export TOKAMAK_ACCESS_TOKEN="$(openssl rand -hex 32)"
-docker run --name tokamak -p 3000:3000 \
-  -v tokamak-data:/data \
-  -e TOKAMAK_ACCESS_TOKEN \
-  -e TOKAMAK_PUBLIC_URL=http://localhost:3000 tokamak
+export TOKAMAQ_ACCESS_TOKEN="$(openssl rand -hex 32)"
+docker run --name tokamaq -p 3000:3000 \
+  -v tokamaq-data:/data \
+  -e TOKAMAQ_ACCESS_TOKEN \
+  -e TOKAMAQ_PUBLIC_URL=http://localhost:3000 tokamaq
 ```
 
 ## Joining a server
@@ -41,18 +41,18 @@ Keep both credential headers and legacy token query strings out of proxy logs.
 
 ## Temporary members and invites
 
-The bootstrap `TOKAMAK_ACCESS_TOKEN` continues to identify the owner (`id: owner`).
-Set `TOKAMAK_OWNER_NAME` to the owner's initial name (default `Owner`). Existing
+The bootstrap `TOKAMAQ_ACCESS_TOKEN` continues to identify the owner (`id: owner`).
+Set `TOKAMAQ_OWNER_NAME` to the owner's initial name (default `Owner`). Existing
 saved connections keep working. Hosted mode still requires this bootstrap token.
 These temporary identities will be replaced by real accounts later.
 
 Run these commands on your computer; they call the server over HTTPS:
 
 ```sh
-export TOKAMAK_TOKEN='<owner token>'
-tokamak-server invite 'Alice' --server https://tokamak.example.app
-tokamak-server members --server https://tokamak.example.app
-tokamak-server revoke '<member id>' --server https://tokamak.example.app
+export TOKAMAQ_TOKEN='<owner token>'
+tokamaq-server invite 'Alice' --server https://tokamaq.example.app
+tokamaq-server members --server https://tokamaq.example.app
+tokamaq-server revoke '<member id>' --server https://tokamaq.example.app
 ```
 
 Alternatively pass `--token '<owner token>'` to each command. `invite` prints only
@@ -67,7 +67,7 @@ Members are stored in `members.json` beside the `--data` store directory: the
 image's `/data/store` uses `/data/members.json`. Each row contains
 `{ id, name, role, token_hash, created_at, revoked_at? }`. Only SHA-256 hashes are
 stored; the file is replaced atomically with private permissions. Keep it with
-your data volume. Owner renames persist; `TOKAMAK_OWNER_NAME` supplies the initial
+your data volume. Owner renames persist; `TOKAMAQ_OWNER_NAME` supplies the initial
 name when the owner row is first created.
 
 Built-in HTTP operations accept `Authorization: Bearer <token>`:
@@ -87,22 +87,22 @@ differs from the server's name. No new sign-in UI is required.
 Plugins receive the authenticated member and device as `ctx.auth.user` and
 `ctx.auth.device`, including in subscriptions and nested calls. The built-in
 `auth:caller` query returns that identity. A local server supplies the
-owner `local` (named `You`, or `TOKAMAK_OWNER_NAME`).
+owner `local` (named `You`, or `TOKAMAQ_OWNER_NAME`).
 
 The image ships with an empty plugins folder. Mount built server plugins at
-`/opt/tokamak/plugins` to add them. Plugin JavaScript runs in the Server’s
+`/opt/tokamaq/plugins` to add them. Plugin JavaScript runs in the Server’s
 embedded QuickJS.
 
 | Setting                                 | Purpose                                                                                                                                                                                                                                                    |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TOKAMAK_ACCESS_TOKEN`                  | Required in hosted mode; at least 32 characters.                                                                                                                                                                                                           |
-| `TOKAMAK_WEB_DIR` / `--web <directory>` | Built web directory; flag overrides env. Enables hosted mode.                                                                                                                                                                                              |
-| `TOKAMAK_PUBLIC_URL`                    | Public HTTP(S) origin, e.g. `https://tokamak.example.app`. Automatically accepted by the WebSocket/plugin origin allowlist, including behind a TLS proxy. Direct HTTP also accepts the request host automatically; set this explicitly for an HTTPS proxy. |
-| `TOKAMAK_ALLOWED_ORIGINS`               | Optional comma-separated additional browser origins (replaces desktop/dev defaults). The public origin is always included.                                                                                                                                 |
+| `TOKAMAQ_ACCESS_TOKEN`                  | Required in hosted mode; at least 32 characters.                                                                                                                                                                                                           |
+| `TOKAMAQ_WEB_DIR` / `--web <directory>` | Built web directory; flag overrides env. Enables hosted mode.                                                                                                                                                                                              |
+| `TOKAMAQ_PUBLIC_URL`                    | Public HTTP(S) origin, e.g. `https://tokamaq.example.app`. Automatically accepted by the WebSocket/plugin origin allowlist, including behind a TLS proxy. Direct HTTP also accepts the request host automatically; set this explicitly for an HTTPS proxy. |
+| `TOKAMAQ_ALLOWED_ORIGINS`               | Optional comma-separated additional browser origins (replaces desktop/dev defaults). The public origin is always included.                                                                                                                                 |
 | `PORT`                                  | Without `--listen`, binds `0.0.0.0:$PORT`. Image default: `3000`.                                                                                                                                                                                          |
 | `--listen <address:port>`               | Overrides `PORT`. Outside hosted mode, only loopback is allowed.                                                                                                                                                                                           |
 | `--data <directory>`                    | Persistent store directory; image uses `/data/store`. Created on first start and reused on restart.                                                                                                                                                        |
-| `--plugins <directory>`                 | Plugin artifact root; image uses `/opt/tokamak/plugins`.                                                                                                                                                                                                   |
+| `--plugins <directory>`                 | Plugin artifact root; image uses `/opt/tokamaq/plugins`.                                                                                                                                                                                                   |
 
 Mount a volume at `/data` and keep it across container replacements. The container
 runs as UID 10001; bind mounts must be writable by that user. The healthcheck uses
@@ -115,7 +115,7 @@ over client-side navigation fallback. Desktop `--local-dir` is separate and cann
 be combined with `--web`.
 
 For Railway: deploy using the root Dockerfile, attach a volume at `/data`, and set
-`TOKAMAK_ACCESS_TOKEN` and `TOKAMAK_PUBLIC_URL` to the service's public HTTPS origin.
+`TOKAMAQ_ACCESS_TOKEN` and `TOKAMAQ_PUBLIC_URL` to the service's public HTTPS origin.
 Railway supplies `PORT`. Termination signals close the store cleanly. Run one
 replica per volume; the embedded store owns an exclusive lock.
 

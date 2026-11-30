@@ -1,7 +1,7 @@
 import { For, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/solid/dialog";
-import { Command, Dialog, Icon, Kbd } from "@tokamak/ui";
+import { Command, Dialog, Icon, Kbd } from "@tokamaq/ui";
 import { keys, useShell } from "./context";
 import type { ThemeChoice } from "./theme";
 

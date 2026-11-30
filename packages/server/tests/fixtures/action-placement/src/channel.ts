@@ -1,11 +1,11 @@
-import { action, provide, v } from "@tokamak/sdk";
+import { action, provide, v } from "@tokamaq/sdk";
 import {
   AGENT_TURN_PROTOCOL,
   openLocalChannel,
   type AgentTurnReport,
   type Run,
   type TurnResult,
-} from "@tokamak/sdk/agent-turn";
+} from "@tokamaq/sdk/agent-turn";
 import { agent, localPlace } from "./contracts";
 import { api } from "./_generated/api";
 

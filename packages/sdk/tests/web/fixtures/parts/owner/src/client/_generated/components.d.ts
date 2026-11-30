@@ -9,7 +9,7 @@ type P6 = Extract<NonNullable<P4 & { readonly $row: { readonly item: () => strin
 type P7 = Extract<NonNullable<Parameters<typeof import("../api")["BenchmarkRow"]>[0]>, object>;
 type P8 = Extract<NonNullable<{ text: string; unloaded?: () => void }>, object>;
 type P9 = Extract<NonNullable<Parameters<typeof import("../api")["RealisticRow"]>[0]>, object>;
-export declare const find: import("@tokamak/sdk/client").ScreenFind<{
+export declare const find: import("@tokamaq/sdk/client").ScreenFind<{
   "button": [["SendButton", P1], ["Labels" | "section", P4], ["RealisticRow" | "article" | "div", P9, {"type":"button"}]];
   "section": [["Composer", P2, {"aria":{"label":"toolbar"}}], ["Labels", P4]];
   "SendButton": P2;

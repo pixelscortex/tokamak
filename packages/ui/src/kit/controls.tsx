@@ -11,7 +11,7 @@ import {
   icons,
   type ButtonVariant,
   type Status,
-} from "@tokamak/ui";
+} from "@tokamaq/ui";
 import type { JSX } from "@solidjs/web";
 import { Caption, Section } from "./frame.tsx";
 import { tokenContrast } from "./contrast.ts";

@@ -8,7 +8,7 @@ pub async fn command(command: &str, args: Vec<String>) -> Result<(), Box<dyn std
         Some(args.next().ok_or("Missing member id")?)
     };
     let mut address = None;
-    let mut token = std::env::var("TOKAMAK_TOKEN").ok();
+    let mut token = std::env::var("TOKAMAQ_TOKEN").ok();
     while let Some(flag) = args.next() {
         let value = args.next().ok_or("Missing option value")?;
         match flag.as_str() {
@@ -35,7 +35,7 @@ pub async fn command(command: &str, args: Vec<String>) -> Result<(), Box<dyn std
         client.post(url)
     };
     let response = request
-        .bearer_auth(token.ok_or("--token or TOKAMAK_TOKEN is required")?)
+        .bearer_auth(token.ok_or("--token or TOKAMAQ_TOKEN is required")?)
         .send()
         .await?;
     let status = response.status();

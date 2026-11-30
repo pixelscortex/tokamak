@@ -28,7 +28,7 @@ def main():
 
     # Copy sources, not build caches: both exact moon commands must compile.
     # All generated files and isolated settings disappear even after failure.
-    with tempfile.TemporaryDirectory(prefix='tokamak-compiler-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='tokamaq-compiler-') as temporary:
         scratch = Path(temporary)
         project = scratch / 'project'
         # Moon needs an existing HEAD; clone metadata without creating commits.

@@ -12,13 +12,13 @@ for (const id of ["http-proxy", "http-peer"]) {
   await writeFile(
     join(path, "plugin.ts"),
     `
-import { definePlugin } from "@tokamak/sdk";
+import { definePlugin } from "@tokamaq/sdk";
 export default definePlugin(${JSON.stringify({
       id,
       version: "1.0.0",
       permissions:
         id === "http-proxy"
-          ? ["net:127.0.0.1", "env:TOKAMAK_HTTP_FIXTURE_KEY", "env:TOKAMAK_HTTP_FIXTURE_UNSET"]
+          ? ["net:127.0.0.1", "env:TOKAMAQ_HTTP_FIXTURE_KEY", "env:TOKAMAQ_HTTP_FIXTURE_UNSET"]
           : [],
     })});
 `,
@@ -26,15 +26,15 @@ export default definePlugin(${JSON.stringify({
 
   await writeFile(
     join(path, "vite.config.ts"),
-    `import { tokamak } from ${JSON.stringify(join(workspace, "packages/build/src/vite.ts"))};
-export default { plugins: [tokamak({ ui: false })] };`,
+    `import { tokamaq } from ${JSON.stringify(join(workspace, "packages/build/src/vite.ts"))};
+export default { plugins: [tokamaq({ ui: false })] };`,
   );
   await writeFile(
     join(path, "src/server/ops.ts"),
     id === "http-proxy"
       ? `
-import type {} from "@tokamak/sdk/web";
-import { httpAction } from "@tokamak/sdk";
+import type {} from "@tokamaq/sdk/web";
+import { httpAction } from "@tokamaq/sdk";
 import { api } from "./_generated/api";
 import { internal } from "./_generated/internal";
 import { plugin } from "./_generated/plugin";
@@ -49,7 +49,7 @@ async function errorMessage(work: () => Promise<unknown>) {
 export const data = httpAction({
   path: "/data",
   handler: async (ctx, request) => {
-    if (request.headers.get("x-key") !== await ctx.env("TOKAMAK_HTTP_FIXTURE_KEY"))
+    if (request.headers.get("x-key") !== await ctx.env("TOKAMAQ_HTTP_FIXTURE_KEY"))
       return new Response(null, { status: 401 });
     const id = await ctx.runMutation(internal.records.write, { text: "saved by HTTP" });
     // Exercise operations both before and after sending the response headers.
@@ -62,8 +62,8 @@ export const data = httpAction({
           ctx.runQuery(plugin.records.read, { id }),
           ctx.runAction(internal.records.renew, {}),
           errorMessage(() => ctx.runQuery(api.records.member, {})),
-          errorMessage(() => ctx.env("TOKAMAK_HTTP_FIXTURE_SECRET")),
-          ctx.env("TOKAMAK_HTTP_FIXTURE_UNSET"),
+          errorMessage(() => ctx.env("TOKAMAQ_HTTP_FIXTURE_SECRET")),
+          ctx.env("TOKAMAQ_HTTP_FIXTURE_UNSET"),
         ]);
         const json = JSON.stringify({ row, renewed, member, denied, unset });
         stream.enqueue(new TextEncoder().encode(json.slice(1)));
@@ -131,8 +131,8 @@ export const fail = httpAction({
 });
 `
       : `
-import type {} from "@tokamak/sdk/web";
-import { action, httpAction, query } from "@tokamak/sdk";
+import type {} from "@tokamaq/sdk/web";
+import { action, httpAction, query } from "@tokamaq/sdk";
 
 export const fast = httpAction({ path: "/ready", handler: () => new Response("ready") });
 export const normal = action({ handler: () => "normal" });
@@ -146,14 +146,14 @@ export const overBudget = query({ handler: () => { for (;;) {} } });
     await writeFile(
       join(path, "src/server/schema.ts"),
       `
-import { defineSchema, defineTable, v } from "@tokamak/sdk";
+import { defineSchema, defineTable, v } from "@tokamaq/sdk";
 export default defineSchema({ records: defineTable({ text: v.string() }) });
 `,
     );
     await writeFile(
       join(path, "src/server/records.ts"),
       `
-import { createFunctions, pluginOnly, v } from "@tokamak/sdk";
+import { createFunctions, pluginOnly, v } from "@tokamaq/sdk";
 import { plugin } from "./_generated/plugin";
 import schema from "./schema";
 const { internalMutation, internalAction, query } = createFunctions(schema);

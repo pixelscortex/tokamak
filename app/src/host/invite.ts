@@ -8,9 +8,9 @@
  */
 
 export interface ServerAddress {
-  /** The server's origin, such as `https://tokamak.example.app`; no path, no slash. */
+  /** The server's origin, such as `https://tokamaq.example.app`; no path, no slash. */
   origin: string;
-  /** Host and port as typed, such as `tokamak.example.app` or `127.0.0.1:43124`. */
+  /** Host and port as typed, such as `tokamaq.example.app` or `127.0.0.1:43124`. */
   host: string;
   secure: boolean;
 }
@@ -72,7 +72,7 @@ export function buildInvite(origin: string, token: string): string {
 
 /**
  * A name for a server until it can report its own: the first label of a domain
- * (`tokamak-example` for `tokamak-example.up.railway.app`), or the whole
+ * (`tokamaq-example` for `tokamaq-example.up.railway.app`), or the whole
  * host for an IP address or a loopback name.
  */
 export function nameFromHost(host: string): string {

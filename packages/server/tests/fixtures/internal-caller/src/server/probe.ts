@@ -1,4 +1,4 @@
-import { createApi, query, v, type FunctionReference } from "@tokamak/sdk";
+import { createApi, query, v, type FunctionReference } from "@tokamaq/sdk";
 
 // Construct the wire reference directly to test server enforcement even when
 // code bypasses the generated API, which would never include the internal name.

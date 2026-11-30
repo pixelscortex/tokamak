@@ -4,7 +4,7 @@
 connected SDK client, `{ http, ws, token }` supplied by the host, an optional SDK
 catalog/event source (otherwise GET `/plugins`), and the shell TanStack router,
 root route, and static routes. `App` connects on start using `host/endpoint.ts`; its optional `getEndpoint`
-override also feeds the plugin shell. The browser fallback uses VITE_TOKAMAK_HTTP.
+override also feeds the plugin shell. The browser fallback uses VITE_TOKAMAQ_HTTP.
 
 The shell gets:
 
@@ -30,7 +30,7 @@ brands, and contexts. Dev uses virtual Vite modules for the same entries. The
 map covers runtime package exports of Solid, SDK, UI, and both ui-sdk packages;
 CSS and types-only entries are excluded. This does not resurrect removed
 package exports such as `solid-js/universal`, `solid-js/store`, or the old
-`@tokamak/ui/components` and `@tokamak/ui/elements`.
+`@tokamaq/ui/components` and `@tokamaq/ui/elements`.
 
 Cross-plugin imports are lexed, fetched, and rewritten to generation-owned blob
 URLs before native `import()`. Relative chunks, literal dynamic imports,
@@ -68,9 +68,9 @@ proto run bun -- run --cwd app dev
 Open `/tests/fixtures/check.html` to run the fixture in dev. For built assets:
 
 ```sh
-TOKAMAK_PLUGIN_FIXTURES=1 proto run bun -- run --cwd app build
-TOKAMAK_PLUGIN_FIXTURES=1 proto run bun -- run --cwd app vite preview --host 127.0.0.1 --port 4173 --strictPort
-TOKAMAK_PLUGIN_FIXTURES=1 proto run bun -- run --cwd app vite preview --host 127.0.0.1 --port 4174 --strictPort
+TOKAMAQ_PLUGIN_FIXTURES=1 proto run bun -- run --cwd app build
+TOKAMAQ_PLUGIN_FIXTURES=1 proto run bun -- run --cwd app vite preview --host 127.0.0.1 --port 4173 --strictPort
+TOKAMAQ_PLUGIN_FIXTURES=1 proto run bun -- run --cwd app vite preview --host 127.0.0.1 --port 4174 --strictPort
 ```
 
 Open `http://127.0.0.1:4173/tests/fixtures/check.html?assets=http%3A%2F%2F127.0.0.1%3A4174`
@@ -113,7 +113,7 @@ Final command results on `tauri/1e-plugin-loader`:
 | `proto run bun -- run --cwd app check`                           | 0    | App TypeScript check passes.                                                                               |
 | `proto run bun -- run --cwd app test`                            | 0    | 10 tests across two files pass. Node reports a nonfatal asm.js optimization warning for the pure JS lexer. |
 | `proto run bun -- run --cwd app build`                           | 0    | Production Vite build passes; fixture harness excluded.                                                    |
-| `TOKAMAK_PLUGIN_FIXTURES=1 proto run bun -- run --cwd app build` | 0    | Production fixture build passes.                                                                           |
+| `TOKAMAQ_PLUGIN_FIXTURES=1 proto run bun -- run --cwd app build` | 0    | Production fixture build passes.                                                                           |
 | `xcrun swift app/tests/fixtures/check-webkit.swift`              | 0    | All 18 assertions pass against the fixture preview build, using port 4174 for cross-origin plugin assets.  |
 
 T3 preview navigation/evaluation of the fixture page at port 4173 returned

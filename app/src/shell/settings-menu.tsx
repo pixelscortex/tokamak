@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, Show } from "solid-js";
-import { authCaller } from "@tokamak/sdk";
-import { Menu } from "@tokamak/ui";
+import { authCaller } from "@tokamaq/sdk";
+import { Menu } from "@tokamaq/ui";
 import { useShell } from "./context";
 import { shellIcons } from "./icons";
 import { shellPages } from "./pages";

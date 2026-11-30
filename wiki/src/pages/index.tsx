@@ -1,4 +1,4 @@
-// The landing page: one screen that says what Tokamak is and where to read
+// The landing page: one screen that says what Tokamaq is and where to read
 // next. A server component, prerendered to static HTML with no page script.
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { getPressContext, type WakuRouteConfig } from "fumapress";
@@ -8,7 +8,7 @@ import type { app } from "../../press.config";
 export function getConfig() {
   return {
     data: {
-      title: "Tokamak",
+      title: "Tokamaq",
       description: "A personal AI harness. Threads plus one input; everything else is a plugin.",
     },
   } satisfies WakuRouteConfig;
@@ -25,7 +25,7 @@ const pillars = [
   },
   {
     title: "One server, thin desktop",
-    body: "One tokamak-server binary holds the plugins and the data, on embedded SurrealDB. The desktop just connects.",
+    body: "One tokamaq-server binary holds the plugins and the data, on embedded SurrealDB. The desktop just connects.",
   },
 ];
 
@@ -45,7 +45,7 @@ export default async function Home() {
       <main className="tk-landing relative flex flex-1 flex-col justify-center overflow-hidden">
         <div className="relative mx-auto w-full max-w-5xl px-6 py-16 md:py-24">
           <p className="tk-mono mb-6 text-xs tracking-[0.2em] text-fd-muted-foreground uppercase">
-            <span className="tk-dot" aria-hidden="true" /> Tokamak · personal AI harness
+            <span className="tk-dot" aria-hidden="true" /> Tokamaq · personal AI harness
           </p>
           <h1 className="max-w-3xl text-4xl leading-[1.05] font-semibold tracking-tight text-balance md:text-6xl">
             Threads plus one input.
@@ -53,7 +53,7 @@ export default async function Home() {
             <span className="text-fd-muted-foreground">Everything else is a plugin.</span>
           </h1>
           <p className="mt-6 max-w-xl text-base text-fd-muted-foreground md:text-lg">
-            Tokamak is a personal AI harness: a small native core, and a TypeScript plugin system for
+            Tokamaq is a personal AI harness: a small native core, and a TypeScript plugin system for
             everything you build on it.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">

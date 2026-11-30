@@ -1,6 +1,6 @@
 ---
-name: tokamak-design
-description: Tokamak's design rules and the design sync rule that keeps the app, Paper and the design notes the same. Use when changing what a Tokamak screen looks like, in the Tokamak shell or in a plugin.
+name: tokamaq-design
+description: Tokamaq's design rules and the design sync rule that keeps the app, Paper and the design notes the same. Use when changing what a Tokamaq screen looks like, in the Tokamaq shell or in a plugin.
 ---
 
 Paper shows how screens look. The design notes record how they relate: which
@@ -11,9 +11,9 @@ The notes do.
 ## Where the notes are
 
 - **A plugin's note** is the `DESIGN.md` in its own folder in the separate
-  `tokamak-plugins` repository (`plugins/<id>/DESIGN.md`).
+  `tokamaq-plugins` repository (`plugins/<id>/DESIGN.md`).
 - **The shell's note** (the app frame, `app/src/shell`) is `design/shell.md` in
-  Tokamak.
+  Tokamaq.
 
 A note has these sections:
 
@@ -21,7 +21,7 @@ A note has these sections:
 2. **Parts it offers**: compiler-named paths and the parts other plugins use.
 3. **What it adds to others**: its additions to other plugins' screens.
 4. **If you change X, check Y**: what else moves when this changes.
-5. **Primitives used** from `@tokamak/ui`.
+5. **Primitives used** from `@tokamaq/ui`.
 
 Then **Open questions** for anything the code does not settle. A plugin with
 no other plugin depending on it can keep a short note.
@@ -42,24 +42,24 @@ The owner's own Paper pages (Chat, Plugins · coding, notes, System · rules,
 the moodboard and the rest) belong to the owner: never edit those nodes. The
 `App 1:1` pages are kept by whoever changes the UI. An `App 1:1` artboard is a
 plain copy of one screen of the running app at 1728 × 1117 in the dark theme:
-nothing drawn on top, no outlines, no labels. Tokamak's `design/README.md`
+nothing drawn on top, no outlines, no labels. Tokamaq's `design/README.md`
 describes how those copies are made from the app. For plugin screens, check
 which builds loaded in Settings → Plugins. It shows both loaded and failed
-plugins, as do `GET /plugins` and `tokamak-server plugin list`.
+plugins, as do `GET /plugins` and `tokamaq-server plugin list`.
 
 ## The design rules
 
 The full rules, with every token and measured contrast, are the wiki's
-"Design rules" page (`wiki/content/docs/design/index.mdx` in Tokamak). They
+"Design rules" page (`wiki/content/docs/design/index.mdx` in Tokamaq). They
 come from the owner's Paper page "System v1 · rules, composer, chat". The
 tokens, the primitives and a lint config that enforces them ship in
-`@tokamak/ui`; the app's `/kit` page shows every token and primitive in both
+`@tokamaq/ui`; the app's `/kit` page shows every token and primitive in both
 themes. The short version:
 
 - **A system, not a look.** Build from the tokens, the rules and the few
-  primitives in `@tokamak/ui`. Use a primitive where one exists; add only
+  primitives in `@tokamaq/ui`. Use a primitive where one exists; add only
   layout classes to it. Build the rest from tokens, with `tv` and `cn`.
-- **Turn on the lint config** (`@tokamak/ui/lint`). It reports raw colours,
+- **Turn on the lint config** (`@tokamaq/ui/lint`). It reports raw colours,
   arbitrary values, classes outside the theme, inline styles, restyled
   primitives, corners that are not concentric and a density looser than its
   container, and names the fix.

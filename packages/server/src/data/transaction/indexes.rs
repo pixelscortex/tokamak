@@ -101,7 +101,7 @@ impl Transaction {
             }
             let definition = tx
                 .inner
-                .get_or_add_tb(None, "tokamak", "tokamak", &tb, None)
+                .get_or_add_tb(None, "tokamaq", "tokamaq", &tb, None)
                 .await?;
             let index_id = core
                 .sequences
@@ -322,7 +322,7 @@ fn index_values(index: &IndexDefinition, document: &Document) -> Result<Vec<Stor
                 surrealdb_idx::expr::Part::Flatten,
             ] = column.0.as_slice()
             else {
-                return Err(Error::Invalid("index is not a TokamakDB value index"));
+                return Err(Error::Invalid("index is not a TokamaqDB value index"));
             };
 
             Ok(StoredValue::from(crate::data::query::field_value(

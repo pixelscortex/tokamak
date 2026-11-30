@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "tokamak",
+      "name": "tokamaq",
       "devDependencies": {
         "@playwright/test": "1.65.1",
         "@types/json-schema": "7.0.15",
@@ -15,14 +15,14 @@
       },
     },
     "app": {
-      "name": "@tokamak/app",
+      "name": "@tokamaq/app",
       "dependencies": {
         "@solidjs/web": "2.0.0",
         "@tanstack/solid-router": "2.0.0-rc.10",
         "@tauri-apps/api": "2.12.5",
-        "@tokamak/runtime": "workspace:*",
-        "@tokamak/sdk": "workspace:*",
-        "@tokamak/ui": "workspace:*",
+        "@tokamaq/runtime": "workspace:*",
+        "@tokamaq/sdk": "workspace:*",
+        "@tokamaq/ui": "workspace:*",
         "@ui-sdk/core": "0.1.0-beta.6",
         "@ui-sdk/solid": "0.1.0-beta.6",
         "solid-js": "2.0.0",
@@ -42,13 +42,13 @@
       },
     },
     "packages/build": {
-      "name": "@tokamak/build",
+      "name": "@tokamaq/build",
       "version": "0.1.0",
       "dependencies": {
         "@solidjs/vite-plugin": "3.0.0",
         "@tailwindcss/node": "4.3.4",
         "@tailwindcss/oxide": "4.3.4",
-        "@tokamak/sdk": "workspace:*",
+        "@tokamaq/sdk": "workspace:*",
         "magic-string": "0.30.21",
         "tailwindcss": "4.3.4",
         "typescript": "5.9.3",
@@ -63,11 +63,11 @@
       },
     },
     "packages/runtime": {
-      "name": "@tokamak/runtime",
+      "name": "@tokamaq/runtime",
       "dependencies": {
         "@solidjs/web": "2.0.0",
         "@tanstack/solid-router": "2.0.0-rc.10",
-        "@tokamak/sdk": "workspace:*",
+        "@tokamaq/sdk": "workspace:*",
         "solid-js": "2.0.0",
       },
       "devDependencies": {
@@ -75,7 +75,7 @@
       },
     },
     "packages/sdk": {
-      "name": "@tokamak/sdk",
+      "name": "@tokamaq/sdk",
       "version": "0.1.0",
       "devDependencies": {
         "@solidjs/vite-plugin": "3.0.0",
@@ -94,7 +94,7 @@
       ],
     },
     "packages/ui": {
-      "name": "@tokamak/ui",
+      "name": "@tokamaq/ui",
       "version": "0.1.0",
       "dependencies": {
         "@shadcn/lint": "0.2.5",
@@ -115,7 +115,7 @@
       },
     },
     "wiki": {
-      "name": "@tokamak/wiki",
+      "name": "@tokamaq/wiki",
       "dependencies": {
         "@base-ui/react": "1.9.0",
         "fumadocs-core": "16.18.4",
@@ -564,17 +564,17 @@
 
     "@testing-library/user-event": ["@testing-library/user-event@14.6.12", "", { "peerDependencies": { "@testing-library/dom": ">=7.21.4" } }, "sha512-8yQV8v+eToBhsUO4oYrZY7fzhpTEMZx4IDx0/iuER/x0Xuy0NdqQOhsaaUNlvXE03N7vQ+4RCXUieKC0NJty9w=="],
 
-    "@tokamak/app": ["@tokamak/app@workspace:app"],
+    "@tokamaq/app": ["@tokamaq/app@workspace:app"],
 
-    "@tokamak/build": ["@tokamak/build@workspace:packages/build"],
+    "@tokamaq/build": ["@tokamaq/build@workspace:packages/build"],
 
-    "@tokamak/runtime": ["@tokamak/runtime@workspace:packages/runtime"],
+    "@tokamaq/runtime": ["@tokamaq/runtime@workspace:packages/runtime"],
 
-    "@tokamak/sdk": ["@tokamak/sdk@workspace:packages/sdk"],
+    "@tokamaq/sdk": ["@tokamaq/sdk@workspace:packages/sdk"],
 
-    "@tokamak/ui": ["@tokamak/ui@workspace:packages/ui"],
+    "@tokamaq/ui": ["@tokamaq/ui@workspace:packages/ui"],
 
-    "@tokamak/wiki": ["@tokamak/wiki@workspace:wiki"],
+    "@tokamaq/wiki": ["@tokamaq/wiki@workspace:wiki"],
 
     "@tybys/wasm-util": ["@tybys/wasm-util@0.10.4", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A=="],
 
@@ -1384,9 +1384,9 @@
 
     "@tailwindcss/vite/@tailwindcss/oxide": ["@tailwindcss/oxide@4.3.5", "", { "optionalDependencies": { "@tailwindcss/oxide-android-arm64": "4.3.5", "@tailwindcss/oxide-darwin-arm64": "4.3.5", "@tailwindcss/oxide-darwin-x64": "4.3.5", "@tailwindcss/oxide-freebsd-x64": "4.3.5", "@tailwindcss/oxide-linux-arm-gnueabihf": "4.3.5", "@tailwindcss/oxide-linux-arm64-gnu": "4.3.5", "@tailwindcss/oxide-linux-arm64-musl": "4.3.5", "@tailwindcss/oxide-linux-x64-gnu": "4.3.5", "@tailwindcss/oxide-linux-x64-musl": "4.3.5", "@tailwindcss/oxide-wasm32-wasi": "4.3.5", "@tailwindcss/oxide-win32-arm64-msvc": "4.3.5", "@tailwindcss/oxide-win32-x64-msvc": "4.3.5" } }, "sha512-PynqGLZsZvwM9tqD/CUxkOIfyd6K5elZ2MooauzJryP/UqXYgi3yYbtt3N0Xe+MHV/eFKPFQCEfIKAqlAS1CBg=="],
 
-    "@tokamak/app/vite": ["vite@8.3.8", "", { "dependencies": { "lightningcss": "^1.33.0", "picomatch": "^4.0.7", "postcss": "^8.5.32", "rolldown": "~1.2.18", "tinyglobby": "^0.2.17" }, "optionalDependencies": { "fsevents": "~2.3.3" }, "peerDependencies": { "@types/node": "^20.19.0 || >=22.12.0", "@vitejs/devtools": "^0.7.1 || ^0.8.0", "esbuild": "^0.27.0 || ^0.28.0", "jiti": ">=1.21.0", "less": "^4.0.0", "sass": "^1.70.0", "sass-embedded": "^1.70.0", "stylus": ">=0.54.8", "sugarss": "^5.0.0", "terser": "^5.16.0", "tsx": "^4.8.1", "yaml": "^2.4.2" }, "optionalPeers": ["@types/node", "@vitejs/devtools", "esbuild", "jiti", "less", "sass", "sass-embedded", "stylus", "sugarss", "terser", "tsx", "yaml"], "bin": { "vite": "bin/vite.js" } }, "sha512-LzOn3h9rG/0vhLdXrV4yJ4QFA9eEoqCl+Yx+kGJd7aB9w6nfNgVHKSYwLPZUHrz4ZGa+t+kXjV9itvcHDLQouA=="],
+    "@tokamaq/app/vite": ["vite@8.3.8", "", { "dependencies": { "lightningcss": "^1.33.0", "picomatch": "^4.0.7", "postcss": "^8.5.32", "rolldown": "~1.2.18", "tinyglobby": "^0.2.17" }, "optionalDependencies": { "fsevents": "~2.3.3" }, "peerDependencies": { "@types/node": "^20.19.0 || >=22.12.0", "@vitejs/devtools": "^0.7.1 || ^0.8.0", "esbuild": "^0.27.0 || ^0.28.0", "jiti": ">=1.21.0", "less": "^4.0.0", "sass": "^1.70.0", "sass-embedded": "^1.70.0", "stylus": ">=0.54.8", "sugarss": "^5.0.0", "terser": "^5.16.0", "tsx": "^4.8.1", "yaml": "^2.4.2" }, "optionalPeers": ["@types/node", "@vitejs/devtools", "esbuild", "jiti", "less", "sass", "sass-embedded", "stylus", "sugarss", "terser", "tsx", "yaml"], "bin": { "vite": "bin/vite.js" } }, "sha512-LzOn3h9rG/0vhLdXrV4yJ4QFA9eEoqCl+Yx+kGJd7aB9w6nfNgVHKSYwLPZUHrz4ZGa+t+kXjV9itvcHDLQouA=="],
 
-    "@tokamak/build/tailwindcss": ["tailwindcss@4.3.4", "", {}, "sha512-PCJZTFFdG+sL3gvnP1Do9o6GbkvH2q0p04xSs3f7cSvmAeK+sttG+/7ncK1fdRwKFfC7n+wDDJaOMBSefkI9ow=="],
+    "@tokamaq/build/tailwindcss": ["tailwindcss@4.3.4", "", {}, "sha512-PCJZTFFdG+sL3gvnP1Do9o6GbkvH2q0p04xSs3f7cSvmAeK+sttG+/7ncK1fdRwKFfC7n+wDDJaOMBSefkI9ow=="],
 
     "@vitejs/plugin-rsc/es-module-lexer": ["es-module-lexer@3.0.4", "", {}, "sha512-BldNY5mwkVu+cQ5Ymn3e6hB9Sx8XHx4ZevWbiUyZbfKxJxYO27Hf0wfzkxIaD5CAJMaGl3YspKELj0ff/7nCMA=="],
 

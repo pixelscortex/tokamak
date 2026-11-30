@@ -13,16 +13,16 @@ import {
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { createRoute, type AnyRoute, type AnyRouter } from "@tanstack/solid-router";
-import type { TokamakClient } from "@tokamak/sdk";
-import type { WindowStateTransport } from "@tokamak/sdk/window-state-host";
-import { ClientContext } from "@tokamak/sdk/solid";
-import { ExtensionProvider, ShortcutContext, viewRoute, __bindUploadOrigin } from "@tokamak/sdk/client";
+import type { TokamaqClient } from "@tokamaq/sdk";
+import type { WindowStateTransport } from "@tokamaq/sdk/window-state-host";
+import { ClientContext } from "@tokamaq/sdk/solid";
+import { ExtensionProvider, ShortcutContext, viewRoute, __bindUploadOrigin } from "@tokamaq/sdk/client";
 import {
   createPluginLoader,
   type PluginLoader,
   type ModuleExports,
 } from "../../../packages/runtime/js/plugins";
-import { Button, StatusIcon } from "@tokamak/ui";
+import { Button, StatusIcon } from "@tokamaq/ui";
 import { serverAssets, type CatalogSource, type ServerEndpoint } from "./adapter";
 import { WebPluginHost } from "./web-host";
 import { RouterContext, routerFacade, type MemoryRouter } from "./router";
@@ -50,12 +50,12 @@ export interface PluginShell {
   loader: ReturnType<typeof createPluginLoader>;
   host: WebPluginHost;
   navigation: MemoryRouter;
-  client: TokamakClient;
+  client: TokamaqClient;
   connect(): Promise<void>;
   dispose(): void;
 }
 export function createPluginShell(
-  client: TokamakClient,
+  client: TokamaqClient,
   endpoint: ServerEndpoint,
   source: (CatalogSource & WindowStateTransport) | undefined,
   routing: PluginRouting,

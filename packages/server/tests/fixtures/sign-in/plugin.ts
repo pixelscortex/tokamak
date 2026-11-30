@@ -1,6 +1,6 @@
-import { definePlugin } from "@tokamak/sdk";
+import { definePlugin } from "@tokamaq/sdk";
 
-// A password sign-in method for Tokamak's own tests. It fills the `auth.method`
+// A password sign-in method for Tokamaq's own tests. It fills the `auth.method`
 // contract with the same forms as the real password plugin, so the sign-in
 // routes, the owner setup, members and the app's sign-in dialog can be tested
 // with no real plugin installed.

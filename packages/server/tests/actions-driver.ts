@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import { createServer, type ServerResponse } from "node:http";
 import { createInterface } from "node:readline";
 import {
-  TokamakClient,
+  TokamaqClient,
   InProcessTransport,
   WebSocketTransport,
   authCaller,
   type Event,
   type Id,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 import { api } from "./a/src/server/_generated/api";
 import { api as b } from "./b/src/server/_generated/api";
 import { within } from "./within";
@@ -45,7 +45,7 @@ if (socket)
     "WebSocket open",
   );
 const transport = socket ? new WebSocketTransport(socket) : native;
-const client = new TokamakClient(transport);
+const client = new TokamaqClient(transport);
 const scenario = process.argv[2];
 const hits: string[] = [];
 const started = deferred();
@@ -369,7 +369,7 @@ try {
     assert.equal(await client.action(api.web.timers, {}), "healthy");
   } else if (scenario === "missing") {
     // Prevent unsupported APIs silently returning a plausible but unusable value.
-    await assert.rejects(client.action(api.ops.missing, {}), /WebSocket.*not supported by Tokamak web APIs/);
+    await assert.rejects(client.action(api.ops.missing, {}), /WebSocket.*not supported by Tokamaq web APIs/);
   } else {
     throw new Error(`unknown scenario: ${scenario}`);
   }

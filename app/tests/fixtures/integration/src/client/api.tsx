@@ -1,7 +1,7 @@
 import { createSignal, For, onCleanup } from "solid-js";
-import { onQuit, Region, state, view } from "@tokamak/sdk/client";
-import { useClient, useQuery } from "@tokamak/sdk/solid";
-import { Button, Icon, Row, RowList, icons } from "@tokamak/ui";
+import { onQuit, Region, state, view } from "@tokamaq/sdk/client";
+import { useClient, useQuery } from "@tokamaq/sdk/solid";
+import { Button, Icon, Row, RowList, icons } from "@tokamaq/ui";
 import { api } from "../server/_generated/api";
 
 const revision = "Fixture revision one";

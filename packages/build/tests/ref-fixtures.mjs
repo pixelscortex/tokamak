@@ -14,7 +14,7 @@ export async function refFixtures(
     await writeFile(
       join(folder, "plugin.ts"),
       `
-      import { definePlugin } from "@tokamak/sdk";
+      import { definePlugin } from "@tokamaq/sdk";
       export default definePlugin({ id: "${id}", version: "1.0.0", ${requirements} });
     `,
     );
@@ -32,7 +32,7 @@ export async function refFixtures(
 
   const dependent = await plugin("dependent", depends, {
     "schema.ts": `
-      import { defineSchema, defineTable, v } from "@tokamak/sdk";
+      import { defineSchema, defineTable, v } from "@tokamaq/sdk";
       import * as owner from "plugin:owner/tables";
       export default defineSchema({
         links: defineTable({ item: v.ref(owner.tables.${table}), tag: v.optional(v.string()) })
@@ -45,12 +45,12 @@ export async function refFixtures(
   const leaf = chain
     ? await plugin("leaf", 'depends: ["dependent"],', {
         "schema.ts": `
-      import { defineSchema, defineTable, v } from "@tokamak/sdk";
+      import { defineSchema, defineTable, v } from "@tokamaq/sdk";
       import { tables } from "plugin:dependent/tables";
       export default defineSchema({ leaves: defineTable({ link: v.optional(v.ref(tables.links)) }) });
     `,
         "rows.ts": `
-      import { createFunctions, v, type HostBridge } from "@tokamak/sdk";
+      import { createFunctions, v, type HostBridge } from "@tokamaq/sdk";
       import { tables } from "plugin:dependent/tables";
       import schema from "./schema";
       const { query, mutation } = createFunctions(schema);
@@ -76,7 +76,7 @@ export async function refFixtures(
 
 export function ownerSchema(extra = "") {
   return `
-    import { defineSchema, defineTable, v } from "@tokamak/sdk";
+    import { defineSchema, defineTable, v } from "@tokamaq/sdk";
     export default defineSchema({
       items: defineTable({ label: v.string(), parent: v.optional(v.id("folders")), ${extra} }),
       folders: defineTable({}),
@@ -86,7 +86,7 @@ export function ownerSchema(extra = "") {
 }
 
 const ownerRows = `
-      import { createFunctions, fail, v } from "@tokamak/sdk";
+      import { createFunctions, fail, v } from "@tokamaq/sdk";
       import schema from "./schema";
       const { query, mutation } = createFunctions(schema);
       export const add = mutation({
@@ -112,7 +112,7 @@ const ownerRows = `
 
 const dependentRows = `
   import { createFunctions, query as rawQuery, mutation as rawMutation, v,
-    type ArgsOf, type Id, type ModelFromSchema, type ResultOf, type TableDocument } from "@tokamak/sdk";
+    type ArgsOf, type Id, type ModelFromSchema, type ResultOf, type TableDocument } from "@tokamaq/sdk";
   import { api as owner } from "plugin:owner/server";
   import { tables } from "plugin:owner/tables";
   import schema from "./schema";

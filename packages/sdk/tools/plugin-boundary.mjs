@@ -50,11 +50,11 @@ function canonical(file) {
 // resolve it by a tsconfig alias to its source instead of through node_modules.
 const sdkRoot = canonical(resolve(import.meta.dirname, ".."));
 const excluded =
-  /(?:^|\/)(?:node_modules|dist|tests|__tests__|\.tokamak)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/;
-const windowSdk = ["@tokamak/sdk/client", windowStateModule];
+  /(?:^|\/)(?:node_modules|dist|tests|__tests__|\.tokamaq)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/;
+const windowSdk = ["@tokamaq/sdk/client", windowStateModule];
 
 function assertWindowImport(path, id) {
-  if (id === windowStateModule || id === "@tokamak/sdk/window-state-host")
+  if (id === windowStateModule || id === "@tokamaq/sdk/window-state-host")
     throw new Error(`Window state runtime imports are reserved for the plugin build: ${path}`);
 }
 
@@ -96,7 +96,7 @@ export function assertPluginResolution(root, importer, id, target, packageImport
   const owner = pluginOwner(target);
   if (owner && canonical(owner) !== root) throw diagnostic(importer, id, target);
   if (!inside(root, canonical(importer))) return; // ordinary package-internal dependency
-  if (/^@tokamak\/sdk(?:\/|$)/.test(id) && inside(sdkRoot, target)) return;
+  if (/^@tokamaq\/sdk(?:\/|$)/.test(id) && inside(sdkRoot, target)) return;
   if (inside(root, target)) return;
   if (packageImport) return;
   throw diagnostic(importer, id, target);
@@ -190,7 +190,7 @@ export function pluginReferenceSource(root, id, { publicOnly = false } = {}) {
     );
   if (target.side === "contracts")
     return (
-      'import { contractReference } from "@tokamak/sdk/internal/contracts";\n' +
+      'import { contractReference } from "@tokamaq/sdk/internal/contracts";\n' +
       contractDeclarations(target.entry)
         .map(
           ({ exported, name, on, dataMethods }) =>
@@ -214,7 +214,7 @@ export function pluginReferenceSource(root, id, { publicOnly = false } = {}) {
     ),
   );
   return (
-    'import { createApi } from "@tokamak/sdk";\n' +
+    'import { createApi } from "@tokamaq/sdk";\n' +
     `const references = createApi(${JSON.stringify(target.id)}, ${JSON.stringify(Object.keys(kinds))}, ${JSON.stringify(kinds)}, ${JSON.stringify(points)});\n` +
     `export const internal = createApi(${JSON.stringify(target.id)}, ${JSON.stringify(internalRefs.map(([module, method]) => `${module}:${method}`))}, ${JSON.stringify(kinds)}, ${JSON.stringify(points)});\n` +
     refs
@@ -261,10 +261,10 @@ function declarePlugin(root, id, declared, depends, tableOwners) {
   const { refs, imports, internal } = publicReferences(target.folder, target.entry);
   const aliases = [];
   const referenceType = ([module, method, , kind, source, points], type = "ReferenceFromDefinition") =>
-    `import("@tokamak/sdk").${type}<typeof import(${JSON.stringify(source)})[${JSON.stringify(method)}], ${JSON.stringify(target.id)}> & { readonly [functionName]: ${JSON.stringify(`${target.id}/${module}:${method}`)} }${pointReferenceTypes(points, kind, target.id, `${target.id}/${module}:${method}`, aliases)}`;
+    `import("@tokamaq/sdk").${type}<typeof import(${JSON.stringify(source)})[${JSON.stringify(method)}], ${JSON.stringify(target.id)}> & { readonly [functionName]: ${JSON.stringify(`${target.id}/${module}:${method}`)} }${pointReferenceTypes(points, kind, target.id, `${target.id}/${module}:${method}`, aliases)}`;
   const qualify = (type) =>
     tableOwners.has(target.id)
-      ? `import("@tokamak/sdk").QualifiedPluginApi<${JSON.stringify(target.id)}, ${type}>`
+      ? `import("@tokamaq/sdk").QualifiedPluginApi<${JSON.stringify(target.id)}, ${type}>`
       : type;
   const internalTree = {};
   for (const ref of internal) {
@@ -287,7 +287,7 @@ function declarePlugin(root, id, declared, depends, tableOwners) {
     `// Generated public plugin types. Runtime imports use references or the client registry.\n` +
       (target.side === "client"
         ? `export * from ${entry};\n`
-        : 'import { functionName } from "@tokamak/sdk";\n' +
+        : 'import { functionName } from "@tokamaq/sdk";\n' +
           `export type * from ${entry};\n` +
           aliases.join("") +
           `type PublicApi = ${publicApi};\n` +
@@ -348,7 +348,7 @@ export function checkPluginImports(root, depends = readDescriptor(root)?.depends
     const checker = program?.getTypeChecker();
     function check(id) {
       assertWindowImport(path, id);
-      if (id.startsWith("@tokamak/sdk/internal/"))
+      if (id.startsWith("@tokamaq/sdk/internal/"))
         throw new Error(`Internal SDK imports are reserved for the plugin build: ${path}`);
       if (/^src\/(?:server|local)\//.test(relative(root, path).split(sep).join("/")))
         assertWindowSide(path, id);
@@ -399,7 +399,7 @@ export function checkPluginImports(root, depends = readDescriptor(root)?.depends
       if (
         !ts.isImportDeclaration(node) ||
         !ts.isStringLiteralLike(node.moduleSpecifier) ||
-        node.moduleSpecifier.text !== "@tokamak/sdk"
+        node.moduleSpecifier.text !== "@tokamaq/sdk"
       )
         continue;
       const bindings = node.importClause?.namedBindings;
@@ -439,7 +439,7 @@ export function checkPluginImports(root, depends = readDescriptor(root)?.depends
           .getProperty("action")
           ?.declarations?.some(
             (declaration) =>
-              declaration.parent?.name?.text === "TokamakClient" &&
+              declaration.parent?.name?.text === "TokamaqClient" &&
               inside(sdkRoot, declaration.getSourceFile().fileName),
           );
         const unknownClient =
@@ -536,8 +536,8 @@ export function bunPluginReferences(root, options) {
   return {
     name: "plugin-references",
     setup(build) {
-      build.onResolve({ filter: /^@tokamak\/sdk$/ }, ({ importer }) => {
-        if (importer.startsWith("plugin:")) return { path: Bun.resolveSync("@tokamak/sdk", root) };
+      build.onResolve({ filter: /^@tokamaq\/sdk$/ }, ({ importer }) => {
+        if (importer.startsWith("plugin:")) return { path: Bun.resolveSync("@tokamaq/sdk", root) };
       });
       build.onResolve({ filter: /^plugin:/ }, ({ path, importer }) => {
         const restricted =

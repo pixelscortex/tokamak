@@ -12,7 +12,7 @@ export function warnMissingHookTargets(
   const reported = new Set<string>();
   for (const directory of new Set([
     dirname(root),
-    process.env.TOKAMAK_PLUGIN_DIR,
+    process.env.TOKAMAQ_PLUGIN_DIR,
     catalog && resolve(root, catalog),
   ])) {
     if (!directory || !existsSync(directory)) continue;

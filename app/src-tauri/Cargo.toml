@@ -1,5 +1,5 @@
 [package]
-name = "tokamak-app"
+name = "tokamaq-app"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -12,7 +12,7 @@ serde_json = "1.0.154"
 tauri = { version = "2", features = [] }
 directories = "=6.0.0"
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
-tokamak-worker = { path = "../../packages/worker" }
+tokamaq-worker = { path = "../../packages/worker" }
 tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "sync", "time"] }
 
 [lints]

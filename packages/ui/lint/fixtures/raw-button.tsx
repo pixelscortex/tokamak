@@ -1,4 +1,4 @@
-import { Row } from "@tokamak/ui";
+import { Row } from "@tokamaq/ui";
 
 export const RawButton = () => (
   <>

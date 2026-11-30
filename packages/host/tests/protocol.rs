@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use serde_json::json;
-use tokamak_worker::{WORKER_CAPACITY, WORKER_FRAME_BYTES};
+use tokamaq_worker::{WORKER_CAPACITY, WORKER_FRAME_BYTES};
 use tokio::{io::AsyncWriteExt, process::Command};
 
 mod support;
@@ -34,7 +34,7 @@ async fn node_path_exports_posix_constants_by_name_and_on_its_default() {
 #[tokio::test]
 async fn local_code_can_read_and_enumerate_the_launch_environment() {
     let mut host = Host::with_heap(Some("256"));
-    host.invoke(1, "environment", json!("TOKAMAK_PLUGIN_HOST_HEAP_MIB"))
+    host.invoke(1, "environment", json!("TOKAMAQ_PLUGIN_HOST_HEAP_MIB"))
         .await;
     let platform = if cfg!(target_os = "macos") {
         "darwin"
@@ -338,16 +338,16 @@ async fn timer_capacity_is_reported_on_registration_and_interval_rearm() {
 
 #[tokio::test]
 async fn invalid_heap_setting_names_the_variable() {
-    let output = Command::new(env!("CARGO_BIN_EXE_tokamak-plugin-host"))
+    let output = Command::new(env!("CARGO_BIN_EXE_tokamaq-plugin-host"))
         .arg(fixture())
-        .env("TOKAMAK_PLUGIN_HOST_HEAP_MIB", "0")
+        .env("TOKAMAQ_PLUGIN_HOST_HEAP_MIB", "0")
         .output()
         .await
         .unwrap();
     assert!(!output.status.success());
     assert!(
         String::from_utf8_lossy(&output.stderr)
-            .contains("TOKAMAK_PLUGIN_HOST_HEAP_MIB must be a positive integer")
+            .contains("TOKAMAQ_PLUGIN_HOST_HEAP_MIB must be a positive integer")
     );
 }
 

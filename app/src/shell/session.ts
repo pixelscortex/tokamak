@@ -2,7 +2,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { LocalFunctions } from "../../../packages/runtime/js/local";
 import { launchLocalWorker } from "../host/local";
 import { createEffect, createSignal, onCleanup, type Accessor } from "solid-js";
-import { TokamakClient, WebSocketTransport } from "@tokamak/sdk";
+import { TokamaqClient, WebSocketTransport } from "@tokamaq/sdk";
 import { socketProtocols } from "../host/auth";
 import { endpoint } from "../host/endpoint";
 import { syncDisplayName } from "../host/identity";
@@ -14,7 +14,7 @@ const DEVICE_SIGNED_OUT = 4001;
 
 export type Connection =
   | { state: "connecting" }
-  | { state: "connected"; client: TokamakClient; plugins: PluginShell; endpoint: ServerEndpoint }
+  | { state: "connected"; client: TokamaqClient; plugins: PluginShell; endpoint: ServerEndpoint }
   /** `token`: the server wants a (new) access token before it lets this window in. */
   | { state: "failed"; reason: string; needs?: "token" };
 
@@ -81,7 +81,7 @@ export function createSession(options: SessionOptions): Session {
       const local = isTauri()
         ? new LocalFunctions(transport, launchLocalWorker, url.origin + url.pathname)
         : undefined;
-      const client = new TokamakClient(transport, local);
+      const client = new TokamaqClient(transport, local);
       const plugins = createPluginShell(client, supplied, transport, options.routing, workspaceKey);
       close = () => {
         void local?.close();

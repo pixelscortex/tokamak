@@ -1,5 +1,5 @@
 {
-  "name": "tokamak",
+  "name": "tokamaq",
   "private": true,
   "workspaces": [
     "app",

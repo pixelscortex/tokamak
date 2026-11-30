@@ -10,12 +10,12 @@ use std::{io, sync::Arc};
 
 use anyhow::{Context, Result};
 use serde_json::Value;
-use tokamak_worker::WORKER_CAPACITY;
+use tokamaq_worker::WORKER_CAPACITY;
 use tokio::sync::mpsc;
 
 use output::Output;
 
-pub(super) const BUNDLE: &str = "tokamak-action.js";
+pub(super) const BUNDLE: &str = "tokamaq-action.js";
 
 pub async fn run() -> Result<()> {
     abort_on_panic();
@@ -90,7 +90,7 @@ mod tests {
     fn a_call_thread_panic_aborts_the_action_process() {
         use std::{os::unix::process::ExitStatusExt, process::Command};
 
-        const CHILD: &str = "TOKAMAK_TEST_ACTION_PANIC";
+        const CHILD: &str = "TOKAMAQ_TEST_ACTION_PANIC";
         if std::env::var_os(CHILD).is_some() {
             super::abort_on_panic();
             let _ = std::thread::spawn(|| panic!("action thread panic")).join();

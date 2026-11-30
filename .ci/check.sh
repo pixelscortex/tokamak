@@ -3,9 +3,9 @@ set -euo pipefail
 # Fast checks plus offline host and runtime integration suites.
 check_cloud_graph() {
   local graph
-  graph=$(cargo tree --locked --no-default-features -p server -p tokamak-plugin-host \
+  graph=$(cargo tree --locked --no-default-features -p server -p tokamaq-plugin-host \
     -e normal,build --prefix none --format '{p} [{f}]')
-  if grep -E '^(server|tokamak-worker|tokamak-plugin-host) .*\[.*local-runtime|^(tokamak-runner|tokamak-app|llrt_fetch) v' <<<"$graph"; then
+  if grep -E '^(server|tokamaq-worker|tokamaq-plugin-host) .*\[.*local-runtime|^(tokamaq-runner|tokamaq-app|llrt_fetch) v' <<<"$graph"; then
     echo "The cloud binaries must build without the local runtime" >&2
     exit 1
   fi
@@ -18,17 +18,17 @@ check_local_symbols() {
   nm -C "$@" | awk -v build="$build" '
     BEGIN {
       count = split("fs modules programs protocol runtime timers", modules)
-      for (i = 1; i <= count; i++) patterns[i] = "tokamak_plugin_host::" modules[i] "::"
-      patterns[++count] = "tokamak_worker::runner::"
+      for (i = 1; i <= count; i++) patterns[i] = "tokamaq_plugin_host::" modules[i] "::"
+      patterns[++count] = "tokamaq_worker::runner::"
       # Match method definitions in v0 and legacy mangling, not their closures.
-      patterns[++count] = "tokamak_worker::Process>?::launch_plugin$"
-      patterns[++count] = "tokamak_plugin_host::local_plugin::run"
-      patterns[++count] = "tokamak_runner::local::quickjs::Host>?::peer$"
-      patterns[++count] = "tokamak_runner::local::quickjs::Host>?::stop_programs$"
-      patterns[++count] = "tokamak_plugin_host::protocol::native_control$"
-      patterns[++count] = "tokamak_worker::Process>?::launch_runner$"
+      patterns[++count] = "tokamaq_worker::Process>?::launch_plugin$"
+      patterns[++count] = "tokamaq_plugin_host::local_plugin::run"
+      patterns[++count] = "tokamaq_runner::local::quickjs::Host>?::peer$"
+      patterns[++count] = "tokamaq_runner::local::quickjs::Host>?::stop_programs$"
+      patterns[++count] = "tokamaq_plugin_host::protocol::native_control$"
+      patterns[++count] = "tokamaq_worker::Process>?::launch_runner$"
     }
-    /tokamak_plugin_host::action_process::run/ { action_host = 1 }
+    /tokamaq_plugin_host::action_process::run/ { action_host = 1 }
     /server::host::action_process::/ { action_launcher = 1 }
     {
       for (i = 1; i <= count; i++) if ($0 ~ patterns[i]) seen[i] = 1
@@ -73,7 +73,7 @@ check_channel_bundle() {
 
 case "$1" in
   lint)
-    # Every tracked text file: no login, home folder or TOKAMAK_PRIVATE_WORDS.
+    # Every tracked text file: no login, home folder or TOKAMAQ_PRIVATE_WORDS.
     proto run bun -- .ci/privacy-scan.mjs
     moon run workspace:format-check workspace:lint-ts workspace:lint-rust workspace:lint-cloud-rust
     ;;
@@ -88,19 +88,19 @@ case "$1" in
     cloud_target="$runner_target/cloud"
     # Share fingerprinted dependencies, never the runnable binaries.
     export CARGO_BUILD_BUILD_DIR="${CARGO_BUILD_BUILD_DIR:-$runner_target/build-cache}"
-    cargo build --locked -p server -p tokamak-runner -p tokamak-plugin-host
+    cargo build --locked -p server -p tokamaq-runner -p tokamaq-plugin-host
     runner_debug="$runner_target/debug"
-    export TOKAMAK_TEST_RUNNER_BIN="$runner_debug/tokamak-runner"
+    export TOKAMAQ_TEST_RUNNER_BIN="$runner_debug/tokamaq-runner"
     # Test executables link in the shared cache, away from either real host.
-    export TOKAMAK_PLUGIN_HOST="$runner_debug/tokamak-plugin-host"
-    test "$("$TOKAMAK_PLUGIN_HOST" --capabilities)" = "actions local"
-    check_channel_bundle runner "$TOKAMAK_PLUGIN_HOST"
+    export TOKAMAQ_PLUGIN_HOST="$runner_debug/tokamaq-plugin-host"
+    test "$("$TOKAMAQ_PLUGIN_HOST" --capabilities)" = "actions local"
+    check_channel_bundle runner "$TOKAMAQ_PLUGIN_HOST"
 
     # Server and host suites are split below; no Tauri bundle is built here.
-    cargo test --locked --workspace --lib --exclude tokamak-worker --exclude server
-    cargo test --locked -p tokamak-worker -p tokamak-runner
-    cargo test --locked -p tokamak-plugin-host --test protocol --test programs
-    cargo test --locked -p tokamak-plugin-host --bin tokamak-plugin-host protocol::tests::
+    cargo test --locked --workspace --lib --exclude tokamaq-worker --exclude server
+    cargo test --locked -p tokamaq-worker -p tokamaq-runner
+    cargo test --locked -p tokamaq-plugin-host --test protocol --test programs
+    cargo test --locked -p tokamaq-plugin-host --bin tokamaq-plugin-host protocol::tests::
 
     # Exercise Runner routing and artifact reads with the local runtime enabled.
     # Run the shared action suites and cloud routing against the cloud build below.
@@ -112,7 +112,7 @@ case "$1" in
 
     # The lifecycle executable exercises launch_runner; the Runner itself
     # launches plugins, not other Runners.
-    lifecycle=$(cargo test --locked -p tokamak-runner --test lifecycle --no-run --message-format=json |
+    lifecycle=$(cargo test --locked -p tokamaq-runner --test lifecycle --no-run --message-format=json |
       proto run bun -- -e '
         for await (const line of console) {
           if (!line.trim()) continue;
@@ -123,23 +123,23 @@ case "$1" in
         }
       ')
     test -n "$lifecycle"
-    check_local_symbols runner "$runner_debug/tokamak-server" "$runner_debug/tokamak-runner" \
-      "$runner_debug/tokamak-plugin-host" "$lifecycle"
+    check_local_symbols runner "$runner_debug/tokamaq-server" "$runner_debug/tokamaq-runner" \
+      "$runner_debug/tokamaq-plugin-host" "$lifecycle"
     echo "Runner provides a positive control for every local runtime symbol pattern"
 
     check_cloud_graph
     cloud=(--locked --no-default-features --target-dir "$cloud_target")
-    cargo build "${cloud[@]}" -p server -p tokamak-plugin-host
+    cargo build "${cloud[@]}" -p server -p tokamaq-plugin-host
     cloud_debug="$cloud_target/debug"
-    test "$("$cloud_debug/tokamak-plugin-host" --capabilities)" = "actions"
-    check_local_symbols cloud "$cloud_debug/tokamak-server" "$cloud_debug/tokamak-plugin-host"
+    test "$("$cloud_debug/tokamaq-plugin-host" --capabilities)" = "actions"
+    check_local_symbols cloud "$cloud_debug/tokamaq-server" "$cloud_debug/tokamaq-plugin-host"
     echo "Cloud binaries exclude local runtime symbols"
-    check_channel_bundle cloud "$cloud_debug/tokamak-plugin-host"
+    check_channel_bundle cloud "$cloud_debug/tokamaq-plugin-host"
     echo "Cloud host excludes the embedded local contract channel"
-    cargo test "${cloud[@]}" -p tokamak-plugin-host --all-targets
+    cargo test "${cloud[@]}" -p tokamaq-plugin-host --all-targets
     echo "Timing Rust integration: actions-only cloud server"
-    time CI=1 TOKAMAK_TEST_RUNNER_HOST="$TOKAMAK_PLUGIN_HOST" \
-      TOKAMAK_PLUGIN_HOST="$cloud_debug/tokamak-plugin-host" \
+    time CI=1 TOKAMAQ_TEST_RUNNER_HOST="$TOKAMAQ_PLUGIN_HOST" \
+      TOKAMAQ_PLUGIN_HOST="$cloud_debug/tokamaq-plugin-host" \
       cargo test "${cloud[@]}" -p server --lib --bins --tests
     ;;
   cloud-graph) check_cloud_graph ;;

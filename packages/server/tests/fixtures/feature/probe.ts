@@ -9,7 +9,7 @@ import {
   type ApiFromModule,
   type JsonObject,
   type Id,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 
 export const whoQuery = query({
   handler: async (ctx) => ({ user: ctx.auth.user, count: (await ctx.db.query("items").collect()).length }),

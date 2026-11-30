@@ -6,7 +6,7 @@ import { Readable } from "node:stream";
 import { connect } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { TokamakClient, WebSocketTransport, createApi } from "../../sdk/src/index.ts";
+import { TokamaqClient, WebSocketTransport, createApi } from "../../sdk/src/index.ts";
 import { buildFeature } from "./build-feature.mjs";
 const api = createApi();
 async function deadline(promise, ms, label) {
@@ -34,7 +34,7 @@ async function connection(url) {
       "SDK connect",
     );
     const transport = new WebSocketTransport(socket);
-    return { socket, transport, client: new TokamakClient(transport) };
+    return { socket, transport, client: new TokamaqClient(transport) };
   } catch (error) {
     socket.close();
     throw error;
@@ -69,7 +69,7 @@ async function fixture(binary, scenario) {
         stdout: "pipe",
         stderr: "pipe",
         // Keep stderr assertions focused on shutdown, not hosted HTTP configuration.
-        env: { ...Bun.env, TOKAMAK_PUBLIC_URL: "http://127.0.0.1" },
+        env: { ...Bun.env, TOKAMAQ_PUBLIC_URL: "http://127.0.0.1" },
       },
     );
     stderr = new Response(process.stderr).text();

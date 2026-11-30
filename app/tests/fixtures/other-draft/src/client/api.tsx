@@ -1,4 +1,4 @@
-import { state, view } from "@tokamak/sdk/client";
+import { state, view } from "@tokamaq/sdk/client";
 
 // Match the integration fixture's path and binding name to exercise the same compiler key.
 const windowDraft = state("");

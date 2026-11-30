@@ -18,10 +18,10 @@ impl Host {
     }
 
     pub fn with_heap(heap: Option<&str>) -> Self {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_tokamak-plugin-host"));
-        command.env_remove("TOKAMAK_PLUGIN_HOST_HEAP_MIB");
+        let mut command = Command::new(env!("CARGO_BIN_EXE_tokamaq-plugin-host"));
+        command.env_remove("TOKAMAQ_PLUGIN_HOST_HEAP_MIB");
         if let Some(heap) = heap {
-            command.env("TOKAMAK_PLUGIN_HOST_HEAP_MIB", heap);
+            command.env("TOKAMAQ_PLUGIN_HOST_HEAP_MIB", heap);
         }
         let mut child = command
             .process_group(0)

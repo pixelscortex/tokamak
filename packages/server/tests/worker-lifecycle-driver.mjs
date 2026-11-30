@@ -63,7 +63,7 @@ try {
     .split("\n")
     .map((line) => line.trim().split(/\s+/))
     .find(
-      (fields) => fields[1] === server && fields.slice(2).join(" ").endsWith("tokamak-plugin-host --actions"),
+      (fields) => fields[1] === server && fields.slice(2).join(" ").endsWith("tokamaq-plugin-host --actions"),
     );
   assert.ok(processLine, "server must have an action process");
   pids = { worker: Number(processLine[0]) };

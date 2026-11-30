@@ -525,7 +525,7 @@ fn bundled_typescript_errors_report_original_file_and_line() {
                 "wrong original throwing line: {stack}"
             );
             assert!(
-                !stack.contains("tokamak-bundle.js:"),
+                !stack.contains("tokamaq-bundle.js:"),
                 "bundle frame was not mapped: {stack}"
             );
             let unmapped = pool
@@ -534,7 +534,7 @@ fn bundled_typescript_errors_report_original_file_and_line() {
                 .await
                 .unwrap_err();
             assert!(
-                unmapped.to_string().contains("tokamak-bundle.js:"),
+                unmapped.to_string().contains("tokamaq-bundle.js:"),
                 "unmapped diagnostic lost generated location: {unmapped}"
             );
         }
@@ -562,7 +562,7 @@ async fn assert_startup_location(source: &str, map: &str, expected: &str) {
         "expected original {expected}, got:\n{stack}"
     );
     assert!(
-        !stack.contains("tokamak-bundle.js:"),
+        !stack.contains("tokamaq-bundle.js:"),
         "module-load bundle frame was not mapped: {stack}"
     );
 }
@@ -631,7 +631,7 @@ fn array_initializer_mapping_reports_ambiguity_without_losing_evidence() {
             "conflicting original locations must be explicitly labeled as ambiguous:\n{diagnostic}"
         );
         assert!(
-            diagnostic.contains("tokamak-bundle.js:1:8"),
+            diagnostic.contains("tokamaq-bundle.js:1:8"),
             "ambiguous mapping must retain the generated frame as evidence:\n{diagnostic}"
         );
     });

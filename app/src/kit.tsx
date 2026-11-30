@@ -1,1 +1,1 @@
-export { Kit } from "@tokamak/ui/kit";
+export { Kit } from "@tokamaq/ui/kit";

@@ -1,4 +1,4 @@
-import { createHook } from "@tokamak/sdk";
+import { createHook } from "@tokamaq/sdk";
 import { readNoop, readTable, saveNoop, saveTable } from "plugin:team/server";
 import schema from "./schema";
 

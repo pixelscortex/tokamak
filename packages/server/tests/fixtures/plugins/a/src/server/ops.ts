@@ -1,4 +1,4 @@
-import { createApi, type FunctionReference, mutation, query, v } from "@tokamak/sdk";
+import { createApi, type FunctionReference, mutation, query, v } from "@tokamaq/sdk";
 import { api as b } from "plugin:b/server";
 export const list = query({ handler: (ctx) => ctx.db.query("items").collect() });
 export const both = mutation({

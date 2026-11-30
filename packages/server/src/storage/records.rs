@@ -89,7 +89,7 @@ impl Removed {
 
 impl Records {
     pub async fn initialize(db: &Database) -> Result<Self> {
-        let host = DataSpace::plugin("tokamak.host")?;
+        let host = DataSpace::plugin("tokamaq.host")?;
         let files = host.table(&Table::new("storage_files")?)?;
         let uploads = host.table(&Table::new("storage_uploads")?)?;
         let mut tx = db.begin().await?;

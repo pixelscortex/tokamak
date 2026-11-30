@@ -90,7 +90,7 @@ try {
     const refused = await fetch(workerUrl, {
       headers: {
         Origin: headers.Origin,
-        "Sec-WebSocket-Protocol": `tokamak, tokamak.bearer.${token}`,
+        "Sec-WebSocket-Protocol": `tokamaq, tokamaq.bearer.${token}`,
       },
     });
     assert.equal(refused.status, 501);
@@ -124,9 +124,9 @@ try {
     directory: join(scratch, "runner"),
     env: {
       HOME: home,
-      TOKAMAK_APP_DATA_DIR: join(scratch, "app-data"),
+      TOKAMAQ_APP_DATA_DIR: join(scratch, "app-data"),
       ...(serverBuild && {
-        TOKAMAK_PLUGIN_HOST: process.env.TOKAMAK_TEST_RUNNER_HOST,
+        TOKAMAQ_PLUGIN_HOST: process.env.TOKAMAQ_TEST_RUNNER_HOST,
       }),
     },
   });

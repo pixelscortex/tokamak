@@ -1,4 +1,4 @@
-import { query, v } from "@tokamak/sdk";
+import { query, v } from "@tokamaq/sdk";
 import { sample } from "./_sample";
 export const snapshot = query({
   args: { burn: v.optional(v.number()) },

@@ -1,8 +1,8 @@
 import "../setup.mjs";
-import { tokamak } from "../../../../../build/src/vite.ts";
+import { tokamaq } from "../../../../../build/src/vite.ts";
 export default {
   plugins: [
-    tokamak({
+    tokamaq({
       ui: false,
       plugin: {
         id: "a",

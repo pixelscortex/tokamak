@@ -1,4 +1,4 @@
-import { createApi, createHook, fail, type PointReference } from "@tokamak/sdk";
+import { createApi, createHook, fail, type PointReference } from "@tokamaq/sdk";
 import { actPoint, catchPoint, readPoint, savePoint } from "plugin:team/server";
 import schema from "./schema";
 

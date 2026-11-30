@@ -198,7 +198,7 @@ async fn verify_member(client: &reqwest::Client, http: &str, name: &str) -> (Soc
     assert_member_forbidden(client, http, &token).await;
 
     assert_eq!(
-        call(&mut socket, "query", "tokamak:whoami").await,
+        call(&mut socket, "query", "tokamaq:whoami").await,
         json!(user)
     );
     (socket, user, token)
@@ -286,7 +286,7 @@ async fn rename_and_revoke(
 #[test]
 fn real_server_exposes_authenticated_user_and_device_to_plugins() {
     let result = sdk::bun_script("auth-driver.mjs")
-        .arg(env!("CARGO_BIN_EXE_tokamak-server"))
+        .arg(env!("CARGO_BIN_EXE_tokamaq-server"))
         .output()
         .unwrap();
     assert!(
@@ -300,7 +300,7 @@ fn real_server_exposes_authenticated_user_and_device_to_plugins() {
 #[test]
 fn shared_server_signs_in_with_an_owned_account_and_issues_independent_devices() {
     let result = sdk::bun_script("auth-driver.mjs")
-        .args([env!("CARGO_BIN_EXE_tokamak-server"), "--sign-in"])
+        .args([env!("CARGO_BIN_EXE_tokamaq-server"), "--sign-in"])
         .output()
         .unwrap();
     assert!(
@@ -314,7 +314,7 @@ fn shared_server_signs_in_with_an_owned_account_and_issues_independent_devices()
 #[test]
 fn shared_server_requires_members_to_replace_temporary_passwords_before_connecting() {
     let result = sdk::bun_script("auth-driver.mjs")
-        .args([env!("CARGO_BIN_EXE_tokamak-server"), "--members"])
+        .args([env!("CARGO_BIN_EXE_tokamaq-server"), "--members"])
         .output()
         .unwrap();
     assert!(

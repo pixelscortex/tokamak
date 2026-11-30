@@ -1,7 +1,7 @@
-# Tokamak
+# Tokamaq
 
-Tokamak is a Rust server with TypeScript plugins and a Solid 2 web client in
-Tauri 2. Tokamak draws the shell and loads installed plugin views through the
+Tokamaq is a Rust server with TypeScript plugins and a Solid 2 web client in
+Tauri 2. Tokamaq draws the shell and loads installed plugin views through the
 server. `/kit` holds the UI controls.
 
 On a shared server, caller actions use the matching plugin builds already installed on
@@ -29,7 +29,7 @@ proto run bun -- run app
 
 The app starts the Runner and connects automatically. It loads the builds in its
 dev plugins folder. To install plugins, run `./install.sh --dev` from the separate
-[tokamak-plugins repository](https://github.com/pixelscortex/tokamak-plugins).
+[tokamaq-plugins repository](https://github.com/pixelscortex/tokamaq-plugins).
 See [app/README.md](app/README.md) for browser development and checks.
 
 ## Install and update the app
@@ -42,10 +42,10 @@ to update it after that:
 ```
 
 It builds the release app first and stops if the build fails, leaving the
-installed app as it was. If Tokamak is running, it quits it and waits for it
-to stop. Then it replaces `/Applications/Tokamak.app`, moves the old copy to
+installed app as it was. If Tokamaq is running, it quits it and waits for it
+to stop. Then it replaces `/Applications/Tokamaq.app`, moves the old copy to
 the Trash, and prints the commit it installed. It only replaces the app: the
-data folder (`~/Library/Application Support/com.pixelscortex.Tokamak`) is never
+data folder (`~/Library/Application Support/com.pixelscortex.Tokamaq`) is never
 touched, so threads, settings and installed plugins stay the same.
 
 ## Packages
@@ -89,12 +89,12 @@ for reserved signing inputs; signing, notarization and publishing are absent.
 ## Build for a machine or the cloud
 
 Build the **Runner** for the desktop app, real machines and sandboxes. On macOS
-and Linux, ship the full `tokamak-plugin-host` beside it. Do not run the Runner
-in Docker for deployment. On Windows, build only `tokamak-runner`.
+and Linux, ship the full `tokamaq-plugin-host` beside it. Do not run the Runner
+in Docker for deployment. On Windows, build only `tokamaq-runner`.
 Caller actions and server actions are unavailable on Windows.
 
 ```sh
-cargo build --locked --release -p tokamak-runner -p tokamak-plugin-host
+cargo build --locked --release -p tokamaq-runner -p tokamaq-plugin-host
 ```
 
 Build the **Server** for cloud hosts such as Railway or Hetzner. Plugins have
@@ -106,12 +106,12 @@ and guardian needed to run, inspect, and supervise server actions. Build it in
 environment, ports and data directory.
 
 ```sh
-cargo build --locked --release --no-default-features -p server -p tokamak-plugin-host --target-dir target/cloud
+cargo build --locked --release --no-default-features -p server -p tokamaq-plugin-host --target-dir target/cloud
 ```
 
 On macOS and Linux, ship the host beside its matching executable, or set
-`TOKAMAK_PLUGIN_HOST` to that host's path. Check with
-`tokamak-plugin-host --capabilities`: the Runner host prints `actions local`
+`TOKAMAQ_PLUGIN_HOST` to that host's path. Check with
+`tokamaq-plugin-host --capabilities`: the Runner host prints `actions local`
 and the Server host prints `actions`. The Runner checks this at startup.
 Bun is a developer tool for building plugins and running tests. Installed
 artifacts run without it. Rebuild old artifacts that lack QuickJS companions.
@@ -120,7 +120,7 @@ for supported modules, permissions and limits.
 
 ## Licence
 
-Tokamak's own code is under the [MIT licence](LICENSE): use it as you like and
+Tokamaq's own code is under the [MIT licence](LICENSE): use it as you like and
 keep the copyright notice. Its dependencies keep their own licences, including
 SurrealDB's Business Source License. See
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

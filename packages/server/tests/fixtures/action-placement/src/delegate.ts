@@ -1,4 +1,4 @@
-import { action, v } from "@tokamak/sdk";
+import { action, v } from "@tokamaq/sdk";
 import { api } from "./_generated/api";
 
 export const choose = action({
