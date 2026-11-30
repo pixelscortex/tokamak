@@ -250,3 +250,60 @@ impl Drop for Attributes<'_> {
         unsafe { DeleteProcThreadAttributeList(self.as_ptr()) };
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+    use tokio::io::{AsyncBufReadExt, BufReader};
+    use windows_sys::Win32::Foundation::WAIT_TIMEOUT;
+
+    #[tokio::test]
+    async fn closing_job_stops_process_and_descendant() {
+        let shell = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap())
+            .join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+        let script = r#"$p = Start-Process -NoNewWindow -PassThru -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 60'
+Write-Output "$PID $($p.Id)"
+Start-Sleep -Seconds 30"#;
+        let (mut child, job) = spawn_runner(
+            &shell,
+            &[
+                "-NoProfile".as_ref(),
+                "-NonInteractive".as_ref(),
+                "-Command".as_ref(),
+                script.as_ref(),
+            ],
+        )
+        .unwrap();
+        let mut output = BufReader::new(child.stdout.take().unwrap()).lines();
+        let line = tokio::time::timeout(Duration::from_secs(15), output.next_line())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        let handles: Vec<_> = line
+            .split_ascii_whitespace()
+            .map(|id| {
+                // Open before cancellation so PID reuse cannot make the check pass.
+                let pid = id.parse().unwrap();
+                unsafe {
+                    let raw = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+                    assert!(!raw.is_null(), "{}", io::Error::last_os_error());
+                    let handle = OwnedHandle::from_raw_handle(raw);
+                    assert_eq!(WaitForSingleObject(handle.as_raw_handle(), 0), WAIT_TIMEOUT);
+                    handle
+                }
+            })
+            .collect();
+        assert_eq!(handles.len(), 2);
+        drop(job);
+        for handle in handles {
+            // SAFETY: The test owns the process handle until the wait returns.
+            assert_eq!(
+                unsafe { WaitForSingleObject(handle.as_raw_handle(), 5000) },
+                WAIT_OBJECT_0
+            );
+        }
+        child.wait().await.unwrap();
+    }
+}
