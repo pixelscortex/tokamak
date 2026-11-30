@@ -60,7 +60,30 @@ export async function startRunner({
       }),
     ]);
     const endpoint = { ws, http: new URL(ws).origin.replace(/^ws:/, "http:"), token };
-    return { endpoint, launch: runnerLauncher(async () => endpoint, onClosedFrame), exited, stop };
+    let revision = 0;
+    function setRemote(remote: { origin: string; key: string } | null) {
+      const next = ++revision;
+      const frame = JSON.stringify({ revision: next, remote }) + "\n";
+      if (!remote) {
+        child.stdin.write(frame);
+        return Promise.resolve();
+      }
+      return new Promise<void>((resolve, reject) => {
+        const match = (line: string) => {
+          if (line !== `Tokamaq connected remote: ${next}`) return;
+          clearTimeout(timeout);
+          lines.off("line", match);
+          resolve();
+        };
+        const timeout = setTimeout(() => {
+          lines.off("line", match);
+          reject(new Error("Runner did not register with the shared server"));
+        }, 5000);
+        lines.on("line", match);
+        child.stdin.write(frame);
+      });
+    }
+    return { endpoint, launch: runnerLauncher(async () => endpoint, onClosedFrame), exited, stop, setRemote };
   } catch (error) {
     await stop().catch(() => {});
     throw error;

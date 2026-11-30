@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 use tauri::Manager;
-use tokamaq_worker::runner::{Endpoint, Folders, Runner};
+use tokamaq_worker::runner::{Endpoint, Folders, RemoteTarget, Runner};
 
 /// The Runner, and the plugins folder it scans (for "Reveal in Finder").
 pub struct Host(Result<(Runner, PathBuf), String>);
@@ -56,6 +56,32 @@ fn binary() -> Result<PathBuf, String> {
 #[tauri::command]
 pub async fn tokamaq_endpoint(host: tauri::State<'_, Host>) -> Result<Endpoint, String> {
     host.0.as_ref().map_err(Clone::clone)?.0.endpoint().await
+}
+
+#[tauri::command]
+pub fn tokamaq_set_remote_runner(
+    host: tauri::State<'_, Host>,
+    remote: Option<RemoteTarget>,
+) -> Option<u32> {
+    if cfg!(any(target_os = "macos", target_os = "linux")) {
+        let (runner, _) = host.0.as_ref().ok()?;
+        return Some(runner.set_remote(remote));
+    }
+    None
+}
+
+#[tauri::command]
+pub async fn tokamaq_wait_remote_runner(
+    host: tauri::State<'_, Host>,
+    revision: u32,
+) -> Result<(), String> {
+    host.0
+        .as_ref()
+        .map_err(Clone::clone)?
+        .0
+        .wait_remote(revision)
+        .await;
+    Ok(())
 }
 
 /// Opens the Runner's plugins folder in the system file manager (Settings → Plugins).

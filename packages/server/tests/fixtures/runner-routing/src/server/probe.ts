@@ -1,4 +1,4 @@
-import { action, mutation, provide, query, v, type JsonValue } from "@tokamaq/sdk";
+import { action, mutation, point, provide, query, v, type JsonValue } from "@tokamaq/sdk";
 import { identity } from "../contracts";
 import { api } from "./_generated/api";
 
@@ -28,4 +28,9 @@ export const copyLine = action({
     await ctx.runMutation(api.probe.append, { text: `Copy of: ${lines.join(", ")}` });
     return lines;
   },
+});
+
+export const turn = action({
+  on: "caller",
+  handler: (ctx) => point(ctx, "launch", { launch: "" }, ({ launch }) => launch),
 });

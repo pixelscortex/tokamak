@@ -4,7 +4,7 @@ import { launchLocalWorker } from "../host/local";
 import { createEffect, createSignal, onCleanup, type Accessor } from "solid-js";
 import { TokamaqClient, WebSocketTransport } from "@tokamaq/sdk";
 import { socketProtocols } from "../host/auth";
-import { endpoint } from "../host/endpoint";
+import { endpoint, setRemoteRunner, waitRemoteRunner } from "../host/endpoint";
 import { syncDisplayName } from "../host/identity";
 import type { ServerEndpoint } from "../plugins/adapter";
 import { createPluginShell, type PluginRouting, type PluginShell } from "../plugins/views";
@@ -31,6 +31,8 @@ export interface SessionOptions {
    * connection (its socket and plugin UI) and connects to the new one.
    */
   server?: Accessor<string>;
+  /** The selected server was joined from this desktop. */
+  remote?: () => boolean;
   displayName?: () => string | undefined;
   /** Says why a connection failed when the server can tell more than the socket can. */
   explain?: (endpoint: ServerEndpoint) => Promise<{ reason: string; needs?: "token" } | undefined>;
@@ -53,6 +55,7 @@ export function createSession(options: SessionOptions): Session {
     setConnection({ state: "connecting" });
     const workspaceKey = options.server?.();
     const displayName = options.displayName?.();
+    const remote = options.remote?.();
     const supplied = await (options.getEndpoint ?? endpoint)();
     if (current !== attempt) return;
     // An empty token is a server that needs one and has none saved; null needs none.
@@ -83,24 +86,33 @@ export function createSession(options: SessionOptions): Session {
         : undefined;
       const client = new TokamaqClient(transport, local);
       const plugins = createPluginShell(client, supplied, transport, options.routing, workspaceKey);
-      close = () => {
+      // Legacy access tokens may open a window without identifying an issued device.
+      const key = local && remote && /^[a-f0-9]{64}$/i.test(supplied.token ?? "") ? supplied.token : null;
+      let closed = false;
+      const dispose = () => {
+        if (closed) return;
+        closed = true;
+        if (key) void setRemoteRunner(null).catch(() => {});
         void local?.close();
         plugins.dispose();
+      };
+      close = () => {
+        dispose();
         transport.close();
       };
-      let closed = false;
       socket.addEventListener("close", (event) => {
-        closed = true;
         if (current !== attempt) return;
-        void local?.close();
-        plugins.dispose();
+        dispose();
         setConnection(
           event.code === DEVICE_SIGNED_OUT
             ? { state: "failed", reason: "This device was signed out.", needs: "token" }
             : { state: "failed", reason: "The server closed the connection." },
         );
       });
-      await syncDisplayName(supplied, displayName);
+      await Promise.all([
+        syncDisplayName(supplied, displayName),
+        key && waitRemoteRunner({ origin: supplied.http, key }).catch(() => {}),
+      ]);
       if (current !== attempt || closed) return;
       await plugins.connect();
       // A socket that closed while the catalog loaded has already reported its failure.

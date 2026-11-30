@@ -7,6 +7,7 @@ use server::{
     machine_wire::{self, Incoming, Packet, Peer, Request},
 };
 use std::{path::PathBuf, sync::Arc, time::Duration};
+use tokamaq_worker::runner::RemoteTarget;
 use tokio_tungstenite::{
     WebSocketStream,
     tungstenite::{
@@ -36,43 +37,54 @@ impl Config {
         plugins: PathBuf,
         data: PathBuf,
     ) -> Result<Self> {
-        let mut url =
-            reqwest::Url::parse(&address).map_err(|_| anyhow::anyhow!("Invalid --server URL"))?;
-        ensure!(
-            url.username().is_empty()
-                && url.password().is_none()
-                && url.query().is_none()
-                && url.fragment().is_none()
-                && url.path() == "/",
-            "--server must be an origin without credentials, path, query or fragment"
-        );
-        let scheme = match url.scheme() {
-            "http" | "ws" => {
-                ensure!(
-                    url.host_str().is_some_and(|host| {
-                        host == "localhost"
-                            || host
-                                .trim_matches(['[', ']'])
-                                .parse::<std::net::IpAddr>()
-                                .is_ok_and(|ip| ip.is_loopback())
-                    }),
-                    "Use an HTTPS or WSS server address outside loopback"
-                );
-                "http"
-            }
-            "https" | "wss" => "https",
-            _ => bail!("Expected an HTTP(S) or WS(S) server address"),
-        };
-        url.set_scheme(scheme)
-            .map_err(|_| anyhow::anyhow!("Invalid --server scheme"))?;
-        url.set_path(machine_wire::PATH);
         Ok(Self {
-            url,
+            url: machine_url(&address)?,
             key_file,
             plugins,
             data,
         })
     }
+}
+
+fn machine_url(address: &str) -> Result<reqwest::Url> {
+    let mut url =
+        reqwest::Url::parse(address).map_err(|_| anyhow::anyhow!("Invalid server URL"))?;
+    ensure!(
+        url.username().is_empty()
+            && url.password().is_none()
+            && url.query().is_none()
+            && url.fragment().is_none()
+            && url.path() == "/",
+        "Server address must be an origin without credentials, path, query or fragment"
+    );
+    let scheme = match url.scheme() {
+        "http" | "ws" => {
+            ensure!(
+                url.host_str().is_some_and(|host| {
+                    host == "localhost"
+                        || host
+                            .trim_matches(['[', ']'])
+                            .parse::<std::net::IpAddr>()
+                            .is_ok_and(|ip| ip.is_loopback())
+                }),
+                "Use an HTTPS or WSS server address outside loopback"
+            );
+            "http"
+        }
+        "https" | "wss" => "https",
+        _ => bail!("Expected an HTTP(S) or WS(S) server address"),
+    };
+    url.set_scheme(scheme)
+        .map_err(|_| anyhow::anyhow!("Invalid server scheme"))?;
+    url.set_path(machine_wire::PATH);
+    Ok(url)
+}
+
+fn bearer(secret: &str) -> Result<header::HeaderValue> {
+    let mut key = header::HeaderValue::from_str(&format!("Bearer {secret}"))
+        .map_err(|_| anyhow::anyhow!("Invalid device key"))?;
+    key.set_sensitive(true);
+    Ok(key)
 }
 
 pub(super) async fn run(config: Config, stop: CancellationToken) -> Result<()> {
@@ -83,13 +95,48 @@ pub(super) async fn run(config: Config, stop: CancellationToken) -> Result<()> {
     crate::ownership::private_directory(&config.data)?;
     let local = Local::new(plugins, config.data.canonicalize()?);
     let workspace: Arc<str> = Arc::from(config.url.as_str());
-    let mut key = header::HeaderValue::from_str(&format!("Bearer {secret}"))
-        .map_err(|_| anyhow::anyhow!("Invalid device key"))?;
-    key.set_sensitive(true);
 
-    let result = reconnect(&local, &config.url, workspace, key, stop).await;
+    let result = reconnect(
+        &local,
+        &config.url,
+        workspace,
+        bearer(&secret)?,
+        stop,
+        || {},
+    )
+    .await;
     local.shutdown().await;
     result
+}
+
+pub(super) async fn desktop(
+    local: &Local,
+    target: RemoteTarget,
+    stop: CancellationToken,
+    ready: impl FnOnce(),
+) -> Result<()> {
+    ensure!(crate::valid_secret(&target.key), "Invalid device key");
+    let url = machine_url(&target.origin)?;
+    // Use the same workspace scope as the desktop window's fallback route.
+    let mut workspace = url.clone();
+    let scheme = if url.scheme() == "https" {
+        "wss"
+    } else {
+        "ws"
+    };
+    workspace
+        .set_scheme(scheme)
+        .map_err(|_| anyhow::anyhow!("Invalid workspace scheme"))?;
+    workspace.set_path("/ws");
+    reconnect(
+        local,
+        &url,
+        Arc::from(workspace.as_str()),
+        bearer(&target.key)?,
+        stop,
+        ready,
+    )
+    .await
 }
 
 async fn reconnect(
@@ -98,6 +145,7 @@ async fn reconnect(
     workspace: Arc<str>,
     key: header::HeaderValue,
     stop: CancellationToken,
+    ready: impl FnOnce(),
 ) -> Result<()> {
     let mut client = reqwest::Client::builder()
         .http1_only()
@@ -111,6 +159,7 @@ async fn reconnect(
     }
     let client = client.build()?;
     let mut delay = BACKOFF_MIN;
+    let mut ready = Some(ready);
     loop {
         let attempt = tokio::select! {
             () = stop.cancelled() => return Ok(()),
@@ -119,7 +168,7 @@ async fn reconnect(
         match attempt {
             Ok(Ok(Some(socket))) => {
                 let connected = tokio::time::Instant::now();
-                connection(local, socket, workspace.clone(), &stop).await?;
+                connection(local, socket, workspace.clone(), &stop, &mut ready).await?;
                 if connected.elapsed() >= machine_wire::HEARTBEAT_LIMIT {
                     delay = BACKOFF_MIN;
                 }
@@ -196,6 +245,7 @@ async fn connection(
     mut socket: WebSocketStream<reqwest::Upgraded>,
     workspace: Arc<str>,
     stopping: &CancellationToken,
+    ready: &mut Option<impl FnOnce()>,
 ) -> Result<()> {
     let (peer, mut outgoing) = Peer::new();
     let mut incoming = Incoming::default();
@@ -233,7 +283,13 @@ async fn connection(
                     deadline = tokio::time::Instant::now() + limit;
                     continue;
                 }
-                Some(Ok(Message::Ping(_))) => continue,
+                Some(Ok(Message::Ping(_))) => {
+                    // The server sends its first heartbeat after registering the device.
+                    if let Some(ready) = ready.take() {
+                        ready();
+                    }
+                    continue;
+                }
                 Some(Ok(Message::Close(frame))) => {
                     refused = match frame.map(|frame| u16::from(frame.code)) {
                         Some(server::websocket::DEVICE_SIGNED_OUT) => Some("Server revoked the device key"),
@@ -251,10 +307,11 @@ async fn connection(
             },
             _ = ticks.tick() => Message::Ping(Default::default()),
         };
-        if !matches!(
-            tokio::time::timeout_at(deadline, socket.send(send)).await,
-            Ok(Ok(()))
-        ) {
+        if !tokio::select! {
+            biased;
+            () = stopping.cancelled() => false,
+            sent = tokio::time::timeout_at(deadline, socket.send(send)) => matches!(sent, Ok(Ok(()))),
+        } {
             break;
         }
     }
