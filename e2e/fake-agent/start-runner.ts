@@ -13,19 +13,21 @@ export async function startRunner({
   env,
   onClosedFrame,
   onStderrLine,
+  quiet = false,
 }: {
   binary: string;
   plugins: string;
   directory: string;
   env?: NodeJS.ProcessEnv;
   onClosedFrame?: Parameters<typeof runnerLauncher>[1];
+  quiet?: boolean;
   onStderrLine?: (line: string) => void;
 }) {
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const token = randomBytes(32).toString("hex");
   const child = spawn(binary, ["--desktop", "--data", join(directory, "store"), "--plugins", plugins], {
     env: { ...process.env, ...env },
-    stdio: ["pipe", "pipe", onStderrLine ? "pipe" : "inherit"],
+    stdio: ["pipe", "pipe", onStderrLine ? "pipe" : quiet ? "ignore" : "inherit"],
     windowsHide: true,
   });
   child.stdin!.on("error", () => {});
