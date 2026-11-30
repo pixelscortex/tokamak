@@ -113,6 +113,32 @@ To remove builds, post `{"plugins":["example"]}` to `/plugins/remove`.
 The Server keeps the removed plugins' table rows. Plugin JavaScript runs in
 the Server’s embedded QuickJS.
 
+### Install and remove from the app
+
+Signed in as the owner, open **Settings → Plugins**:
+
+- **Install from GitHub**: type the repository as `owner/repo` (a GitHub link
+  works too) and, if you want a named release, its tag. **Load** lists what the
+  release offers, with each plugin's version and whether this server has it.
+  Pick the plugins and **Install**. Plugins they need are installed with them.
+  Each plugin shows its result, with the server's reason when it failed.
+- **Updates**: each repository your plugins came from has **Check for updates**,
+  which loads its latest release in the same list. Plugins with a newer version
+  start selected.
+- **Remove** on an installed plugin asks first. Its table data stays on the
+  server; its window state, stored files and plugin machines are cleared. The
+  server refuses to remove a plugin another installed plugin needs, and the
+  dialog shows why.
+
+Members see the same list without these actions.
+
+In the desktop app joined to another server, **On this machine** compares the
+server's plugins with the builds installed on your own machine. Agents run a
+plugin's actions with your machine's build, which is never downloaded on its
+own. **Install on this machine** installs the missing builds from the same
+repository and release the server used. Plugins the server's owner placed by
+hand have no recorded source; copy those builds yourself.
+
 | Setting                                 | Purpose                                                                                                                                                                                                                                                    |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TOKAMAQ_ACCESS_TOKEN`                  | Required in hosted mode; at least 32 characters.                                                                                                                                                                                                           |
