@@ -52,7 +52,16 @@ export async function copySource(from, into, modules) {
       );
     },
   });
-  await symlink(modules, join(into, "node_modules"), process.platform === "win32" ? "junction" : "dir");
+  if (process.platform === "win32") {
+    // The Windows fixtures only need the SDK. Copy it so Bun can resolve it
+    // without following a junction into another workspace's package links.
+    await cp(join(workspace, "packages/sdk"), join(into, "node_modules/@tokamaq/sdk"), {
+      recursive: true,
+      filter: (path) => !["node_modules", "dist"].includes(basename(path)),
+    });
+  } else {
+    await symlink(modules, join(into, "node_modules"), "dir");
+  }
   await mkdir(join(into, "src/server"), { recursive: true });
   await writeFile(
     join(into, "src/server/tsconfig.json"),

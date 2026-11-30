@@ -19,9 +19,10 @@ import { createApi } from "../../sdk/src/index.ts";
 import { installSignInFixture, signInMember } from "../../server/tests/sign-in-fixture.mjs";
 import { cleanScratch } from "./support/scratch.mjs";
 
-const [server, runner, scratch] = process.argv.slice(2);
+const [server, runner, scratchArg] = process.argv.slice(2);
 assert.equal(process.platform, "win32");
-assert.ok(scratch, "pass a disposable directory created with mktemp -d");
+assert.ok(scratchArg, "pass a disposable directory created with mktemp -d");
+const scratch = await realpath(scratchArg);
 const id = "fixture-windows-runtime";
 const api = createApi(id).run;
 const cleanup = [];
