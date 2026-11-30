@@ -1,49 +1,45 @@
-name: Windows install check
-
-# Installs a published desktop pre-release on a clean Windows machine, opens it
-# and checks the app and its Runner. Manual only: Windows runners cost more.
+name: Windows live install diagnosis
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Desktop release tag to install (for example desktop-v0.1.0-dev.4)
         type: string
         required: true
-      runner:
-        description: Windows runner label
-        type: string
-        default: depot-windows-2025
-
-concurrency:
-  group: windows-install-${{ inputs.tag }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
-
 jobs:
   install:
-    runs-on: ${{ inputs.runner }}
-    timeout-minutes: 15
+    runs-on: depot-windows-2025
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
-      - name: Download the installer
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.ci/setup
+        with:
+          native: "false"
+      - name: Install desktop sidecars
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
+          $ErrorActionPreference = 'Stop'
           gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir "$env:RUNNER_TEMP\installer"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Install, open and uninstall the app
-        shell: pwsh
-        run: |
           $installer = Get-ChildItem "$env:RUNNER_TEMP\installer" -Filter '*-setup.exe' | Select-Object -First 1
-          & .ci/windows-install-check.ps1 $installer.FullName "$env:RUNNER_TEMP\evidence"
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: windows-install-evidence
-          path: ${{ runner.temp }}/evidence
-          if-no-files-found: warn
-          retention-days: 7
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode) { throw "Installer exited with $($install.ExitCode)" }
+          $keys = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          $entry = Get-ItemProperty $keys -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -eq 'Tokamaq' } | Select-Object -First 1
+          if (-not $entry) { throw 'Tokamaq is not registered as an installed program' }
+          $folder = $entry.InstallLocation.Trim('"')
+          $runner = Join-Path $folder 'tokamaq-runner.exe'
+          if (!(Test-Path $runner) -or !(Test-Path (Join-Path $folder 'tokamaq-plugin-host.exe'))) {
+            throw 'The installed desktop release is missing a sidecar'
+          }
+          "TOKAMAQ_LIVE_RUNNER=$runner" >> $env:GITHUB_ENV
+      - name: Reproduce local plugin installation
+        shell: pwsh
+        run: proto run bun -- packages/runner/tests/live-install-diagnosis.mjs "$env:TOKAMAQ_LIVE_RUNNER"
