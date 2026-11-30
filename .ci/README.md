@@ -106,30 +106,27 @@ Token files rely on inherited Windows profile ACLs rather than Unix mode bits.
 
 ## npm development releases
 
-In Actions, run **Publish npm development packages** with **dry_run** on.
-Download the four tarballs from the run. All four share a version of the form
-`0.1.0-dev.N`. Leave **version** empty to add one to the highest matching git
-tag, starting at `0.1.0-dev.1`.
+In Actions, run **Publish npm development packages**. It packs `sdk`, `ui`,
+`build` and `runtime` at one shared version, one more than the version npm
+serves under the `dev` tag (`0.1.0-dev.1` at first), and checks each tarball
+with publint. With **dry_run** on, it stops there and uploads the tarballs.
+With it off, it publishes them under the `dev` tag and creates a GitHub
+prerelease `v<version>`.
 
-Run it again from the same commit with the same version and **dry_run** off.
-The workflow publishes under the npm `dev` tag, then pushes `v<version>` and
-creates a GitHub prerelease. To finish an interrupted release, run it at the
-same commit with that version. It skips tarballs that already match npm.
+If a release stops halfway, run it again. The next run publishes a complete
+new version, and the half-published one stays unused.
 
 The owner must publish each package once by hand. Enable two-factor sign-in on
-your npm account and run `npm login`. From the dry-run download, run
+your npm account and run `npm login`. From a dry-run download, run
 `npm publish <tarball> --tag dev --access public` for sdk, ui, build, then runtime.
-Rerun at the same version and commit with **dry_run** off to record the tag and
-GitHub prerelease.
 
 On npmjs.com, set up a trusted publisher on each package. Select GitHub Actions,
 organisation `pixelscortex`, repository `tokamaq`, workflow file
 `publish-dev.yml`, and allow `npm publish`. Publish the next development
 version from Actions within two days, or the trusted publisher expires.
 
-To build the tarballs or test a plugin locally:
+To build a small plugin from the packed packages locally:
 
 ```sh
-proto run bun -- .ci/publish-dev.mjs pack 0.1.0-dev.1 .ci-results/npm-dev
 proto run bun -- .ci/publish-dev-smoke.mjs
 ```
