@@ -165,6 +165,7 @@ sends the edit through Tokamaq, and an exit job deletes the starting ref. If a
 run is force-cancelled, check for leftover items named for its run. Start a
 fresh dispatch for another attempt so it gets a new fixture and test devices.
 
-The Windows installer from `desktop-v0.1.0-dev.4` can reject `basic-auth`
-if it was built from a CRLF checkout. Use a CI run with the LF declaration fix
-or a later desktop release.
+The published Windows installer from `desktop-v0.1.0-dev.4` rejects
+`basic-auth` because its built-in declaration was hashed with CRLF line endings.
+That tag requires a CI installer run with the LF fix. A later Windows release
+can run without the CI artifact.
