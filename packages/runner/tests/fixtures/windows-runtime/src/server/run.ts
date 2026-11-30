@@ -51,8 +51,11 @@ async function git(ctx: CallerActionContext, cwd: string, ...args: string[]) {
 
 export const copy = action({
   on: "caller",
-  args: { remoteUrl: v.string(), path: v.string(), commit: v.string() },
-  async handler(ctx, { remoteUrl, path, commit }) {
+  args: { remoteUrl: v.string(), commit: v.string() },
+  async handler(ctx, { remoteUrl, commit }) {
+    const data = process.env.TOKAMAQ_APP_DATA_DIR;
+    if (!data || !isAbsolute(data)) throw new Error("Expected the Runner data directory");
+    const path = join(data, "member workspace", "project copy");
     const remote = fileURLToPath(remoteUrl);
     if (!isAbsolute(remote) || !(await stat(remote)).isDirectory())
       throw new Error("Expected a local Git origin");

@@ -139,7 +139,7 @@ try {
   });
   console.log("Windows shared-server fake agent turn passed");
 
-  const copy = join(scratch, "member workspace", "project copy");
+  const copy = join(scratch, "desktop", "member workspace", "project copy");
   const copied = await client.action(api.copy, {
     remoteUrl: pathToFileURL(repo).href,
     path: copy,

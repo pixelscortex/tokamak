@@ -256,9 +256,13 @@ impl Pool {
     ) -> Self {
         let paths = tokamaq_worker::search_paths();
         let mut env = client_env(|name| std::env::var(name).ok());
+        #[cfg(windows)]
+        let data_path = dunce::simplified(app_data.as_path());
+        #[cfg(not(windows))]
+        let data_path = app_data.as_path();
         env.insert(
             "TOKAMAQ_APP_DATA_DIR".into(),
-            app_data.to_string_lossy().into_owned(),
+            data_path.to_string_lossy().into_owned(),
         );
         if let Ok(path) = std::env::join_paths(&paths) {
             env.insert("PATH".into(), path.to_string_lossy().into_owned());
