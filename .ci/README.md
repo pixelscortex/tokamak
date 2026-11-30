@@ -24,7 +24,7 @@ it, and `main` is updated from it. The `desktop-mac` and `desktop-windows` jobs 
 unsigned apps only when the workflow is started by hand (Actions → CI → Run
 workflow), because desktop runners cost more (macOS 20×, Windows 2× Linux). They build
 and upload the bundle (`desktop-mac-<arch>`,
-`desktop-windows-x64`); they run no test suites. Download caches cover pinned
+`desktop-windows-x64`). Download caches cover pinned
 tools, Bun and Cargo; sccache covers Rust compilation on Linux and macOS.
 
 To publish both desktop downloads, open **Actions → CI → Run workflow**, select
@@ -54,7 +54,7 @@ release consumers, but these workflows do not invoke it.
 ## Windows desktop
 
 `desktop-windows` builds an unsigned x64 NSIS installer on Depot's documented
-`depot-windows-2025` runner. It builds and bundles the app, runs the Runner's `--help` smoke
+`depot-windows-2025` runner. It builds and bundles the app, tests that closing a Windows job stops its process and a live descendant, runs the Runner's `--help` smoke
 check, and uploads the installer. The job reads the runner's logical CPU count
 and uses it for `CARGO_BUILD_JOBS` and `RAYON_NUM_THREADS`; Depot documents this
 runner as 2 CPUs and 8 GB of memory.
@@ -98,7 +98,7 @@ prompt. No signing secrets are required.
 
 Caller actions and server actions are unavailable on Windows until TKM-234.
 Calls return `Plugin code is not supported on Windows yet.` Windows CI checks the
-build and that the Runner executable responds. It does not launch the installer or desktop UI.
+build, Runner startup help and process tree cleanup. It does not launch the installer or desktop UI.
 
 On a Windows PC, install and open the bundle, then switch servers. No terminal
 should appear. Check local server authentication, persistence and upgrade

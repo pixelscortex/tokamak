@@ -137,7 +137,8 @@ jobs:
           proto run bun -- test ./.ci/windows-cache-inputs.test.ts
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           proto run bun -- .ci/windows-cache-inputs.mjs
-      # Build only: Windows test suites are intentionally outside this job's scope.
+      - name: Verify Windows process tree cleanup
+        run: cargo test --release --locked -p tokamaq-worker --lib windows::tests::closing_job_stops_process_and_descendant -- --exact
       - name: Build unsigned Windows installer
         run: proto run bun -- run --cwd app tauri build --no-sign --bundles nsis
       - name: Check the Windows Runner binary
