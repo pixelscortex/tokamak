@@ -14,6 +14,7 @@ use rquickjs::{
 use tokio::{io::AsyncRead, sync::Mutex};
 
 use self::{lines::Lines, process::Program};
+#[cfg(unix)]
 pub(super) use process::guard;
 
 const PROGRAM_CAPACITY: usize = 256;
@@ -120,6 +121,10 @@ impl Programs {
             Ok(program) => program,
             Err(error) => {
                 drop(programs);
+                #[cfg(windows)]
+                if error.kind() == std::io::ErrorKind::NotFound {
+                    handle.set("code", "ENOENT")?;
+                }
                 handle.set("error", error.to_string())?;
                 return Ok(handle);
             }

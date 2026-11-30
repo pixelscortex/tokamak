@@ -34,7 +34,7 @@ pub(super) fn access(
     Ok(String::from_utf8(frame[..64].to_vec())?)
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(super) async fn follow(
     local: crate::local::Local,
     mut commands: watch::Receiver<RemoteCommand>,

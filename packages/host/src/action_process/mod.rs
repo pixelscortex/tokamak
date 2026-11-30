@@ -84,7 +84,7 @@ fn number(frame: &Value, key: &str) -> Result<u64> {
         .with_context(|| format!("Invalid action process {key}"))
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     #[test]
     fn a_call_thread_panic_aborts_the_action_process() {

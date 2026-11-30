@@ -1,45 +1,45 @@
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod action_process;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod builtins;
 #[cfg(all(
     feature = "local-runtime",
-    any(target_os = "linux", target_os = "macos")
+    any(windows, target_os = "linux", target_os = "macos")
 ))]
 mod fs;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod http_action;
 #[cfg(all(
     feature = "local-runtime",
-    any(target_os = "linux", target_os = "macos")
+    any(windows, target_os = "linux", target_os = "macos")
 ))]
 mod modules;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod pipe;
 #[cfg(all(
     feature = "local-runtime",
-    any(target_os = "linux", target_os = "macos")
+    any(windows, target_os = "linux", target_os = "macos")
 ))]
 mod programs;
 #[cfg(all(
     feature = "local-runtime",
-    any(target_os = "linux", target_os = "macos")
+    any(windows, target_os = "linux", target_os = "macos")
 ))]
 mod protocol;
 #[cfg(all(
     feature = "local-runtime",
-    any(target_os = "linux", target_os = "macos")
+    any(windows, target_os = "linux", target_os = "macos")
 ))]
 mod runtime;
 #[cfg(all(
     feature = "local-runtime",
-    any(target_os = "linux", target_os = "macos")
+    any(windows, target_os = "linux", target_os = "macos")
 ))]
 mod timers;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod watchdog;
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> anyhow::Result<()> {
     let mut args = std::env::args_os().skip(1);
@@ -65,7 +65,7 @@ async fn main() -> anyhow::Result<()> {
                 .ok_or_else(|| anyhow::anyhow!("Expected a server bundle path"))?;
             action_process::inspect::run(std::path::Path::new(&bundle)).await
         }
-        #[cfg(feature = "local-runtime")]
+        #[cfg(all(unix, feature = "local-runtime"))]
         Some(mode) if mode == "--program-guardian" => programs::guard().map_err(Into::into),
         #[cfg(feature = "local-runtime")]
         Some(mode) if mode == "--local-plugin" => local_plugin::run(args).await,
@@ -80,9 +80,10 @@ async fn main() -> anyhow::Result<()> {
 
 #[cfg(all(
     feature = "local-runtime",
-    any(target_os = "linux", target_os = "macos")
+    any(windows, target_os = "linux", target_os = "macos")
 ))]
 mod local_plugin {
+    #[cfg(unix)]
     use std::os::{fd::FromRawFd, unix::net::UnixDatagram};
 
     pub(super) async fn run(
@@ -94,6 +95,7 @@ mod local_plugin {
         let bundle = args
             .next()
             .ok_or_else(|| anyhow::anyhow!("Expected a caller action bundle path"))?;
+        #[cfg(unix)]
         let native = args
             .next()
             .map(|arg| -> anyhow::Result<UnixDatagram> {
@@ -107,12 +109,27 @@ mod local_plugin {
                 Ok(unsafe { UnixDatagram::from_raw_fd(fd) })
             })
             .transpose()?;
+        #[cfg(windows)]
+        let native = if let Some(input) = args.next() {
+            let output = args
+                .next()
+                .ok_or_else(|| anyhow::anyhow!("Expected local plugin control output"))?;
+            // SAFETY: The Runner passed two distinct, private handles in its allowlist.
+            Some(unsafe {
+                tokamaq_worker::HostControl::inherit(
+                    input.to_string_lossy().parse()?,
+                    output.to_string_lossy().parse()?,
+                )?
+            })
+        } else {
+            None
+        };
         super::protocol::run(std::path::Path::new(&bundle), native).await
     }
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn main() {
-    eprintln!("The plugin host is available on macOS and Linux");
+    eprintln!("The plugin host is available on macOS, Linux and Windows");
     std::process::exit(1);
 }

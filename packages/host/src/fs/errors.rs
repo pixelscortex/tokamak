@@ -65,7 +65,10 @@ impl FsError {
 impl From<io::Error> for FsError {
     fn from(error: io::Error) -> Self {
         let errno = error.raw_os_error();
+        #[cfg(unix)]
         let code = errno.map_or("ERR_INVALID_ARG_VALUE", errno_name);
+        #[cfg(windows)]
+        let code = windows_code(&error);
         Self {
             code,
             errno,
@@ -75,6 +78,7 @@ impl From<io::Error> for FsError {
     }
 }
 
+#[cfg(unix)]
 fn errno_name(number: i32) -> &'static str {
     macro_rules! names {
         ($($name:ident),* $(,)?) => {
@@ -123,4 +127,32 @@ fn errno_name(number: i32) -> &'static str {
         ETXTBSY,
         EXDEV,
     )
+}
+
+#[cfg(windows)]
+fn windows_code(error: &io::Error) -> &'static str {
+    use io::ErrorKind::*;
+    use windows_sys::Win32::Foundation::*;
+    match error.raw_os_error().map(|code| code as u32) {
+        Some(ERROR_INVALID_HANDLE) => return "EBADF",
+        Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION) => return "EBUSY",
+        Some(ERROR_FILENAME_EXCED_RANGE) => return "ENAMETOOLONG",
+        Some(ERROR_NOT_SAME_DEVICE) => return "EXDEV",
+        _ => {}
+    }
+    match error.kind() {
+        NotFound => "ENOENT",
+        PermissionDenied => "EACCES",
+        AlreadyExists => "EEXIST",
+        NotADirectory => "ENOTDIR",
+        IsADirectory => "EISDIR",
+        DirectoryNotEmpty => "ENOTEMPTY",
+        InvalidInput => "EINVAL",
+        BrokenPipe => "EPIPE",
+        StorageFull => "ENOSPC",
+        ReadOnlyFilesystem => "EROFS",
+        TimedOut => "ETIMEDOUT",
+        _ if error.raw_os_error().is_some() => "UNKNOWN",
+        _ => "ERR_INVALID_ARG_VALUE",
+    }
 }

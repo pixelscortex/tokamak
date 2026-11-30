@@ -1,4 +1,6 @@
 //! Launch and contain the Runner and its plugin processes.
+#[cfg(all(windows, feature = "local-runtime"))]
+mod control;
 #[cfg(feature = "local-runtime")]
 mod discovery;
 mod logs;
@@ -8,8 +10,12 @@ pub mod runner;
 mod runtime;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod spawn;
-#[cfg(all(windows, feature = "local-runtime"))]
+#[cfg(windows)]
 mod windows;
+#[cfg(all(windows, feature = "local-runtime"))]
+pub use control::{HostControl, RunnerControl};
+#[cfg(all(windows, feature = "local-runtime"))]
+pub use windows::{Child as WindowsChild, spawn_program};
 
 #[cfg(feature = "local-runtime")]
 pub use discovery::search_paths;
@@ -19,7 +25,7 @@ pub use restart::{HEALTHY_UPTIME, RestartBackoff};
 pub use runtime::configured_heap_bytes;
 #[cfg(all(
     feature = "local-runtime",
-    any(target_os = "linux", target_os = "macos")
+    any(windows, target_os = "linux", target_os = "macos")
 ))]
 pub use runtime::require_local_host;
 pub use runtime::{configured_action_heap_bytes, require_plugin_platform};
@@ -27,7 +33,7 @@ pub use runtime::{configured_action_heap_bytes, require_plugin_platform};
 pub use spawn::inherit_only;
 #[cfg(all(
     feature = "local-runtime",
-    any(target_os = "macos", target_os = "linux")
+    any(windows, target_os = "macos", target_os = "linux")
 ))]
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -35,9 +41,9 @@ use std::path::Path;
 use std::process::Stdio;
 use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout};
 
-#[cfg(all(windows, feature = "local-runtime"))]
+#[cfg(windows)]
 type WorkerChild = windows::Child;
-#[cfg(not(all(windows, feature = "local-runtime")))]
+#[cfg(not(windows))]
 type WorkerChild = Child;
 #[cfg(windows)]
 type Containment = std::os::windows::io::OwnedHandle;
@@ -76,7 +82,8 @@ impl Process {
     fn launch_runner(path: &Path, args: &[&std::ffi::OsStr]) -> Result<Self, String> {
         #[cfg(windows)]
         let (child, containment, guardian) = {
-            let (child, job) = windows::spawn_runner(path, args).map_err(|e| e.to_string())?;
+            let (child, job) =
+                windows::spawn(path, args, None, None, &[]).map_err(|e| e.to_string())?;
             (child, job, None)
         };
         #[cfg(not(windows))]
@@ -123,7 +130,40 @@ impl Process {
         Ok((Self::contained(child, containment, guardian), control))
     }
 
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(all(windows, feature = "local-runtime"))]
+    pub fn launch_plugin(
+        plugin: &str,
+        code: &Path,
+        cwd: &Path,
+        env: &BTreeMap<String, String>,
+    ) -> Result<(Self, RunnerControl), String> {
+        use std::{ffi::OsStr, os::windows::io::AsRawHandle};
+
+        let executable = std::env::current_exe().map_err(|error| error.to_string())?;
+        let host = runtime::host_path(&executable)?;
+        let (control, input, output) = RunnerControl::pair().map_err(|error| error.to_string())?;
+        let read = (input.as_raw_handle() as usize).to_string();
+        let write = (output.as_raw_handle() as usize).to_string();
+        let args = [
+            OsStr::new("--local-plugin"),
+            OsStr::new(plugin),
+            code.as_os_str(),
+            OsStr::new(&read),
+            OsStr::new(&write),
+        ];
+        let mut env: Vec<_> = env
+            .iter()
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        if let Ok(heap) = std::env::var("TOKAMAQ_PLUGIN_HOST_HEAP_MIB") {
+            env.push(("TOKAMAQ_PLUGIN_HOST_HEAP_MIB".into(), heap));
+        }
+        let (child, job) = windows::spawn(&host, &args, Some(cwd), Some(&env), &[&input, &output])
+            .map_err(|error| error.to_string())?;
+        Ok((Self::contained(child, job, None), control))
+    }
+
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pub fn action_host_path() -> Result<std::path::PathBuf, String> {
         let executable = std::env::current_exe().map_err(|error| error.to_string())?;
         // Cargo integration tests run from the target directory's deps folder.
@@ -138,7 +178,7 @@ impl Process {
         runtime::host_path(&executable)
     }
 
-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     pub fn action_host_path() -> Result<std::path::PathBuf, String> {
         Err(runtime::unsupported_plugin_platform(std::env::consts::OS).into())
     }
@@ -181,7 +221,31 @@ impl Process {
         Ok(Self::contained(child, containment, guardian))
     }
 
-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    #[cfg(windows)]
+    fn launch_action_host(
+        host: &Path,
+        mode: Option<&Path>,
+        code: &Path,
+        inspection: Option<&std::ffi::OsStr>,
+    ) -> Result<Self, String> {
+        let args: Vec<_> = mode
+            .into_iter()
+            .chain([code])
+            .map(Path::as_os_str)
+            .collect();
+        let mut env = Vec::new();
+        if let Some(options) = inspection {
+            env.push((
+                "TOKAMAQ_ACTION_INSPECT".into(),
+                options.to_string_lossy().into_owned(),
+            ));
+        }
+        let (child, job) = windows::spawn(host, &args, host.parent(), Some(&env), &[])
+            .map_err(|error| format!("Launch {}: {error}", host.display()))?;
+        Ok(Self::contained(child, job, None))
+    }
+
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     fn launch_action_host(
         _: &Path,
         _: Option<&Path>,
@@ -191,7 +255,6 @@ impl Process {
         Err(runtime::unsupported_plugin_platform(std::env::consts::OS).into())
     }
 
-    #[cfg(any(feature = "local-runtime", not(windows)))]
     fn contained(
         child: WorkerChild,
         containment: Containment,
@@ -239,7 +302,7 @@ impl Process {
 
     pub async fn stop(&mut self) {
         drop(self.containment.take());
-        #[cfg(not(all(windows, feature = "local-runtime")))]
+        #[cfg(not(windows))]
         let _ = self.child.kill().await;
         let _ = self.child.wait().await;
         if let Some(mut guardian) = self.guardian.take() {

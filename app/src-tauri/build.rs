@@ -8,8 +8,8 @@ fn main() {
         ""
     };
     let sidecar = format!("dist/tokamaq-runner-{target}{suffix}");
-    let plugin_host = format!("dist/tokamaq-plugin-host-{target}");
-    let host_required = matches!(target_os.as_str(), "macos" | "linux");
+    let plugin_host = format!("dist/tokamaq-plugin-host-{target}{suffix}");
+    let host_required = matches!(target_os.as_str(), "macos" | "linux" | "windows");
     let has_runner = std::path::Path::new(&sidecar).is_file();
     if host_required && (has_runner || !tauri_build::is_dev()) {
         for artifact in [&sidecar, &plugin_host] {

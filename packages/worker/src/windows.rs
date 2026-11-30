@@ -18,15 +18,15 @@ use windows_sys::Win32::{
     System::{JobObjects::*, Threading::*},
 };
 
-pub(super) struct Child {
-    pub(super) stdin: Option<ChildStdin>,
-    pub(super) stdout: Option<ChildStdout>,
-    pub(super) stderr: Option<ChildStderr>,
+pub struct Child {
+    pub stdin: Option<ChildStdin>,
+    pub stdout: Option<ChildStdout>,
+    pub stderr: Option<ChildStderr>,
     exit: Option<JoinHandle<io::Result<u32>>>,
 }
 
 impl Child {
-    pub(super) async fn wait(&mut self) -> io::Result<Option<u32>> {
+    pub async fn wait(&mut self) -> io::Result<Option<u32>> {
         let Some(exit) = &mut self.exit else {
             return Ok(None);
         };
@@ -36,7 +36,13 @@ impl Child {
     }
 }
 
-pub(super) fn spawn_runner(path: &Path, args: &[&OsStr]) -> io::Result<(Child, OwnedHandle)> {
+pub(super) fn spawn(
+    path: &Path,
+    args: &[&OsStr],
+    cwd: Option<&Path>,
+    env: Option<&[(String, String)]>,
+    extra: &[&OwnedHandle],
+) -> io::Result<(Child, OwnedHandle)> {
     let (input, stdin) = io::pipe()?;
     let (stdout, output) = io::pipe()?;
     let (stderr, errors) = io::pipe()?;
@@ -50,7 +56,13 @@ pub(super) fn spawn_runner(path: &Path, args: &[&OsStr]) -> io::Result<(Child, O
         output.as_raw_handle(),
         errors.as_raw_handle(),
     ];
-    let handle = create_process(path, args, &job, pipes)?;
+    let inherited: Vec<_> = pipes
+        .into_iter()
+        .chain(extra.iter().map(|handle| handle.as_raw_handle()))
+        .collect();
+    let cwd = cwd.map(|dir| wide(dir.as_os_str())).transpose()?;
+    let env = env.map(environment_block).transpose()?;
+    let handle = create_process(path, args, cwd.as_deref(), env.as_deref(), &job, &inherited)?;
     let exit = spawn_blocking(move || {
         // SAFETY: The process handle is owned by this wait until it completes.
         unsafe {
@@ -94,8 +106,10 @@ fn create_job() -> io::Result<OwnedHandle> {
 fn create_process(
     path: &Path,
     args: &[&OsStr],
+    cwd: Option<&[u16]>,
+    env: Option<&[u16]>,
     job: &OwnedHandle,
-    pipes: [HANDLE; 3],
+    pipes: &[HANDLE],
 ) -> io::Result<OwnedHandle> {
     let application = wide(path.as_os_str())?;
     let mut command = Vec::new();
@@ -137,7 +151,7 @@ fn create_process(
     let job_list = [job.as_raw_handle()];
     let mut attributes = Attributes::new()?;
     attributes.add(PROC_THREAD_ATTRIBUTE_JOB_LIST, &job_list)?;
-    attributes.add(PROC_THREAD_ATTRIBUTE_HANDLE_LIST, &pipes)?;
+    attributes.add(PROC_THREAD_ATTRIBUTE_HANDLE_LIST, pipes)?;
     let mut startup = STARTUPINFOEXW::default();
     startup.StartupInfo.cb = size_of_val(&startup) as u32;
     startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
@@ -145,14 +159,14 @@ fn create_process(
         startup.StartupInfo.hStdInput,
         startup.StartupInfo.hStdOutput,
         startup.StartupInfo.hStdError,
-    ] = pipes;
+    ] = [pipes[0], pipes[1], pipes[2]];
     startup.lpAttributeList = attributes.as_ptr();
     let mut process = PROCESS_INFORMATION::default();
     // SAFETY: The UTF-16 buffers, attribute values and their handles stay valid
     // through CreateProcessW, which fills `process` only on success.
     unsafe {
         for pipe in pipes {
-            check(SetHandleInformation(pipe, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) != 0)?;
+            check(SetHandleInformation(*pipe, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) != 0)?;
         }
         // JOB_LIST assigns the job as part of CreateProcessW (Windows 10+),
         // before any Runner code can run. There is no uncontained process even
@@ -164,9 +178,9 @@ fn create_process(
                 null(),
                 null(),
                 1,
-                EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW,
-                null(),
-                null(),
+                EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
+                env.map_or(null(), |units| units.as_ptr().cast()),
+                cwd.map_or(null(), <[u16]>::as_ptr),
                 (&raw const startup).cast(),
                 &mut process,
             ) != 0,
@@ -174,6 +188,87 @@ fn create_process(
         drop(OwnedHandle::from_raw_handle(process.hThread));
         Ok(OwnedHandle::from_raw_handle(process.hProcess))
     }
+}
+
+fn environment_block(env: &[(String, String)]) -> io::Result<Vec<u16>> {
+    // Windows looks up environment names case insensitively.
+    let mut sorted = std::collections::BTreeMap::new();
+    for (key, value) in env {
+        if key.is_empty() || key.contains('=') {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Invalid environment name",
+            ));
+        }
+        sorted.insert(key.to_uppercase(), (key, value));
+    }
+    let mut units = Vec::new();
+    for (_, (key, value)) in sorted {
+        units.extend(wide(OsStr::new(&format!("{key}={value}")))?);
+    }
+    if units.is_empty() {
+        units.push(0);
+    }
+    units.push(0);
+    Ok(units)
+}
+
+#[cfg(feature = "local-runtime")]
+pub fn spawn_program(
+    executable: &str,
+    args: &[String],
+    cwd: Option<&Path>,
+    env: Option<&std::collections::HashMap<String, String>>,
+) -> io::Result<(Child, OwnedHandle)> {
+    let path = executable_path(executable, cwd, env)?;
+    let args: Vec<_> = args.iter().map(OsStr::new).collect();
+    let env = env.map(|map| {
+        map.iter()
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect::<Vec<_>>()
+    });
+    spawn(&path, &args, cwd, env.as_deref(), &[])
+}
+
+#[cfg(feature = "local-runtime")]
+fn executable_path(
+    executable: &str,
+    cwd: Option<&Path>,
+    env: Option<&std::collections::HashMap<String, String>>,
+) -> io::Result<std::path::PathBuf> {
+    let path = Path::new(executable);
+    let file = if path.extension().is_none() {
+        path.with_extension("exe")
+    } else {
+        path.to_owned()
+    };
+    if file.is_absolute() {
+        return Ok(file);
+    }
+    if path.components().count() != 1 {
+        return Ok(cwd
+            .map_or(std::env::current_dir()?, Path::to_owned)
+            .join(file));
+    }
+    let search = match env {
+        Some(env) => env
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case("PATH"))
+            .map(|(_, value)| value.into()),
+        None => std::env::var_os("PATH"),
+    };
+    search
+        .iter()
+        .flat_map(std::env::split_paths)
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join(&file))
+        .find(|candidate| candidate.is_file())
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("Program not found: {executable}"),
+            )
+        })
 }
 
 fn check(success: bool) -> io::Result<()> {
@@ -265,7 +360,7 @@ mod tests {
         let script = r#"$p = Start-Process -NoNewWindow -PassThru -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList '-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 60'
 Write-Output "$PID $($p.Id)"
 Start-Sleep -Seconds 30"#;
-        let (mut child, job) = spawn_runner(
+        let (mut child, job) = spawn(
             &shell,
             &[
                 "-NoProfile".as_ref(),
@@ -273,6 +368,9 @@ Start-Sleep -Seconds 30"#;
                 "-Command".as_ref(),
                 script.as_ref(),
             ],
+            None,
+            None,
+            &[],
         )
         .unwrap();
         let mut output = BufReader::new(child.stdout.take().unwrap()).lines();

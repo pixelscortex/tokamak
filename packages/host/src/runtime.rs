@@ -221,10 +221,10 @@ fn install_process_env(ctx: &Ctx<'_>) -> rquickjs::Result<()> {
     process.set("pid", std::process::id())?;
     process.set(
         "platform",
-        if cfg!(target_os = "macos") {
-            "darwin"
-        } else {
-            "linux"
+        match std::env::consts::OS {
+            "macos" => "darwin",
+            "windows" => "win32",
+            os => os,
         },
     )?;
     process.set("versions", Object::new(ctx.clone())?)?;
