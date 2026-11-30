@@ -7,16 +7,21 @@ on:
     branches: [main, dev]
   merge_group:
   workflow_dispatch:
+    inputs:
+      desktop_dev_number:
+        description: Desktop pre-release number (main only; leave blank for regular CI)
+        type: string
+        default: ""
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ inputs.desktop_dev_number != '' && format('desktop-dev-{0}', inputs.desktop_dev_number) || format('ci-{0}', github.event.pull_request.number || github.ref) }}
+  cancel-in-progress: ${{ inputs.desktop_dev_number == '' }}
 permissions:
   contents: read
 jobs:
   # Draft pull requests are not checked: work in progress is tested locally, and
   # the checks run once a pull request is marked ready for review.
   typescript:
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: inputs.desktop_dev_number == '' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: depot-ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -29,7 +34,7 @@ jobs:
       - run: moon run workspace:ci-ts --summary detailed
   lint:
     # Formatting and lint for TypeScript and Rust. Platform independent, so it runs once.
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: inputs.desktop_dev_number == '' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: depot-ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -52,7 +57,7 @@ jobs:
     # Started by hand only for now (Run workflow): it is the slow stage, and it
     # held every pull request until it finished. Run the stage locally with
     # `moon run workspace:ci-rust` before changing Rust code.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.desktop_dev_number == ''
     runs-on: depot-ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -84,15 +89,15 @@ jobs:
           fetch-depth: 0
       - uses: ./.ci/setup
       - name: Build unsigned macOS bundle
-        run: proto run bun -- run --cwd app tauri build --no-sign
+        run: proto run bun -- run --cwd app tauri build --no-sign --bundles app
       - name: Archive macOS bundle
         run: |
           mkdir -p .ci-results
-          ditto -c -k --sequesterRsrc --keepParent target/release/bundle/macos/Tokamaq.app .ci-results/Tokamaq-macos.zip
+          ditto -c -k --sequesterRsrc --keepParent target/release/bundle/macos/Tokamaq.app .ci-results/Tokamaq-macos-arm64.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: desktop-mac-${{ runner.arch }}
-          path: .ci-results/Tokamaq-macos.zip
+          path: .ci-results/Tokamaq-macos-arm64.zip
           if-no-files-found: error
           retention-days: 7
       - if: always()
@@ -101,8 +106,6 @@ jobs:
     # The unsigned Windows installer. Like the Mac app, it is built only when
     # started by hand (Run workflow), to keep pushes to main cheap.
     if: github.event_name == 'workflow_dispatch'
-    # Remove continue-on-error after Windows builds and installed-app smoke checks are reliable.
-    continue-on-error: true
     # https://depot.dev/docs/github-actions/runner-types#windows-runners
     runs-on: depot-windows-2025
     timeout-minutes: 60
@@ -137,6 +140,10 @@ jobs:
       # Build only: Windows test suites are intentionally outside this job's scope.
       - name: Build unsigned Windows installer
         run: proto run bun -- run --cwd app tauri build --no-sign --bundles nsis
+      - name: Check the Windows Runner binary
+        run: |
+          & .\target\release\tokamaq-runner.exe --help
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Save Windows release build
         if: steps.windows-release.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -154,7 +161,7 @@ jobs:
           retention-days: 7
   release:
     # Manual only for now: running this workflow by hand on main builds server release artifacts.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.desktop_dev_number == ''
     needs: [typescript, lint, rust]
     strategy:
       fail-fast: false
@@ -180,3 +187,45 @@ jobs:
           path: .ci-results/server-linux-${{ matrix.arch }}.tar.gz*
           if-no-files-found: error
           retention-days: 7
+  desktop-dev-release:
+    if: github.event_name == 'workflow_dispatch' && inputs.desktop_dev_number != ''
+    needs: [desktop-mac, desktop-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Validate the release request
+        env:
+          DEV_NUMBER: ${{ inputs.desktop_dev_number }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || ! "$DEV_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo 'Run from main with a positive whole number for the desktop pre-release.' >&2
+            exit 1
+          fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: desktop-windows-x64
+          path: windows
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: desktop-mac-ARM64
+          path: macos
+      - name: Publish both desktop downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEV_NUMBER: ${{ inputs.desktop_dev_number }}
+        run: |
+          tag="desktop-v0.1.0-dev.$DEV_NUMBER"
+          assets=(windows/*-setup.exe macos/Tokamaq-macos-arm64.zip)
+          [[ ${#assets[@]} -eq 2 && -s "${assets[0]}" && -s "${assets[1]}" ]]
+          status=0
+          git ls-remote --exit-code --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$tag" || status=$?
+          if [[ "$status" != 2 ]]; then
+            echo "Could not confirm that $tag is unused." >&2
+            exit 1
+          fi
+          gh release create "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Tokamaq desktop 0.1.0 dev.$DEV_NUMBER" \
+            --notes 'Unsigned desktop builds for Windows x64 and macOS Apple silicon. See the README for installation and server invite steps.'
