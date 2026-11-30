@@ -3,68 +3,19 @@ import type { JSX } from "@solidjs/web";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Button, Icon, icons } from "@tokamaq/ui";
 import { bearerHeaders } from "../host/auth";
-import type { Endpoint } from "../host/endpoint";
+import { type Endpoint, endpoint as localEndpoint } from "../host/endpoint";
+import { viewerRole } from "../host/plugin-releases";
 import { assetURL } from "../plugins/adapter";
 import type { PluginShell } from "../plugins/views";
 import { useShell } from "./context";
+import { type InstalledPlugin, type InstalledPlugins, type LoadedPlugin, readInstalled } from "./installed";
+import { createInstaller, InstallSection, SourcesSection } from "./plugin-install";
+import { RemoveDialog } from "./plugin-outcome";
+import { ThisMachineSection } from "./this-machine";
 import { shellIcons } from "./icons";
 import { Unreachable } from "./states";
 
-/** One row of Settings → Plugins: a loaded plugin or a folder the server skipped. */
-export type InstalledPlugin =
-  | { state: "loaded"; key: string; name: string; id: string; version: string; folder: string }
-  | { state: "failed"; key: string; reason: string; folder: string };
-
-export interface InstalledPlugins {
-  /** Absolute path of the folder the server scans for plugin builds. */
-  folder: string;
-  plugins: InstalledPlugin[];
-}
-
-/**
- * Reads what this page needs from `GET /plugins` (packages/server/PLUGINS.md):
- * `pluginsFolder`, each plugin's `folder`, and the `skipped` reasons with their
- * `skippedFolders`. Loaded plugins come first in catalog order, then skipped ones by key.
- */
-export function readInstalled(value: unknown): InstalledPlugins {
-  const catalog = (value ?? {}) as {
-    pluginsFolder?: unknown;
-    plugins?: unknown;
-    skipped?: unknown;
-    skippedFolders?: unknown;
-  };
-  const text = (item: unknown) => (typeof item === "string" ? item : "");
-  const record = (item: unknown) =>
-    item && typeof item === "object" ? (item as Record<string, unknown>) : ({} as Record<string, unknown>);
-  const loaded = (Array.isArray(catalog.plugins) ? catalog.plugins : []).flatMap(
-    (item): InstalledPlugin[] => {
-      const entry = record(item);
-      const plugin = record(entry.plugin);
-      const id = text(plugin.id) || text(entry.id);
-      if (!id) return [];
-      return [
-        {
-          state: "loaded",
-          key: id,
-          id,
-          name: text(plugin.name) || id,
-          version: text(plugin.version),
-          folder: text(entry.folder),
-        },
-      ];
-    },
-  );
-  const folders = record(catalog.skippedFolders);
-  const failed = Object.entries(record(catalog.skipped))
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, reason]): InstalledPlugin => ({
-      state: "failed",
-      key,
-      reason: text(reason),
-      folder: text(folders[key]),
-    }));
-  return { folder: text(catalog.pluginsFolder), plugins: [...loaded, ...failed] };
-}
+export { type InstalledPlugin, type InstalledPlugins, readInstalled } from "./installed";
 
 export function Plugins(): JSX.Element {
   const shell = useShell();
@@ -86,7 +37,16 @@ export function Plugins(): JSX.Element {
         </Show>
       }
     >
-      {(connection) => <PluginsList endpoint={connection.endpoint} plugins={connection.plugins} />}
+      {(connection) => (
+        <PluginsList
+          endpoint={connection.endpoint}
+          plugins={connection.plugins}
+          local={shell.servers.current().kind === "local"}
+          canReveal={isTauri() && shell.servers.current().kind === "local"}
+          // The desktop app on another server also shows this machine's own Runner.
+          thisMachine={isTauri() && shell.servers.current().kind !== "local" ? localEndpoint : undefined}
+        />
+      )}
     </Show>
   );
 }
@@ -94,11 +54,23 @@ export function Plugins(): JSX.Element {
 /**
  * The list itself. It reads the catalog on open and again whenever the window's plugin
  * catalog changes (the server's plugin-changed event after a reload), so an install
- * shows up without a restart. Read-only: nothing here installs, removes or switches off.
+ * shows up without a restart. The server's owner also gets install, update and remove
+ * (plugin-releases.tsx); everyone else sees the same list read-only.
  */
-export function PluginsList(props: { endpoint: Endpoint; plugins: PluginShell }): JSX.Element {
+export function PluginsList(props: {
+  endpoint: Endpoint;
+  plugins: PluginShell;
+  /** The connected server is this machine's own Runner. */
+  local?: boolean;
+  /** Shows "Reveal in Finder" after the folder path. */
+  canReveal?: boolean;
+  /** This machine's own Runner, when the window is connected to another server. */
+  thisMachine?: () => Promise<Endpoint>;
+}): JSX.Element {
   const [installed, setInstalled] = createSignal<InstalledPlugins>();
   const [problem, setProblem] = createSignal<string>();
+  const [owner, setOwner] = createSignal(false);
+  const [removing, setRemoving] = createSignal<LoadedPlugin>();
   const closed = new AbortController();
   onCleanup(() => closed.abort());
   let reads = 0;
@@ -124,6 +96,13 @@ export function PluginsList(props: { endpoint: Endpoint; plugins: PluginShell })
     () => props.plugins.loader.metadata(),
     () => void read(),
   );
+  // Only the owner may install or remove; the server checks again on every request.
+  void viewerRole(props.endpoint, closed.signal)
+    .then((role) => !closed.signal.aborted && setOwner(role === "owner"))
+    .catch(() => undefined);
+  // An install or remove reloads the server, which also sends plugin-changed; read now
+  // as well so the list never waits on the socket.
+  const installer = createInstaller(props.endpoint, () => void read());
 
   const listLabel = createUniqueId();
   return (
@@ -139,7 +118,7 @@ export function PluginsList(props: { endpoint: Endpoint; plugins: PluginShell })
       <Show when={installed()} fallback={<p class="mt-4 text-row text-ink-3">Loading plugins…</p>}>
         {(list) => (
           <>
-            <FolderSection folder={list().folder} onProblem={setProblem} />
+            <FolderSection folder={list().folder} canReveal={!!props.canReveal} onProblem={setProblem} />
             <section aria-labelledby={listLabel} class="mt-6">
               <h3 id={listLabel} class="flex h-6 items-center text-label text-ink-3">
                 Installed
@@ -151,11 +130,35 @@ export function PluginsList(props: { endpoint: Endpoint; plugins: PluginShell })
                 }
               >
                 <ul class="mt-1" aria-label="Installed plugins">
-                  <For each={list().plugins}>{(plugin) => <PluginRow plugin={plugin} />}</For>
+                  <For each={list().plugins}>
+                    {(plugin) => (
+                      <PluginRow
+                        plugin={plugin}
+                        onRemove={owner() && plugin.state === "loaded" ? setRemoving : undefined}
+                      />
+                    )}
+                  </For>
                 </ul>
               </Show>
             </section>
+            <Show when={owner()}>
+              <SourcesSection plugins={list().plugins} installer={installer} />
+              <InstallSection installer={installer} />
+            </Show>
+            <Show when={!props.local && props.thisMachine}>
+              {(local) => <ThisMachineSection serverPlugins={list().plugins} local={local()} />}
+            </Show>
           </>
+        )}
+      </Show>
+      <Show when={removing()} keyed>
+        {(plugin) => (
+          <RemoveDialog
+            endpoint={props.endpoint}
+            plugin={plugin}
+            close={() => setRemoving(undefined)}
+            removed={() => void read()}
+          />
         )}
       </Show>
     </section>
@@ -163,10 +166,12 @@ export function PluginsList(props: { endpoint: Endpoint; plugins: PluginShell })
 }
 
 /** The plugins folder's path, with "Reveal in Finder" for the Runner on this Mac in the desktop app. */
-function FolderSection(props: { folder: string; onProblem: (message: string) => void }): JSX.Element {
-  const shell = useShell();
+function FolderSection(props: {
+  folder: string;
+  canReveal: boolean;
+  onProblem: (message: string) => void;
+}): JSX.Element {
   const label = createUniqueId();
-  const canReveal = () => isTauri() && shell.servers.current().kind === "local";
   async function reveal() {
     try {
       await invoke("reveal_plugins_folder");
@@ -183,7 +188,7 @@ function FolderSection(props: { folder: string; onProblem: (message: string) => 
         <p class="min-w-0 flex-1 text-data wrap-anywhere text-ink" aria-label="Plugins folder path">
           {props.folder}
         </p>
-        <Show when={canReveal()}>
+        <Show when={props.canReveal}>
           <Button variant="ghost" onClick={() => void reveal()}>
             Reveal in Finder
           </Button>
@@ -193,7 +198,10 @@ function FolderSection(props: { folder: string; onProblem: (message: string) => 
   );
 }
 
-function PluginRow(props: { plugin: InstalledPlugin }): JSX.Element {
+function PluginRow(props: {
+  plugin: InstalledPlugin;
+  onRemove?: (plugin: LoadedPlugin) => void;
+}): JSX.Element {
   const nameId = createUniqueId();
   const loaded = () => (props.plugin.state === "loaded" ? props.plugin : undefined);
   const failed = () => (props.plugin.state === "failed" ? props.plugin : undefined);
@@ -222,10 +230,26 @@ function PluginRow(props: { plugin: InstalledPlugin }): JSX.Element {
           {(plugin) => <p class="mt-1 text-row wrap-break-word text-ink-2">{plugin().reason}</p>}
         </Show>
         <p class="mt-1 text-data wrap-anywhere text-ink-3">{props.plugin.folder}</p>
+        <Show when={loaded()?.source}>
+          {(source) => (
+            <p class="mt-1 text-data wrap-anywhere text-ink-3">
+              From {source().repo} {source().release}
+            </p>
+          )}
+        </Show>
       </div>
-      <span class={failed() ? "shrink-0 text-label text-removed" : "shrink-0 text-label text-ink-3"}>
-        {failed() ? "Failed" : "Loaded"}
-      </span>
+      <div class="flex shrink-0 items-center gap-2">
+        <span class={failed() ? "text-label text-removed" : "text-label text-ink-3"}>
+          {failed() ? "Failed" : "Loaded"}
+        </span>
+        <Show when={props.onRemove && loaded()}>
+          {(plugin) => (
+            <Button variant="ghost" size="sm" onClick={() => props.onRemove?.(plugin())}>
+              Remove
+            </Button>
+          )}
+        </Show>
+      </div>
     </li>
   );
 }

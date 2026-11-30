@@ -8,18 +8,20 @@ Paper page: `App 1:1 · Shell`.
 
 ## Screens
 
-| Screen                                                             | Source                                                               | Paper artboard                |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------------------- |
-| The frame with every region filled (sidebar, header, panel)        | `app/src/shell/frame.tsx`, `top-strip.tsx`, `rail.tsx`               | `Shell · frame`               |
-| Welcome: "This Mac is ready", open Chat, join a friend's server    | `welcome.tsx`                                                        | `Shell · welcome`             |
-| Add a server, step 1 of 4: the address                             | `connect/flow.tsx`, `connect/steps.tsx`, `connect/parts.tsx`         | `Shell · add a server`        |
-| Sign-in dialog over the "needs you to sign in" band                | `sign-in.tsx`, `credential-fields.tsx`, `states.tsx` (`Unreachable`) | `Shell · sign-in`             |
-| Members on a shared server                                         | `members.tsx`                                                        | `Shell · members`             |
-| Devices on a shared server: people's devices, then plugin machines | `devices.tsx`                                                        | `Shell · devices`             |
-| Plugins (desktop): the plugins folder and one loaded plugin        | `plugins.tsx`                                                        | `Shell · plugins`             |
-| Plugins: one loaded, one failed with its reason                    | `plugins.tsx`                                                        | `Shell · plugins, one failed` |
-| Plugins: an empty plugins folder                                   | `plugins.tsx`                                                        | `Shell · plugins, empty`      |
-| `/kit`: Input and Switch in every state (dark column)              | `packages/ui/src/kit/inputs.tsx`                                     | `Kit · Input, Switch`         |
+| Screen                                                              | Source                                                               | Paper artboard                  |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------- |
+| The frame with every region filled (sidebar, header, panel)         | `app/src/shell/frame.tsx`, `top-strip.tsx`, `rail.tsx`               | `Shell · frame`                 |
+| Welcome: "This Mac is ready", open Chat, join a friend's server     | `welcome.tsx`                                                        | `Shell · welcome`               |
+| Add a server, step 1 of 4: the address                              | `connect/flow.tsx`, `connect/steps.tsx`, `connect/parts.tsx`         | `Shell · add a server`          |
+| Sign-in dialog over the "needs you to sign in" band                 | `sign-in.tsx`, `credential-fields.tsx`, `states.tsx` (`Unreachable`) | `Shell · sign-in`               |
+| Members on a shared server                                          | `members.tsx`                                                        | `Shell · members`               |
+| Devices on a shared server: people's devices, then plugin machines  | `devices.tsx`                                                        | `Shell · devices`               |
+| Plugins (desktop): the plugins folder and one loaded plugin         | `plugins.tsx`                                                        | `Shell · plugins`               |
+| Plugins: one loaded, one failed with its reason                     | `plugins.tsx`                                                        | `Shell · plugins, one failed`   |
+| Plugins: an empty plugins folder                                    | `plugins.tsx`                                                        | `Shell · plugins, empty`        |
+| Plugins, owner: Remove, Updates and Install from GitHub with a list | `plugins.tsx`, `plugin-install.tsx`, `plugin-outcome.tsx`            | `Shell · plugins, install`      |
+| Plugins, desktop on another server: On this machine                 | `plugins.tsx`, `this-machine.tsx`                                    | `Shell · plugins, this machine` |
+| `/kit`: Input and Switch in every state (dark column)               | `packages/ui/src/kit/inputs.tsx`                                     | `Kit · Input, Switch`           |
 
 The welcome copy names Tokamaq, and the add-a-server address field uses
 `tokamaq.example.app` as its placeholder.
@@ -31,7 +33,8 @@ not drawn. Focus rings are drawn as the same 2 px gap and 2 px ring in a shadow.
 Not drawn yet: devices on This Mac ("Devices are managed on a shared server."), devices loading or reconnecting, members on This Mac ("Members are managed on a shared server."), the server menu, the settings menu, the search palette, connecting, can't reach a server (without the dialog), no
 plugins, nothing here, the quit dialog, the add-member and rename dialogs,
 connect steps 2 to 4, the frame without the rail or with the sidebar hidden,
-the plugins page in the browser build (no "Reveal in Finder"), loading or with
+the plugins page in the browser build (no "Reveal in Finder"), the remove
+dialog, install results, loading or with
 a failed read.
 
 ### Devices
@@ -61,16 +64,20 @@ a failed read.
 `plugins.tsx`, at `/settings/plugins`, opened from the Settings menu ("Plugins",
 shown on every server, under Members and Devices) and from the "No plugins
 installed" notice's "Open Settings → Plugins" button. It belongs to the shell,
-so it works when every plugin has failed. Read-only: no install, remove or
-switch-off; it never names an install script or a repository.
+so it works when every plugin has failed. Everyone sees the list; only the
+server's owner (`GET /account` role `owner`) sees Remove, Updates and Install
+from GitHub. The page never names an install script or a repository of its
+own: a repository is typed by the owner or comes from a plugin's recorded
+`source`.
 
-- It reads `GET /plugins` (`pluginsFolder`, each plugin's `folder`, `skipped`
-  and `skippedFolders`, see `packages/server/PLUGINS.md`) and reads it again
-  whenever the window's plugin catalog changes (the plugin-changed event after
-  a reload).
+- It reads `GET /plugins` (`pluginsFolder`, each plugin's `folder` and
+  `source`, `skipped` and `skippedFolders`, see `packages/server/PLUGINS.md`)
+  and reads it again whenever the window's plugin catalog changes (the
+  plugin-changed event after a reload), and right after an install or remove.
 - Layout: the Devices column (`max-w-read`, `px-6 py-8`), an intro line, then
-  two groups under `text-label text-ink-3` labels: **Plugins folder** (the path
-  in `text-data`, ink) and **Installed**.
+  groups under `text-label text-ink-3` labels: **Plugins folder** (the path
+  in `text-data`, ink), **Installed**, then for the owner **Updates** and
+  **Install from GitHub**, then **On this machine** (below).
 - "Reveal in Finder" (ghost button) sits after the path only in the desktop app
   on This Mac; it calls `reveal_plugins_folder`, which opens the Runner's
   plugins folder (it takes no path). In the browser build, or for another
@@ -79,12 +86,43 @@ switch-off; it never names an install script or a repository.
   icon in `removed` for a skipped folder), the name (`text-row` medium; the id
   when the plugin has no name), then id and version in `text-data ink-3`
   (the id only when the name differs), the reason (`text-row ink-2`) for a
-  failed one, and the folder (`text-data ink-3`). The trailing status is a
-  quiet `text-label`: "Loaded" in `ink-3`, "Failed" in `removed`. Loaded
+  failed one, the folder (`text-data ink-3`), and "From <repo> <release>"
+  (`text-data ink-3`) when it was installed from a release. The trailing status is a
+  quiet `text-label`: "Loaded" in `ink-3`, "Failed" in `removed`; for the owner a
+  small ghost "Remove" follows it on loaded rows. Loaded
   plugins come first in catalog order, then skipped ones by key.
+- Remove opens the standard dialog: "Remove <name>", the line "<name> stops
+  loading and its build leaves the plugins folder. Its table data stays on this
+  server; its window state, stored files and plugin machines are cleared.",
+  ghost Cancel and a destructive Remove. A refusal (another plugin needs it)
+  shows the server's reason in red inside the dialog.
+- **Updates**: one row per source repository, the repository and its
+  release(s) in `text-data`, the plugin names in `text-row ink-3`, and a ghost
+  "Check for updates", which loads that repository's latest release into the
+  install list below.
+- **Install from GitHub**: two `Input`s in a row (mono; "owner/repo", and
+  "Latest release" for the optional tag) and an outline "Load". The release
+  then shows as "<repo> <tag>" with ghost sm "Select all" / "Select none", and
+  one row per plugin: a `Switch` ("Select <name>") as the lead, name, id and
+  version, description (`ink-2`), "Needs …" (`text-data ink-3`), and the state
+  as a trailing label: "Not installed", "Installed", "Installed <version>" or
+  "Installed from <release>". Not installed and changed plugins start
+  selected. Under the list: "Plugins they need are installed with them." and
+  the primary "Install N plugins". Results follow as compact rows: name,
+  version, the server's reason (`ink-2`) and a trailing "Installed",
+  "Unchanged" or "Failed" (in `removed`).
+- **On this machine** (desktop app on another server only): a line saying
+  agents run plugin actions with this machine's builds, one row per server
+  plugin with a source (name, "<repo> <release>", and "Same build", "Not
+  installed" or "Other build"), an outline "Install on this machine" that
+  installs the missing or different ones on the desktop's own Runner from the
+  same repository and release, and a count of plugins placed on the server
+  by hand.
 - Empty: the folder, then "Plugin builds placed in this folder are loaded."
-- States: "Connecting…", "Loading plugins…", the `Unreachable` band, and a red
-  line when the read or the reveal fails.
+- States: "Connecting…", "Loading plugins…", "Loading…" / "Installing…" /
+  "Removing…" on the busy button, "Reading this machine…", the `Unreachable`
+  band, and a red line for any failed read, install, remove or reveal,
+  in the server's words when it sent some.
 
 ## Parts it offers
 
