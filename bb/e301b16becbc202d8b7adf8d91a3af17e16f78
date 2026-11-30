@@ -1,0 +1,21 @@
+packages/server/src/service/sign_in.rs
+  s_5ae574a305341e::t_eaafb3b1f41536 82-85,395-398
+  s_5ae574a305341e::t_7e3ba16e0ad1a8 58,75-81,386-394,399-407
+  s_5ae574a305341e::t_9388da0fc16aea 86-87,408
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bbe301b16becbc202d8b7adf8d91a3af17e16f78",
+  "prompts": {},
+  "sessions": {
+    "s_5ae574a305341e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "636e0820-6154-41ec-98eb-13f717a1d3fb",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
