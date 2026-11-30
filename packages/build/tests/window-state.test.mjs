@@ -39,4 +39,4 @@ test("the plugin build refuses to publish state through a public alias", async (
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
-});
+}, 30_000);

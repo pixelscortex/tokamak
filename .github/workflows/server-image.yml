@@ -1,0 +1,27 @@
+name: Server image
+
+# Manual only: builds the hosted Server image on Depot and saves it to the
+# Depot registry, so a small host pulls it and does not compile Rust.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: server-image
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  image:
+    runs-on: depot-ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
+      - uses: depot/setup-action@91bc8495a33ebfc504ffc89e5674379ccf23c29c # v1.7.2
+      - name: Build for ARM and Intel and save to the registry
+        run: |
+          depot build --project "${{ vars.DEPOT_PROJECT_ID }}" \
+            --platform linux/arm64,linux/amd64 \
+            --save --save-tag dev --save-tag "dev-${GITHUB_SHA::12}" .
