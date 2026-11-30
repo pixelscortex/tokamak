@@ -11,6 +11,10 @@ on:
         description: Apple silicon macOS runner label
         type: string
         default: depot-macos-latest
+      windows_build_run:
+        description: Optional CI run with a desktop-windows-x64 installer artifact
+        type: string
+        default: ""
       tag:
         description: Desktop release with both platform builds
         type: string
@@ -47,6 +51,9 @@ jobs:
   windows:
     needs: seed
     runs-on: ${{ inputs.windows_runner }}
+    permissions:
+      actions: read
+      contents: read
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
@@ -60,9 +67,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          BUILD_RUN: ${{ inputs.windows_build_run }}
         run: |
           $ErrorActionPreference = 'Stop'
-          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir "$env:RUNNER_TEMP\installer"
+          if ($env:BUILD_RUN) {
+            if ($env:BUILD_RUN -notmatch '^[0-9]+$') { throw 'Enter a numeric CI run ID' }
+            gh run download $env:BUILD_RUN --repo $env:GITHUB_REPOSITORY --name desktop-windows-x64 --dir "$env:RUNNER_TEMP\installer"
+          } else {
+            gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir "$env:RUNNER_TEMP\installer"
+          }
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $installer = Get-ChildItem "$env:RUNNER_TEMP\installer" -Filter '*-setup.exe' | Select-Object -First 1
           $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru

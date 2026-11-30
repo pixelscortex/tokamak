@@ -111,40 +111,7 @@ const git = (args, cwd) =>
   }).trim();
 const textAt = async (dir) => (await readFile(join(dir, file), "utf8")).trim();
 
-async function send(client, directory, device) {
-  phase = "member A's ChatGPT subscription profile";
-  const selected = await within(client.query(profiles["thread-profiles"].selection, {}), phase);
-  const model = selected?.agents?.codex?.[0]?.id;
-  check(model, "select an existing ChatGPT profile for member A before dispatch");
-  phase = "clone the Git fixture";
-  git(["clone", "--quiet", "--no-tags", "--depth", "1", "--branch", `live-check/${run}`, remote, directory]);
-  const folder = await realpath(directory);
-  check((await textAt(folder)) === initial, "base file did not match");
-  phase = "create test thread";
-  const { threadId, messageId } = await within(
-    client.mutation(chat.threads.start, { text: prompt, folder: { kind: "chosen", path: folder } }),
-    phase,
-  );
-  cleanup.push(async () => {
-    if (serverUnavailable) return;
-    await within(client.mutation(chat.threads.remove, { threadId }), "delete test thread");
-    console.log("Test thread removed");
-  });
-  const thread = { threadId };
-  phase = "verify the thread inherited the profile";
-  const assigned = await within(
-    client.query(profiles["thread-profiles"].selection, { thread: threadId }),
-    phase,
-  );
-  check(
-    assigned?.id === selected.id && assigned?.agents?.codex?.some((choice) => choice.id === model),
-    "thread did not inherit member A's ChatGPT profile",
-  );
-  phase = "record the Git base";
-  ok(
-    await call(client, sync.base.record, thread, phase),
-    (base) => base?.kind === "remote" && base.remote === remote,
-  );
+async function runCodex(client, thread, messageId, folder, model, device) {
   phase = "run the Codex turn on Windows";
   console.log(prompt);
   const turn = ok(
@@ -191,6 +158,43 @@ async function send(client, directory, device) {
   );
   check(version?.number === 1 && version.deviceId === device.id, "no version from the Windows device");
   console.log("Windows published code version 1");
+}
+
+async function send(client, directory, device) {
+  phase = "member A's ChatGPT subscription profile";
+  const selected = await within(client.query(profiles["thread-profiles"].selection, {}), phase);
+  const model = selected?.agents?.codex?.[0]?.id;
+  check(model, "select an existing ChatGPT profile for member A before dispatch");
+  phase = "clone the Git fixture";
+  git(["clone", "--quiet", "--no-tags", "--depth", "1", "--branch", `live-check/${run}`, remote, directory]);
+  const folder = await realpath(directory);
+  check((await textAt(folder)) === initial, "base file did not match");
+  phase = "create test thread";
+  const { threadId, messageId } = await within(
+    client.mutation(chat.threads.start, { text: prompt, folder: { kind: "chosen", path: folder } }),
+    phase,
+  );
+  cleanup.push(async () => {
+    if (serverUnavailable) return;
+    await within(client.mutation(chat.threads.remove, { threadId }), "delete test thread");
+    console.log("Test thread removed");
+  });
+  const thread = { threadId };
+  phase = "verify the thread inherited the profile";
+  const assigned = await within(
+    client.query(profiles["thread-profiles"].selection, { thread: threadId }),
+    phase,
+  );
+  check(
+    assigned?.id === selected.id && assigned?.agents?.codex?.some((choice) => choice.id === model),
+    "thread did not inherit member A's ChatGPT profile",
+  );
+  phase = "record the Git base";
+  ok(
+    await call(client, sync.base.record, thread, phase),
+    (base) => base?.kind === "remote" && base.remote === remote,
+  );
+  await runCodex(client, thread, messageId, folder, model, device);
   phase = "wait for member B to confirm the copy";
   const creator = await within(client.query(chat.threads.creator, thread), "verify thread creator");
   await watchQuery(client, chat.messages.list, thread, cleanup).until(
@@ -253,6 +257,7 @@ async function receive(client, scratch) {
 }
 
 try {
+  check(process.env.GITHUB_ACTIONS === "true", "run this check in GitHub Actions");
   check(
     (windows && process.platform === "win32") || (role === "mac" && process.platform === "darwin"),
     "wrong runner platform",
@@ -307,7 +312,13 @@ try {
   else await receive(client, scratch);
 } catch (error) {
   // Provider results, process output and server error bodies may carry secrets.
-  console.error(`${phase}: ${error instanceof CheckError ? error.message : "request or process failed"}`);
+  const reason =
+    error instanceof CheckError
+      ? error.message
+      : error?.name === "TimeoutError" || error?.message?.startsWith("timeout: ")
+        ? "timed out"
+        : "request or process failed";
+  console.error(`${phase}: ${reason}`);
   failed = true;
 } finally {
   for (const dispose of cleanup.reverse()) {

@@ -145,8 +145,10 @@ version from Actions within two days, or the trusted publisher expires.
 
 Dispatch **Windows live check** with the Windows and Apple silicon macOS runner
 labels and a desktop release tag (default `desktop-v0.1.0-dev.4`). It uses the
-published Runner and plugin host and installs the team server's matching plugin
-builds on each job's local Runner. Windows runs Codex through member A's
+published Runner and plugin host. To test a Windows fix before a release, enter
+the run ID of a manual **CI** run with `windows_runtime_only` selected. That
+run supplies the Windows installer; macOS still uses the release tag. The
+workflow installs the team server's matching plugin builds on each local Runner. Windows runs Codex through member A's
 ChatGPT subscription profile. macOS creates member B's copy at the starting
 commit, applies the version from the Windows turn, and verifies the edited file.
 
@@ -160,5 +162,9 @@ The Git remote only supplies the starting commit. A separate job pushes an
 orphan commit with one fixture file to `live-check/<run>-<attempt>` using the
 short-lived Actions token. The live jobs need no Git write access. Code sync
 sends the edit through Tokamaq, and an exit job deletes the starting ref. If a
-run is force-cancelled, check for leftover items named for its run before
-trying again.
+run is force-cancelled, check for leftover items named for its run. Start a
+fresh dispatch for another attempt so it gets a new fixture and test devices.
+
+The Windows installer from `desktop-v0.1.0-dev.4` can reject `basic-auth`
+if it was built from a CRLF checkout. Use a CI run with the LF declaration fix
+or a later desktop release.
