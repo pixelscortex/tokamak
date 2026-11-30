@@ -8,6 +8,21 @@ proto run bun -- packages/build/src/build.ts /path/to/plugin-source
 
 ## Building outside the checkout
 
+Install the development packages with Bun:
+
+```sh
+bun add @tokamaq/sdk@dev @tokamaq/build@dev @tokamaq/ui@dev @tokamaq/runtime@dev
+bun run tokamaq-build <plugin-folder>
+```
+
+For a Solid window, add `solid-js@2.0.0`, `@solidjs/web@2.0.0` and any packages
+the window imports. For type checking with the SDK's window config, add
+`typescript@5.9.3`, `vite@8.3.6` and `@types/node@26.6.6` as dev dependencies.
+Stylesheets that import Tailwind need `tailwindcss` (the bundled plugins use
+`4.3.5`).
+
+## Building with workspace links
+
 Install the Tokamaq checkout's workspace dependencies with
 `proto run bun -- install --frozen-lockfile`. In the plugin or its parent
 workspace's `node_modules/@tokamaq/`, link `sdk`, `build`, `ui` and `runtime`

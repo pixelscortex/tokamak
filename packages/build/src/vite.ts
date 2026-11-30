@@ -1,22 +1,23 @@
-import { normalizePath, type InlineConfig, type PluginOption } from "vite";
-import { definePlugin, type PluginDefinition } from "@tokamaq/sdk";
-import { declaresAccessTo } from "../../sdk/src/plugin";
-import { dirname, relative, resolve, sep } from "node:path";
-import { existsSync, realpathSync } from "node:fs";
-import { readFile, rm } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { checkPluginImports } from "../../sdk/tools/plugin-boundary.mjs";
-import { contractDeclarations, contractEntry } from "../../sdk/tools/contracts.mjs";
-import { serverDirectory } from "../../sdk/tools/server-files.mjs";
-import { httpActionEntry } from "../../sdk/tools/http-actions.mjs";
+import { serverDirectory } from "@tokamaq/sdk/internal/build";
 import {
+  checkPluginImports,
+  contractDeclarations,
+  contractEntry,
+  declaresAccessTo,
   functionPlacement,
+  httpActionEntry,
   lanes,
   moduleName,
   runnerFunction,
   runnerProvider,
-} from "../../sdk/tools/placement.mjs";
+} from "@tokamaq/sdk/internal/server-build";
+import { normalizePath, type InlineConfig, type PluginOption } from "vite";
+import { definePlugin, type PluginDefinition } from "@tokamaq/sdk";
+import { dirname, relative, resolve, sep } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { readFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { pluginBoundary } from "./plugin-boundary.ts";
 import { uiContributions } from "./contributions.ts";
 import { artifactBundle, stripSourcesContent } from "./artifact-bundle.ts";
@@ -147,7 +148,7 @@ export function tokamaq(
             usingBun ? process.execPath : "proto",
             [
               ...(usingBun ? [] : ["run", "bun", "--"]),
-              fileURLToPath(new URL("../../sdk/tools/bundle.mjs", import.meta.url)),
+              createRequire(import.meta.url).resolve("@tokamaq/sdk/internal/bundle"),
               server,
               "--plugin",
               plugin.id,

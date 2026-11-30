@@ -1,12 +1,13 @@
-import { eventNamespace, reservedAttribute } from "../../sdk/component-actions.ts";
 import {
+  eventNamespace,
   flattenAttributes,
   isSearchAttribute,
-  unnamedTargetWarning,
+  pluginCompilerOptions,
+  reservedAttribute,
   type ScreenSearch,
-} from "../../sdk/screen-search.ts";
-import { parsePluginSpecifier } from "../../sdk/tools/plugin-boundary.mjs";
-import { pluginCompilerOptions } from "../../sdk/tools/plugin-compiler.mjs";
+  unnamedTargetWarning,
+} from "@tokamaq/sdk/internal/build";
+import { parsePluginSpecifier } from "@tokamaq/sdk/internal/server-build";
 import { componentParts, problem } from "./component-parts.ts";
 import { brand, exportedInitializer, importModule, inSource, unalias, unwrap } from "./compiler.ts";
 import { clientEntry } from "./descriptor.ts";

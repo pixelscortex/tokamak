@@ -1,9 +1,9 @@
+import { windowStateModule } from "@tokamaq/sdk/internal/build";
 import solid from "@solidjs/vite-plugin";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import type { AliasOptions, PluginOption } from "vite";
 import { clientSurface } from "./client-surface.ts";
-import { windowStateModule } from "../../sdk/src/window-state-protocol.ts";
 
 export function windowTestConfig(
   root: string,

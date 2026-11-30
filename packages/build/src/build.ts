@@ -1,3 +1,4 @@
+#!/usr/bin/env bun
 /** Public artifact build: maintained compilers, one deterministic publisher. */
 import { build } from "vite";
 import { existsSync } from "node:fs";

@@ -103,3 +103,24 @@ should appear. Check local server authentication, persistence and upgrade
 behavior. The app contains its Runner in a Job Object. The host uses graceful
 HTTP server shutdown; its Unix SIGTERM fallback is not available on Windows.
 Token files rely on inherited Windows profile ACLs rather than Unix mode bits.
+
+## npm development releases
+
+In Actions, run **Publish npm development packages**. It packs `sdk`, `ui`,
+`build` and `runtime` at one shared version, one more than the version npm
+serves under the `dev` tag (`0.1.0-dev.1` at first), and checks each tarball
+with publint. With **dry_run** on, it stops there and uploads the tarballs.
+With it off, it publishes them under the `dev` tag and creates a GitHub
+prerelease `v<version>`.
+
+If a release stops halfway, run it again. The next run publishes a complete
+new version, and the half-published one stays unused.
+
+The owner must publish each package once by hand. Enable two-factor sign-in on
+your npm account and run `npm login`. From a dry-run download, run
+`npm publish <tarball> --tag dev --access public` for sdk, ui, build, then runtime.
+
+On npmjs.com, set up a trusted publisher on each package. Select GitHub Actions,
+organisation `pixelscortex`, repository `tokamaq`, workflow file
+`publish-dev.yml`, and allow `npm publish`. Publish the next development
+version from Actions within two days, or the trusted publisher expires.

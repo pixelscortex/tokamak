@@ -1,10 +1,3 @@
-import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-import type MagicString from "magic-string";
-import ts from "typescript";
-import { brand, importModule, inSource, unalias, type Element, type ElementMount } from "./compiler.ts";
-import { partProps } from "./part-props.ts";
 import {
   attributeFilters,
   isAriaAttribute,
@@ -12,10 +5,17 @@ import {
   resolveScreenSearch,
   screenElements,
   screenTarget,
-  unnamedTargetWarning,
   type ScreenSearch,
   type ScreenTree,
-} from "../../sdk/screen-search.ts";
+  unnamedTargetWarning,
+} from "@tokamaq/sdk/internal/build";
+import { createHash } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import type MagicString from "magic-string";
+import ts from "typescript";
+import { brand, importModule, inSource, unalias, type Element, type ElementMount } from "./compiler.ts";
+import { partProps } from "./part-props.ts";
 
 type Part = {
   target: string;

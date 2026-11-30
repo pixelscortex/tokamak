@@ -1,6 +1,6 @@
+import { pluginCompilerOptions } from "@tokamaq/sdk/internal/build";
 import { inSource } from "./compiler.ts";
 import { realpathSync } from "node:fs";
-import { pluginCompilerOptions } from "../../sdk/tools/plugin-compiler.mjs";
 import { componentParts } from "./component-parts.ts";
 import { clientEntry } from "./descriptor.ts";
 /** Public client declarations come from the entry's symbol graph, never a

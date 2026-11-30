@@ -1,0 +1,63 @@
+name: Publish npm development packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Pack and upload the tarballs without publishing
+        type: boolean
+        default: true
+
+concurrency:
+  group: publish-npm-dev
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # npm trusted publishing requires a GitHub-hosted runner.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
+      - uses: ./.ci/setup
+        with:
+          native: "false"
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Install npm with trusted publishing support
+        run: npm install --global npm@11.21.0
+      - name: Pack the next development version
+        id: pack
+        run: |
+          # One more than the version npm serves under the dev tag.
+          current="$(npm view @tokamaq/sdk@dev version 2>/dev/null || echo 0.1.0-dev.0)"
+          version="$(npx --yes semver@7.7.3 --increment prerelease "$current")"
+          # Dependencies first: Bun packs each workspace link as the exact version.
+          for package in sdk ui build runtime; do
+            cd "$GITHUB_WORKSPACE/packages/$package"
+            proto run bun -- pm version "$version" --no-git-tag-version
+            proto run bun -- pm pack --destination "$RUNNER_TEMP/npm-dev"
+            npx --yes publint@0.3.16 "$RUNNER_TEMP/npm-dev/tokamaq-$package-$version.tgz"
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: npm-dev-${{ steps.pack.outputs.version }}
+          path: ${{ runner.temp }}/npm-dev/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+      - name: Publish under the dev tag
+        if: ${{ !inputs.dry_run }}
+        env:
+          VERSION: ${{ steps.pack.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for package in sdk ui build runtime; do
+            npm publish "$RUNNER_TEMP/npm-dev/tokamaq-$package-$VERSION.tgz" --tag dev --access public
+          done
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --prerelease --generate-notes

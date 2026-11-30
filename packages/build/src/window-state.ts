@@ -1,9 +1,8 @@
+import { runtimeExportNames, windowStateModule } from "@tokamaq/sdk/internal/build";
 import { relative } from "node:path";
 import ts from "typescript";
 import { normalizePath } from "vite";
 import type MagicString from "magic-string";
-import { windowStateModule } from "../../sdk/src/window-state-protocol.ts";
-import { runtimeExportNames } from "../../sdk/tools/plugin-compiler.mjs";
 import { inSource, type Element, type ElementMount } from "./compiler.ts";
 
 type Render = ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction;
