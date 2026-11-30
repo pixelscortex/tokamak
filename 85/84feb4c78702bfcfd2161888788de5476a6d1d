@@ -1,0 +1,21 @@
+.ci/README.md
+  s_5ae574a305341e::t_851bc4955b1886 113-116
+.ci/windows-install-check.ps1
+  s_5ae574a305341e::t_24798e9f22efcf 102-136,143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8584feb4c78702bfcfd2161888788de5476a6d1d",
+  "prompts": {},
+  "sessions": {
+    "s_5ae574a305341e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "636e0820-6154-41ec-98eb-13f717a1d3fb",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
