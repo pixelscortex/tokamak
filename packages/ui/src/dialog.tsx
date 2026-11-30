@@ -52,7 +52,7 @@ export function Backdrop(props: Classed<typeof Base.DialogBackdrop>) {
     <Base.DialogBackdrop
       {...omit(props, "class")}
       class={cn(
-        "fixed inset-0 bg-window/70 transition duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0",
+        "fixed inset-0 z-50 bg-window/70 transition duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0",
         props.class,
       )}
     />
@@ -64,7 +64,8 @@ export function Content(props: Classed<typeof Base.DialogContent>) {
     <Base.DialogContent
       {...omit(props, "class")}
       class={cn(
-        "m-auto flex max-h-dvh w-full max-w-dialog flex-col gap-2 overflow-auto rounded-lg border-0",
+        // The library renders a plain element, not a native modal: place and stack it here.
+        "fixed inset-0 z-50 m-auto flex h-fit max-h-dvh w-full max-w-dialog flex-col gap-2 overflow-auto rounded-lg border-0",
         "surface-stage p-6 inset-ring inset-ring-edge backdrop:bg-window/70",
         "transition duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0",
         props.class,
