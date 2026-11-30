@@ -27,6 +27,13 @@ and upload the bundle (`desktop-mac-<arch>`,
 `desktop-windows-x64`); they run no test suites. Download caches cover pinned
 tools, Bun and Cargo; sccache covers Rust compilation on Linux and macOS.
 
+To publish both desktop downloads, open **Actions → CI → Run workflow**, select
+`main`, and enter `1` in `desktop_dev_number` for the first release. Use the next
+unused number for each new release. The run builds the two desktop apps and
+publishes `desktop-v0.1.0-dev.N` as a GitHub pre-release when both builds pass.
+The Windows x64 NSIS installer and Apple silicon app zip are attached to it.
+Leave the input blank for regular CI and its workflow artifacts.
+
 Run `bash .ci/release-macos.sh` on macOS arm64 for a manual local release, or
 manually dispatch the **Unsigned macOS release** workflow. The Tauri hook builds
 the Runner and plugin host before bundling. The script then builds the
@@ -34,7 +41,7 @@ cloud Server and actions-only host for the standalone archive. Outputs are
 `.ci-results/macos-arm64/Tokamaq.app`, `Tokamaq-macos-arm64.zip`, the standalone
 `server-macos-arm64.tar.gz`, and `SHA256SUMS.txt`. The zip preserves macOS bundle
 metadata. Actions artifacts wrap the directory for download; use the inner zip
-to distribute the app. Nothing is signed, notarized or published.
+to distribute the app. This separate workflow does not publish a release.
 
 `MACOS_SIGNING_IDENTITY` and `MACOS_NOTARIZATION_PROFILE` (also named workflow
 inputs) reserve the future signing identity/keychain profile configuration.
@@ -46,13 +53,8 @@ release consumers, but these workflows do not invoke it.
 
 ## Windows desktop
 
-The Windows job runs on pushes to `main` and when the workflow is started by hand. It is
-skipped on pull requests.
-
 `desktop-windows` builds an unsigned x64 NSIS installer on Depot's documented
-`depot-windows-2025` runner. It is temporarily
-`continue-on-error: true`; remove that once builds and installed-app smoke checks
-are reliable. It builds and bundles the app, runs the server's `--build-id` smoke
+`depot-windows-2025` runner. It builds and bundles the app, runs the Runner's `--help` smoke
 check, and uploads the installer. The job reads the runner's logical CPU count
 and uses it for `CARGO_BUILD_JOBS` and `RAYON_NUM_THREADS`; Depot documents this
 runner as 2 CPUs and 8 GB of memory.
@@ -96,7 +98,7 @@ prompt. No signing secrets are required.
 
 Caller actions and server actions are unavailable on Windows until TKM-234.
 Calls return `Plugin code is not supported on Windows yet.` Windows CI checks the
-build and server identity only. It does not launch the installer or desktop UI.
+build and that the Runner executable responds. It does not launch the installer or desktop UI.
 
 On a Windows PC, install and open the bundle, then switch servers. No terminal
 should appear. Check local server authentication, persistence and upgrade

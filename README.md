@@ -81,10 +81,25 @@ disposable server. See [e2e/README.md](e2e/README.md) for adding tests.
 Ready pull requests run the Linux TypeScript and lint checks. The manual Rust
 job runs the local suites on the Runner and the server suites against the
 actions-only cloud build. Both use QuickJS.
-Desktop builds are manual. `bash .ci/release-macos.sh` on macOS arm64 creates the unsigned `.app`, zip
-and standalone server archive under `.ci-results/macos-arm64`. The release
-workflow is manual and uploads artifacts only. See [.ci/README.md](.ci/README.md)
-for reserved signing inputs; signing, notarization and publishing are absent.
+Desktop builds are manual. See [.ci/README.md](.ci/README.md) for how to publish a
+desktop pre-release or build an unsigned macOS app and standalone Server archive.
+
+## Install the dev build
+
+Open the [desktop dev pre-release](https://github.com/pixelscortex/tokamaq/releases/tag/desktop-v0.1.0-dev.1).
+The downloads are unsigned.
+
+- **Windows (x64):** Download and run `Tokamaq_0.1.0_x64-setup.exe`. If SmartScreen
+  appears, verify that the file came from the release above, then choose **More
+  info → Run anyway**.
+- **macOS (Apple silicon, macOS 14 or later):** Open `Tokamaq-macos-arm64.zip`
+  and move `Tokamaq.app` to Applications. If Gatekeeper blocks it, open
+  **System Settings → Privacy & Security → Open Anyway** after trying to open
+  the app once. Confirm that you want to open it.
+
+To join a server, open the server switcher at the top of the sidebar, choose
+**Add server…**, and paste the invite link from your server operator. Follow the
+prompts to name and join the server. See [Joining a server](wiki/content/docs/hosting.mdx#joining-a-server).
 
 ## Build for a machine or the cloud
 
