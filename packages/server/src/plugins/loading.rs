@@ -76,16 +76,9 @@ impl Loaded {
         catalog: Catalog,
         pool: &engine::Pool,
         previous: Option<&Self>,
-        reloaded: &str,
+        reloaded: Option<&str>,
     ) -> Result<Self, Error> {
-        Self::load_with_policy(
-            catalog,
-            pool,
-            previous,
-            StartupPolicy::Strict,
-            Some(reloaded),
-        )
-        .await
+        Self::load_with_policy(catalog, pool, previous, StartupPolicy::Strict, reloaded).await
     }
 
     async fn load_with_policy(
@@ -108,7 +101,7 @@ impl Loaded {
             action_sources: BTreeMap::new(),
             skipped: BTreeMap::new(),
         };
-        if reloaded.is_none() {
+        if previous.is_none() && reloaded.is_none() {
             let mut checked = Self::check_startup_actions(&loaded.catalog, pool).await?;
             for (index, id) in loaded.catalog.order.clone().into_iter().enumerate() {
                 let prepared = checked.remove(&index).expect("plugin preparation result");

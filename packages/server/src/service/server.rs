@@ -43,6 +43,33 @@ impl Server {
         wait.await.map_err(|_| Error::Closed)?
     }
 
+    pub(crate) async fn current_plugins(&self) -> Result<Arc<crate::plugins::Loaded>, Error> {
+        let (reply, wait) = oneshot::channel();
+        admit(&self.commands, Command::CurrentPlugins(reply))?;
+        wait.await
+            .map_err(|_| Error::Closed)?
+            .ok_or_else(|| Error::Invalid("No plugin installation".into()))
+    }
+
+    pub(crate) async fn change_plugins(
+        &self,
+        change: crate::plugins::install::Change,
+        guard: tokio::sync::OwnedMutexGuard<()>,
+    ) -> Result<(), crate::plugins::release::Failure> {
+        use crate::plugins::release::Failure;
+        let (reply, wait) = oneshot::channel();
+        admit(
+            &self.commands,
+            Command::ChangePlugins {
+                change,
+                guard,
+                reply,
+            },
+        )
+        .map_err(Failure::local)?;
+        wait.await.map_err(|_| Failure::local(Error::Closed))?
+    }
+
     pub async fn plugin_asset(
         &self,
         id: String,

@@ -43,6 +43,7 @@ pub use crate::web::HostedWeb;
 
 mod machine;
 mod members;
+mod plugin_releases;
 mod response;
 mod sign_in;
 mod sign_in_limit;
@@ -71,6 +72,7 @@ struct Adapter {
     origins: Arc<Vec<String>>,
     hosted: bool,
     runner_control: Option<Arc<str>>,
+    plugin_edits: Arc<tokio::sync::Mutex<()>>,
     identities: Arc<Identities>,
     profile_updates: Arc<tokio::sync::Mutex<()>>,
     // Keep management permission checks and writes ordered while a provider runs.
@@ -241,6 +243,7 @@ async fn serve_inner(
         server,
         hosted,
         runner_control,
+        plugin_edits: Arc::default(),
         identities: identities.clone(),
         profile_updates: Arc::default(),
         member_edits: Arc::default(),
@@ -363,7 +366,7 @@ fn routes(adapter: Adapter, worker: Option<axum::routing::MethodRouter>) -> Rout
             .route("/plugins/{id}/reload", post(reload_plugin));
     }
     if adapter.access.is_some() || adapter.runner_control.is_some() {
-        app = app.route(
+        app = app.merge(plugin_releases::routes()).route(
             storage_http::CONTROL,
             get(list_uploads).post(remove_uploads),
         );
@@ -451,28 +454,18 @@ async fn authorize(
         .get::<MatchedPath>()
         .map(MatchedPath::as_str);
     let members_route = adapter.hosted && members::matches_path(path);
+    let release_route = plugin_releases::matches_path(path);
     let worker_route = path == Some(RUNNER_WORKER_PATH);
     let storage_route = matches!(path, Some(storage_http::UPLOAD | storage_http::FILE));
-    let browser_route = storage_route
-        || worker_route
-        || members_route
-        || request.uri().path() == "/account"
-        || request.uri().path() == "/ws"
-        || request.uri().path().starts_with("/devices/")
-        || (adapter.hosted && request.uri().path().starts_with("/auth/"))
-        || request.uri().path() == "/plugins"
-        || (request.uri().path().starts_with("/plugins/")
-            && request.uri().path().contains("/assets/"));
     let origin = headers.get("origin");
     if let Some(origin) = origin
-        && (!browser_route
-            || !(adapter
-                .origins
-                .iter()
-                .any(|allowed| origin.as_bytes() == allowed.as_bytes())
-                || (adapter.hosted && same_http_origin(&headers, origin))))
+        && !allows_request_origin(&adapter, path, request.uri().path(), &headers, origin)
     {
-        return StatusCode::FORBIDDEN.into_response();
+        return auth_error(
+            release_route,
+            StatusCode::FORBIDDEN,
+            "Origin is not allowed",
+        );
     }
     if request.method() == Method::OPTIONS
         && let Some((methods, allowed_headers)) = preflight_route(path)
@@ -490,6 +483,8 @@ async fn authorize(
             && (request.uri().path() == "/health"
                 || matches!(path, Some(sign_in::METHODS | sign_in::SIGN_IN))));
     if !public {
+        let reject =
+            |status, reason| with_origin(auth_error(release_route, status, reason), origin);
         let socket_bearer = (worker_route || path == Some("/ws"))
             .then(|| websocket_bearer(&headers))
             .flatten();
@@ -499,30 +494,76 @@ async fn authorize(
             .and_then(|v| v.strip_prefix("Bearer "));
         // A control credential authorizes exactly these operations and never
         // establishes a workspace identity or authenticates a socket.
-        if runner_control_authorized(
-            request.method(),
-            path,
-            bearer,
-            adapter.runner_control.as_deref(),
-        ) {
+        let plugin_edit = release_route || path == Some("/plugins/{id}/reload");
+        if (!plugin_edit || origin.is_none())
+            && runner_control_authorized(
+                request.method(),
+                path,
+                bearer,
+                adapter.runner_control.as_deref(),
+            )
+        {
             return with_origin(next.run(request).await, origin);
         }
         let actual = bearer.or(socket_bearer.as_deref()).unwrap_or_default();
         let Some(auth) = adapter.identities.authenticate(actual) else {
             // An allowed origin may read the 401, so a client can tell a rejected
             // token from a refused origin or an unreachable server.
-            return with_origin(StatusCode::UNAUTHORIZED.into_response(), origin);
+            return reject(StatusCode::UNAUTHORIZED, "A valid bearer key is required");
         };
-        let path = request.uri().path();
-        if ((path == "/shutdown" || path == storage_http::CONTROL || path.ends_with("/reload"))
-            && auth.user.role != Role::Owner)
-            || (members_route && !members::can_manage(auth.user.role))
-        {
-            return with_origin(StatusCode::FORBIDDEN.into_response(), origin);
+        if !role_allowed(
+            auth.user.role,
+            request.uri().path(),
+            release_route,
+            members_route,
+        ) {
+            return reject(StatusCode::FORBIDDEN, "The owner role is required");
         }
         request.extensions_mut().insert(auth);
     }
     with_origin(next.run(request).await, origin)
+}
+
+fn role_allowed(role: Role, path: &str, release_route: bool, members_route: bool) -> bool {
+    let owner_only = release_route
+        || path == "/shutdown"
+        || path == storage_http::CONTROL
+        || path.ends_with("/reload");
+    (!owner_only || role == Role::Owner) && (!members_route || members::can_manage(role))
+}
+
+fn auth_error(release_route: bool, status: StatusCode, reason: &str) -> Response {
+    if release_route {
+        plugin_releases::error_response(status, reason)
+    } else {
+        status.into_response()
+    }
+}
+
+fn allows_request_origin(
+    adapter: &Adapter,
+    matched: Option<&str>,
+    path: &str,
+    headers: &HeaderMap,
+    origin: &axum::http::HeaderValue,
+) -> bool {
+    let browser_route = matches!(
+        matched,
+        Some(
+            storage_http::UPLOAD | storage_http::FILE | RUNNER_WORKER_PATH | "/plugins/{id}/reload"
+        )
+    ) || plugin_releases::matches_path(matched)
+        || (adapter.hosted && members::matches_path(matched))
+        || matches!(path, "/account" | "/ws" | "/plugins")
+        || path.starts_with("/devices/")
+        || (adapter.hosted && path.starts_with("/auth/"))
+        || (path.starts_with("/plugins/") && path.contains("/assets/"));
+    browser_route
+        && (adapter
+            .origins
+            .iter()
+            .any(|allowed| origin.as_bytes() == allowed.as_bytes())
+            || (adapter.hosted && same_http_origin(headers, origin)))
 }
 
 fn runner_control_authorized(
@@ -532,8 +573,19 @@ fn runner_control_authorized(
     control: Option<&str>,
 ) -> bool {
     let allowed = match *method {
-        Method::GET => matches!(path, Some("/plugins" | storage_http::CONTROL)),
-        Method::POST => matches!(path, Some("/plugins/{id}/reload" | storage_http::CONTROL)),
+        Method::GET => matches!(
+            path,
+            Some("/plugins" | plugin_releases::AVAILABLE | storage_http::CONTROL)
+        ),
+        Method::POST => matches!(
+            path,
+            Some(
+                "/plugins/{id}/reload"
+                    | plugin_releases::INSTALL
+                    | plugin_releases::REMOVE
+                    | storage_http::CONTROL
+            )
+        ),
         _ => false,
     };
     allowed
@@ -563,8 +615,12 @@ fn preflight_route(path: Option<&str>) -> Option<(&'static str, &'static str)> {
             | DEVICE_STREAM_PATH
             | PLUGIN_MACHINE_STREAM_PATH
             | "/plugins"
+            | plugin_releases::AVAILABLE
             | "/plugins/{id}/{revision}/assets/{*name}",
         ) => Some(("GET", "authorization")),
+        Some(plugin_releases::INSTALL | plugin_releases::REMOVE | "/plugins/{id}/reload") => {
+            Some(("POST", "authorization, content-type"))
+        }
         Some(DEVICE_REVOKE_PATH) => Some(("POST", "authorization")),
         _ => None,
     }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::plugins::MemberEvent;
+use crate::plugins::{MemberEvent, install, release::Failure};
 
 impl Coordinator {
     pub(super) fn metadata(&self) -> Result<Json, Error> {
@@ -91,24 +91,15 @@ impl Coordinator {
             }
             Command::HttpAction(id, path, reply) => self.reply_http_route(&id, &path, reply),
             Command::Asset(revision, id, name, reply) => {
-                let result = self
-                    .plugins
-                    .as_ref()
-                    .ok_or_else(|| Error::Invalid("No plugin installation".into()))
-                    .map(|loaded| {
-                        if revision
-                            .as_ref()
-                            .is_some_and(|r| r != &loaded.catalog.revision)
-                        {
-                            return None;
-                        }
-                        loaded
-                            .catalog
-                            .plugins
-                            .get(&id)
-                            .and_then(|plugin| plugin.ui_asset(&name))
-                    });
-
+                drop(reply.send(self.plugin_asset(revision.as_deref(), &id, &name)));
+            }
+            Command::ChangePlugins {
+                change,
+                guard,
+                reply,
+            } => {
+                let result = Box::pin(self.change_plugins(change)).await;
+                drop(guard);
                 let _ = reply.send(result);
             }
             Command::Reload(id, reply) => {
@@ -118,6 +109,26 @@ impl Coordinator {
             }
             _ => unreachable!("application commands have their own admission path"),
         }
+    }
+
+    fn plugin_asset(
+        &self,
+        revision: Option<&str>,
+        id: &str,
+        name: &str,
+    ) -> Result<Option<Arc<crate::plugins::Asset>>, Error> {
+        let loaded = self
+            .plugins
+            .as_ref()
+            .ok_or_else(|| Error::Invalid("No plugin installation".into()))?;
+        if revision.is_some_and(|value| value != loaded.catalog.revision) {
+            return Ok(None);
+        }
+        Ok(loaded
+            .catalog
+            .plugins
+            .get(id)
+            .and_then(|plugin| plugin.ui_asset(name)))
     }
 
     async fn member_hooks(&mut self, event: MemberEvent, user: &crate::identity::User) {
@@ -177,6 +188,43 @@ impl Coordinator {
         if id == "auth" {
             return Err(Error::Invalid("auth is built into the server".into()));
         }
+        self.reload_plugins(Some(id), None).await
+    }
+
+    async fn change_plugins(&mut self, change: install::Change) -> Result<(), Failure> {
+        let previous = self
+            .plugins
+            .clone()
+            .ok_or_else(|| Failure::input("No plugin installation"))?;
+        let root = &previous.catalog.plugins_folder;
+        let plan = change
+            .plan(root, &previous.catalog)
+            .map_err(|error| Failure::release(error.to_string()))?;
+        let mut folders = install::Folders::new(root).map_err(Failure::local)?;
+        if let Err(error) = plan.apply(&mut folders) {
+            folders.restore().map_err(Failure::local)?;
+            return Err(Failure::local(error));
+        }
+
+        if let Err(error) = self.reload_plugins(None, Some(&change)).await {
+            if let Err(restore) = folders.restore() {
+                return Err(Failure::local(format!("{error}; {restore}")));
+            }
+            // A late failure may have persisted candidate metadata. Reload
+            // from the previous folders and the live generation's sources.
+            if let Err(restore) = self.reload_plugins(None, None).await {
+                eprintln!("Could not reload restored plugin folders: {restore}");
+            }
+            return Err(Failure::release(error.to_string()));
+        }
+        Ok(())
+    }
+
+    async fn reload_plugins(
+        &mut self,
+        id: Option<&str>,
+        change: Option<&install::Change>,
+    ) -> Result<Json, Error> {
         let root = self
             .plugin_root
             .as_ref()
@@ -184,11 +232,15 @@ impl Coordinator {
 
         let catalog = match &self.plugins {
             Some(previous) => {
-                crate::plugins::Catalog::read_for_reload(root, &previous.catalog, id)?
+                let sources = &previous.catalog.sources;
+                let sources =
+                    change.map_or_else(|| sources.clone(), |change| change.sources(sources));
+                crate::plugins::Catalog::read_for_reload(root, &previous.catalog, id, sources)?
             }
             None => crate::plugins::Catalog::read(root)?,
         };
-        if !catalog.plugins.contains_key(id)
+        if let Some(id) = id
+            && !catalog.plugins.contains_key(id)
             && !catalog.removed_plugins.iter().any(|removed| removed == id)
         {
             let reason = catalog
@@ -197,9 +249,36 @@ impl Coordinator {
             return Err(Error::Invalid(reason));
         }
 
-        let mut candidate =
+        let candidate =
             crate::plugins::Loaded::load_reusing(catalog, &self.pool, self.plugins.as_deref(), id)
                 .await?;
+        if let Some(change) = change {
+            change.check(&candidate.catalog, &candidate.skipped)?;
+        }
+        if id.is_none()
+            && let Some(previous) = &self.plugins
+        {
+            for id in previous.catalog.plugins.keys() {
+                if !change.is_some_and(|change| change.skips(id))
+                    && !candidate.catalog.plugins.contains_key(id)
+                {
+                    let reason = candidate
+                        .skipped
+                        .get(id)
+                        .map(String::as_str)
+                        .or_else(|| candidate.catalog.scan_skip_reason(id))
+                        .unwrap_or("the plugin is missing from the candidate catalog");
+                    return Err(Error::Invalid(format!("{id}: {reason}")));
+                }
+            }
+        }
+        self.commit_reload(candidate).await
+    }
+
+    async fn commit_reload(
+        &mut self,
+        mut candidate: crate::plugins::Loaded,
+    ) -> Result<Json, Error> {
         Box::pin(candidate.record_grants(&self.database, self.plugins.as_deref())).await?;
         Box::pin(window_state::remove_plugins(
             &self.database,
@@ -217,6 +296,7 @@ impl Coordinator {
         candidate
             .catalog
             .persist_install_order(self.database.directory())?;
+        install::persist_sources(self.database.directory(), &candidate.catalog.sources)?;
         let candidate = Arc::new(candidate);
         self.runner
             .update_plugins(Some(candidate.clone()))

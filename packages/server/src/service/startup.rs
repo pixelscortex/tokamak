@@ -260,6 +260,7 @@ async fn initialize_host_state(
         // Metadata is committed; an unlink failure is logged by storage.
         let _ = removed.unlink(&folder).await;
         loaded.catalog.persist_install_order(database.directory())?;
+        crate::plugins::install::persist_sources(database.directory(), &loaded.catalog.sources)?;
     }
     Ok((folder, records))
 }

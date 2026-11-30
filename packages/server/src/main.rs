@@ -68,13 +68,38 @@ async fn plugin_command(args: Vec<String>) -> Result<(), Box<dyn std::error::Err
     let path = match args.as_slice() {
         [command, path] if command == "create" => return scaffold::create(Path::new(path)),
         [command] if command == "list" => "/plugins".to_owned(),
+        [command, repo, rest @ ..] if command == "install" => {
+            let (tag, ids) = match rest {
+                [flag, tag, ids @ ..] if flag == "--tag" => (Some(tag), ids),
+                [flag] if flag == "--tag" => {
+                    return Err("Expected a release tag after --tag".into());
+                }
+                ids => (None, ids),
+            };
+            for id in ids {
+                server::data::DataSpace::plugin(id)?;
+            }
+            let mut body = serde_json::json!({"repo": repo, "plugins": ids});
+            if let Some(tag) = tag {
+                body["tag"] = serde_json::json!(tag);
+            }
+            return print_plugin_results(local_request("/plugins/install", Some(body)).await?);
+        }
+        [command, ids @ ..] if command == "remove" && !ids.is_empty() => {
+            for id in ids {
+                server::data::DataSpace::plugin(id)?;
+            }
+            let body = serde_json::json!({"plugins": ids});
+            return print_plugin_results(local_request("/plugins/remove", Some(body)).await?);
+        }
         [command, id] if command == "reload" => {
             server::data::DataSpace::plugin(id)?;
             format!("/plugins/{id}/reload")
         }
         _ => {
             return Err(
-                "Expected: tokamaq-server plugin create <folder> | tokamaq-server plugin list | tokamaq-server plugin reload <id>".into(),
+                "Expected: tokamaq-server plugin create|list|reload|install|remove (see --help)"
+                    .into(),
             );
         }
     };
@@ -84,6 +109,32 @@ async fn plugin_command(args: Vec<String>) -> Result<(), Box<dyn std::error::Err
         Some(serde_json::json!({}))
     };
     println!("{}", local_request(&path, body).await?);
+    Ok(())
+}
+
+fn print_plugin_results(result: serde_json::Value) -> Result<(), Box<dyn std::error::Error>> {
+    let rows = result["results"]
+        .as_array()
+        .ok_or("Invalid plugin results")?;
+    let mut failed = false;
+    for row in rows {
+        let id = row["id"].as_str().ok_or("Missing plugin ID")?;
+        let status = row["status"].as_str().ok_or("Missing plugin status")?;
+        failed |= status == "failed";
+        let version = row["version"]
+            .as_str()
+            .map_or_else(String::new, |v| format!(" {v}"));
+        let reason = row["reason"].as_str().map_or_else(String::new, |reason| {
+            format!(": {}", reason.replace(['\n', '\r'], " "))
+        });
+        println!("{id}{version}: {status}{reason}");
+    }
+    if let Some(note) = result["note"].as_str() {
+        eprintln!("{note}");
+    }
+    if failed {
+        return Err("Plugin command failed".into());
+    }
     Ok(())
 }
 
@@ -162,7 +213,12 @@ async fn local_request(
     let mut url =
         local_endpoint::http_url(identity["url"].as_str().ok_or("Invalid local discovery")?)?;
     url.set_path(path);
-    let client = local_endpoint::client(Duration::from_secs(30))?;
+    let timeout = if path == "/plugins/install" {
+        600
+    } else {
+        30
+    };
+    let client = local_endpoint::client(Duration::from_secs(timeout))?;
     let request = if let Some(body) = body {
         client
             .post(url)
@@ -178,6 +234,18 @@ async fn local_request(
     let status = response.status();
     let body = response.text().await?;
     if !status.is_success() {
+        if matches!(path, "/plugins/install" | "/plugins/remove")
+            && let Ok(value) = serde_json::from_str::<serde_json::Value>(&body)
+            && value["results"].as_array().is_some_and(|rows| {
+                !rows.is_empty()
+                    && rows
+                        .iter()
+                        .all(|row| row["status"] == "failed" || row["status"] == "unchanged")
+                    && rows.iter().any(|row| row["status"] == "failed")
+            })
+        {
+            return Ok(value);
+        }
         return Err(format!("Local command refused ({status}): {body}").into());
     }
     Ok(serde_json::from_str(&body)?)
@@ -193,7 +261,7 @@ struct Configuration {
     web: Option<PathBuf>,
 }
 
-const USAGE: &str = "tokamaq-server (--plugins <directory> | --bundle <legacy feature.mjs>) [--local-dir <private directory>] [--local-path | --dev-local-path] [--build-id] [--data <path>] [--listen <127.0.0.1:3000>] [--web <directory>] [--workers <n>] [--queue <n>] [--heap-bytes <n>] [--call-ms <n>] [--load-ms <n>]\nMembers: tokamaq-server members | revoke <id> --server <https://address> [--token <owner key>] (or TOKAMAQ_TOKEN)\nControl: tokamaq-server plugin create <folder> | tokamaq-server plugin list | tokamaq-server plugin reload <id> (TOKAMAQ_SERVER_DIR selects local server)\nStorage: tokamaq-server [--data <path>] storage uploads [--remove]";
+const USAGE: &str = "tokamaq-server (--plugins <directory> | --bundle <legacy feature.mjs>) [--local-dir <private directory>] [--local-path | --dev-local-path] [--build-id] [--data <path>] [--listen <127.0.0.1:3000>] [--web <directory>] [--workers <n>] [--queue <n>] [--heap-bytes <n>] [--call-ms <n>] [--load-ms <n>]\nMembers: tokamaq-server members | revoke <id> --server <https://address> [--token <owner key>] (or TOKAMAQ_TOKEN)\nControl: tokamaq-server plugin create <folder> | tokamaq-server plugin list | tokamaq-server plugin reload <id> | tokamaq-server plugin install <owner/repo> [--tag <tag>] [id...] | tokamaq-server plugin remove <id> [id...] (TOKAMAQ_SERVER_DIR selects local server)\nStorage: tokamaq-server [--data <path>] storage uploads [--remove]";
 
 async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Error>> {
     let mut data = None;
