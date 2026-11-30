@@ -18,9 +18,10 @@ docker run --name tokamaq -p 3000:3000 \
 
 ## Ready-made image
 
-The manual **Server image** workflow builds this image for ARM and Intel and
-pushes it as `ghcr.io/pixelscortex/tokamaq:dev`. Use it on a host too small to
-compile Rust: `docker pull ghcr.io/pixelscortex/tokamaq:dev`.
+The manual **Server image** workflow builds this image for ARM and Intel on
+Depot and saves it to the Depot registry as `registry.depot.dev/<project>:dev`.
+Use it on a host too small to compile Rust. The host needs a pull-only registry
+access token: `docker login registry.depot.dev -u x-token`.
 
 ## Joining a server
 

@@ -1,7 +1,7 @@
 name: Server image
 
-# Manual only: builds the hosted Server image and pushes it to GitHub's
-# container registry, so a small host can pull it and does not compile Rust.
+# Manual only: builds the hosted Server image on Depot and saves it to the
+# Depot registry, so a small host pulls it and does not compile Rust.
 on:
   workflow_dispatch:
 
@@ -11,45 +11,17 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
+  id-token: write
 
 jobs:
   image:
-    strategy:
-      matrix:
-        include:
-          - runner: ubuntu-24.04-arm
-            arch: arm64
-          - runner: ubuntu-24.04
-            arch: amd64
-    runs-on: ${{ matrix.runner }}
+    runs-on: depot-ubuntu-24.04
     timeout-minutes: 60
-    env:
-      IMAGE: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
-      - name: Build and push
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: depot/setup-action@91bc8495a33ebfc504ffc89e5674379ccf23c29c # v1.7.2
+      - name: Build for ARM and Intel and save to the registry
         run: |
-          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker build \
-            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --tag "$IMAGE:dev-${{ matrix.arch }}" .
-          docker push "$IMAGE:dev-${{ matrix.arch }}"
-
-  manifest:
-    needs: image
-    runs-on: ubuntu-24.04
-    env:
-      IMAGE: ghcr.io/${{ github.repository }}
-    steps:
-      - name: Publish the dev tag for both chips
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          for tag in dev "dev-$GITHUB_SHA"; do
-            docker buildx imagetools create --tag "$IMAGE:$tag" "$IMAGE:dev-arm64" "$IMAGE:dev-amd64"
-          done
+          depot build --project "${{ vars.DEPOT_PROJECT_ID }}" \
+            --platform linux/arm64,linux/amd64 \
+            --save --save-tag dev --save-tag "dev-${GITHUB_SHA::12}" .
