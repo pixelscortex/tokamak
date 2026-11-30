@@ -1,0 +1,24 @@
+.ci/windows-install-check.ps1
+  s_5ae574a305341e::t_e24d21a07dcaff 75-78
+  s_5ae574a305341e::t_534a4deec46a1d 1-74,79-116
+.github/workflows/windows-install.yml
+  s_5ae574a305341e::t_27b1dbaef1adea 1-49
+.ci/README.md
+  s_5ae574a305341e::t_a270ea27445d92 104-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3986f575a89cbba584dc3f488a26daa8546fde49",
+  "prompts": {},
+  "sessions": {
+    "s_5ae574a305341e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "636e0820-6154-41ec-98eb-13f717a1d3fb",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
