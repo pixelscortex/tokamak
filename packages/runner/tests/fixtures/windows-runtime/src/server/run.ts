@@ -23,7 +23,11 @@ export const turn = action({
   on: "caller",
   args: { prompt: v.string() },
   async handler(ctx, { prompt }) {
-    const proc = ctx.proc(powershell("[Console]::WriteLine([Console]::ReadLine())"));
+    const proc = ctx.proc(powershell(`
+      [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
+      [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+      [Console]::WriteLine([Console]::ReadLine())
+    `));
     proc.write(JSON.stringify({ type: "assistant", text: prompt }) + "\n");
     proc.closeInput();
     const [out, err, code] = await Promise.all([readLines(proc.stdout), readLines(proc.stderr), proc.exited]);

@@ -110,14 +110,15 @@ Closing the pipe requests graceful shutdown. On Unix a guardian also watches
 its own pipe from the desktop and kills the process group if the desktop dies.
 Plugin and program groups have their own guardians. On Windows the desktop
 starts the Runner in a job that kills its process tree when the app's job handle
-closes. When the Runner exits unexpectedly, the app starts a replacement with a
+closes. The plugin host and its programs also get separate jobs so the Runner
+can stop one plugin or program tree independently. When the Runner exits unexpectedly, the app starts a replacement with a
 new port and secret. An occupied store is a terminal startup error. Started by
 the desktop, the Runner takes over a store held by a Tokamaq server after
 verifying the server's identity and waiting for its shutdown to release the
 ownership lock. Started by hand, it never stops another process: it reports the
 store as in use and names the holder.
 
-On macOS and Linux, the desktop also connects that Runner to the active
+The desktop also connects that Runner to the active
 joined server after the window signs in with an issued device key. The
 desktop passes the key in memory over the same private stdin pipe. The server
 routes caller actions and their hook stages to that exact device, using the

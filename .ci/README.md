@@ -32,7 +32,8 @@ To publish both desktop downloads, open **Actions → CI → Run workflow**, sel
 unused number for each new release. The run builds the two desktop apps and
 publishes `desktop-v0.1.0-dev.N` as a GitHub pre-release when both builds pass.
 The Windows x64 NSIS installer and Apple silicon app zip are attached to it.
-Leave the input blank for regular CI and its workflow artifacts.
+Leave the input blank for regular CI and its workflow artifacts. Select
+`windows_runtime_only` to validate just the Windows build and tests.
 
 Run `bash .ci/release-macos.sh` on macOS arm64 for a manual local release, or
 manually dispatch the **Unsigned macOS release** workflow. The Tauri hook builds
@@ -54,10 +55,13 @@ release consumers, but these workflows do not invoke it.
 ## Windows desktop
 
 `desktop-windows` builds an unsigned x64 NSIS installer on Depot's documented
-`depot-windows-2025` runner. It builds and bundles the app, tests that closing a Windows job stops its process and a live descendant, runs the Runner's `--help` smoke
-check, and uploads the installer. The job reads the runner's logical CPU count
-and uses it for `CARGO_BUILD_JOBS` and `RAYON_NUM_THREADS`; Depot documents this
-runner as 2 CPUs and 8 GB of memory.
+`depot-windows-2025` runner. It bundles the Runner and plugin host, and verifies
+that Windows stops the complete process tree on cancellation. The integration
+test attaches a desktop Runner to a shared Server, starts a fake agent,
+copies and updates a Git checkout, and cancels a caller action with a live
+descendant. The job uploads the installer. It uses the runner's logical CPU
+count for `CARGO_BUILD_JOBS` and `RAYON_NUM_THREADS`. Depot documents this runner
+as 2 CPUs and 8 GB of memory.
 
 Tool and dependency downloads use Actions caches. A separate Windows-only
 Actions cache stores `target/release`, excluding installer bundles and incremental
@@ -96,9 +100,8 @@ Download **desktop-windows-x64** from the CI run's Artifacts section (or use
 The installer is unsigned; Windows may require accepting its unknown-publisher
 prompt. No signing secrets are required.
 
-Caller actions and server actions are unavailable on Windows until TKM-234.
-Calls return `Plugin code is not supported on Windows yet.` Windows CI checks the
-build, Runner startup help and process tree cleanup. It does not launch the installer or desktop UI.
+CI exercises the Windows binaries directly. It does not install the app
+or open the desktop UI.
 
 On a Windows PC, install and open the bundle, then switch servers. No terminal
 should appear. Check local server authentication, persistence and upgrade

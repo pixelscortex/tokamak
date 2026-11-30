@@ -1,16 +1,17 @@
 # Plugin host
 
-On macOS and Linux, the plugin process runs caller actions and the action
-process runs server actions. Both use QuickJS. On Windows, these calls report
-“Plugin code is not supported on Windows yet.” See the SDK's
+On macOS, Linux and Windows, the plugin process runs caller actions and the
+action process runs server actions. Both use QuickJS. See the SDK's
 [plugin process and action process guide](../sdk/README.md#plugin-process-and-action-process)
 for compatibility.
 The Runner looks for `tokamaq-plugin-host` next to its executable. For development, run
 `cargo build --locked -p tokamaq-plugin-host` and set `TOKAMAQ_PLUGIN_HOST`
 if the executable lives elsewhere.
 
-Bun bundles the shared SDK dispatcher at build time. The Runner starts the host in its own process group
-with a guardian. The host kills that group on stdin EOF or shutdown.
+Bun bundles the shared SDK dispatcher at build time. On macOS and Linux the
+Runner starts the host in its own process group with a guardian. The host kills
+the group on stdin EOF or shutdown. On Windows the Runner uses a job object
+that kills the host and its descendants when the Runner closes the job handle.
 
 The host accepts up to 128 concurrent local calls and uses back-pressure
 when its input queue fills. A local call has no wall-clock limit. Cancelling
@@ -85,15 +86,22 @@ runs so low that QuickJS cannot run the rejection handler, the call can
 still be cancelled. Process exit fails outstanding calls, and the next call
 starts a new process.
 
-Caller actions get `process.platform` (`darwin` or `linux`), an empty
+Caller actions get `process.platform` (`darwin`, `linux` or `win32`), an empty
 `process.versions` (no `node` entry), and `process.env`, an ordinary object
 with a snapshot of the short launch environment. Setting `process.env.X`
 changes only the snapshot. Pass `env` to `ctx.proc` to set a program's environment.
 
+On Windows, `ctx.proc` starts native executables with piped input and output.
+Put Git for Windows and the native agent executable on PATH. Shell scripts
+need an explicit interpreter. Stopping a program closes its job and ends its
+process tree; there is no Unix signal grace period.
+
 The filesystem module supports Node-style error codes and string, file URL
 and byte-array paths. `cp` copies symlinks by default and supports
 `dereference`, `recursive`, `force`, `errorOnExist` and
-`preserveTimestamps`. It does not support `filter` or `verbatimSymlinks`.
+`preserveTimestamps`. It does not support `filter` or `verbatimSymlinks`. On Windows, byte-array paths
+must be UTF-8, permissions use the read-only attribute, and changing file
+ownership is unsupported.
 The host supplies up to 4,096 live timers and immediates with `ref()` and
 `unref()` handles (both are no-ops). Immediates have their own scheduler step
 after pending promise jobs and arrived input. Its console supports common Node formatting, traces and

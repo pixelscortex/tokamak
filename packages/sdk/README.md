@@ -662,10 +662,9 @@ SurrealDB integration remains for the host issues and their tests.
 
 ## Plugin process and action process
 
-On macOS and Linux, a plugin process runs caller actions.
+On macOS, Linux and Windows, a plugin process runs caller actions.
 The action process runs server actions in `tokamaq-plugin-host`. Queries and mutations run
-in the server's engine. On Windows, caller actions and server actions report
-“Plugin code is not supported on Windows yet.”
+in the server's engine.
 
 A caller action can import `node:path`, `node:os`, `node:crypto`,
 `node:url`, and `node:fs/promises`; an action sent to the server returns `noMachine` if it
@@ -676,7 +675,7 @@ such as `process.getBuiltinModule`, `import.meta.require`, `process.binding`,
 or `globalThis.Bun`, fail at runtime in QuickJS. Use `ctx.proc` in a caller
 action to run a separate program when needed.
 
-Caller actions get `process.platform` (`darwin` or `linux`), an
+Caller actions get `process.platform` (`darwin`, `linux` or `win32`), an
 empty `process.versions`, and a snapshot in `process.env`. Writing to that
 object does not change the environment of later programs. Pass `env` to
 `ctx.proc` instead. The local host supplies global timers and fetch. It caps
