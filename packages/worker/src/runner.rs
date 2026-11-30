@@ -15,6 +15,7 @@ use tokio::{
 use tokio_util::{sync::CancellationToken, task::AbortOnDropHandle};
 
 pub const STORE_BUSY: &str = "Tokamaq store busy: ";
+pub const REMOTE_PENDING: &str = "Tokamaq disconnected remote: ";
 pub const REMOTE_READY: &str = "Tokamaq connected remote: ";
 pub const REMOTE_COMMAND_BYTES: usize = 4096;
 const READY: &str = "Tokamaq listening on ws://";
@@ -83,7 +84,7 @@ enum State {
     Stopped,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, PartialEq, Eq, Serialize)]
 pub struct RemoteTarget {
     pub origin: String,
     pub key: String,
@@ -94,6 +95,14 @@ pub struct RemoteTarget {
 pub struct RemoteCommand {
     pub revision: u32,
     pub remote: Option<RemoteTarget>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RemoteStatus {
+    Registered,
+    Pending,
+    Superseded,
 }
 
 struct RemoteControl {
@@ -134,22 +143,44 @@ impl Runner {
     /// Keeps the active server in memory so a replacement child can reattach.
     pub fn set_remote(&self, remote: Option<RemoteTarget>) -> u32 {
         let mut revision = 0;
-        self.remote.send_modify(|command| {
+        self.remote.send_if_modified(|command| {
+            if command.remote == remote {
+                revision = command.revision;
+                return false;
+            }
             command.revision += 1;
             revision = command.revision;
             command.remote = remote;
+            true
         });
         revision
     }
 
-    /// Allow a brief registration window before the app starts issuing actions.
-    pub async fn wait_remote(&self, revision: u32) {
+    /// Wait briefly for this exact target, which a switch or sign-out can replace.
+    pub async fn wait_remote(&self, revision: u32) -> RemoteStatus {
+        let mut desired = self.remote.subscribe();
         let mut ready = self.remote_ready.clone();
-        let _ = tokio::time::timeout(
-            Duration::from_secs(3),
-            ready.wait_for(|ready| *ready >= revision),
-        )
-        .await;
+        let wait = async {
+            loop {
+                let selected = {
+                    let target = desired.borrow_and_update();
+                    target.revision == revision && target.remote.is_some()
+                };
+                if !selected {
+                    return RemoteStatus::Superseded;
+                }
+                if *ready.borrow_and_update() == revision {
+                    return RemoteStatus::Registered;
+                }
+                tokio::select! {
+                    result = desired.changed() => if result.is_err() { return RemoteStatus::Superseded },
+                    result = ready.changed() => if result.is_err() { return RemoteStatus::Pending },
+                }
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(3), wait)
+            .await
+            .unwrap_or(RemoteStatus::Pending)
     }
 
     pub async fn endpoint(&self) -> Result<Endpoint, String> {
@@ -359,13 +390,28 @@ async fn remote_ready(mut output: impl tokio::io::AsyncBufRead + Unpin, ready: w
         if end
             && !continued
             && let Ok(line) = std::str::from_utf8(&line)
-            && let Some(revision) = line
-                .strip_prefix(REMOTE_READY)
-                .and_then(|s| s.trim_end().parse().ok())
         {
-            ready.send_replace(revision);
+            record_remote_status(line, &ready);
         }
         continued = !end;
+    }
+}
+
+fn record_remote_status(line: &str, ready: &watch::Sender<u32>) {
+    let line = line.trim_end();
+    if let Some(revision) = line.strip_prefix(REMOTE_READY).and_then(|s| s.parse().ok()) {
+        ready.send_replace(revision);
+    } else if let Some(revision) = line
+        .strip_prefix(REMOTE_PENDING)
+        .and_then(|s| s.parse::<u32>().ok())
+    {
+        ready.send_if_modified(|current| {
+            if *current != revision {
+                return false;
+            }
+            *current = 0;
+            true
+        });
     }
 }
 
@@ -497,8 +543,26 @@ cat >/dev/null"#,
             origin: "https://example.com".into(),
             key: "test-key".into(),
         }));
-        runner.wait_remote(revision).await;
-        assert_eq!(*runner.remote_ready.borrow(), revision);
+        assert_eq!(runner.wait_remote(revision).await, RemoteStatus::Registered);
+        runner.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn waiting_for_a_remote_reports_pending_and_never_accepts_a_replaced_revision() {
+        let dir = tempfile::tempdir().unwrap();
+        let runner = fixture(
+            dir.path(),
+            "echo 'Tokamaq listening on ws://127.0.0.1:43210/ws'\ncat >/dev/null",
+        );
+        let target = RemoteTarget {
+            origin: "https://example.com".into(),
+            key: "test-key".into(),
+        };
+        let revision = runner.set_remote(Some(target.clone()));
+        assert_eq!(runner.set_remote(Some(target)), revision);
+        assert_eq!(runner.wait_remote(revision).await, RemoteStatus::Pending);
+        runner.set_remote(None);
+        assert_eq!(runner.wait_remote(revision).await, RemoteStatus::Superseded);
         runner.shutdown().await;
     }
 

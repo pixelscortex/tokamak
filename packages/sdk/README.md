@@ -263,9 +263,11 @@ nested actions. A [Runner connected to a shared server](../runner/README.md#conn
 receives `"caller"` actions for the exact device in the original call note,
 including nested actions from that device. The macOS and Linux desktop app
 automatically connects its Runner using the window's device key on the active
-joined server. A desktop without a connected Runner for its device can still
-forward work to its own local Runner through the window route. A browser
-without a Runner for its device gets `noMachine`.
+joined server. Caller actions wait briefly for the Runner to register before
+asking the user to retry, while server actions can proceed. A desktop without
+automatic attachment can still forward work to its local Runner through the
+public-only window route. A browser without a Runner for its device gets
+`noMachine`.
 
 Install the full Runner build of each served plugin in the remote Runner's
 `--plugins` directory after every update. Missing or mismatched builds return

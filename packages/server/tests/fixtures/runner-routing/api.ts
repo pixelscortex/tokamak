@@ -1,1 +1,1 @@
-export { turn } from "./src/server/probe";
+export { publicAction, turn } from "./src/server/probe";

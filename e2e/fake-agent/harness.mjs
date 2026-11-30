@@ -66,6 +66,7 @@ export async function startServer({
   dir,
   pluginsDir,
   shared,
+  listen = "127.0.0.1:0",
   localDir,
   ownerToken,
   callMs,
@@ -77,8 +78,8 @@ export async function startServer({
   stdoutLine,
   stderr = "inherit",
 }) {
-  await mkdir(dir);
-  const args = ["--plugins", pluginsDir, "--data", join(dir, "store"), "--listen", "127.0.0.1:0"];
+  await mkdir(dir, { recursive: true });
+  const args = ["--plugins", pluginsDir, "--data", join(dir, "store"), "--listen", listen];
   if (callMs !== undefined) args.push("--call-ms", String(callMs));
   if (heapBytes !== undefined) args.push("--heap-bytes", String(heapBytes));
   if (localDir) args.push("--local-dir", localDir);
@@ -112,7 +113,13 @@ export async function startServer({
 /** A window on `address` with device key `token`; with `launch`, also a local part. */
 export async function connect(
   address,
-  { token, launch, cleanup, onClose = /** @type {((event: CloseEvent) => void) | undefined} */ (undefined) },
+  {
+    token,
+    launch,
+    cleanup,
+    onClose = /** @type {((event: CloseEvent) => void) | undefined} */ (undefined),
+    waitForConnectedRunner = /** @type {(() => Promise<boolean>) | undefined} */ (undefined),
+  },
 ) {
   const socket = new WebSocket(address, token ? ["tokamaq", `tokamaq.bearer.${token}`] : undefined);
   await within(
@@ -127,7 +134,7 @@ export async function connect(
   cleanup.push(() => transport.close());
   if (!launch) return new TokamaqClient(transport);
   const url = new URL(address);
-  const part = new LocalFunctions(transport, launch, url.origin + url.pathname);
+  const part = new LocalFunctions(transport, launch, url.origin + url.pathname, waitForConnectedRunner);
   cleanup.push(() => part.close());
   socket.addEventListener("close", ({ code }) => {
     if (code === 4001) void part.close();
@@ -169,7 +176,7 @@ export function watchQuery(client, reference, args, cleanup) {
 }
 
 /** Posts JSON to a server route with a bearer key; resolves the JSON answer. */
-async function post(address, path, key, body, status = 200) {
+export async function post(address, path, key, body, status = 200) {
   const response = await fetch(new URL(path, address.replace(/^ws:/, "http:")), {
     method: "POST",
     headers: { ...(key && { authorization: `Bearer ${key}` }), "content-type": "application/json" },

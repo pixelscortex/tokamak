@@ -6,6 +6,7 @@ import {
   build,
   connect,
   copySource,
+  post,
   startRunner,
   startServer,
   within,
@@ -46,7 +47,7 @@ try {
   const home = join(scratch, "home");
   await mkdir(home);
   const env = { HOME: home, TOKAMAQ_APP_DATA_DIR: join(scratch, "app-data") };
-  const address = await startServer({
+  const serverOptions = {
     binary: server,
     dir: join(scratch, "server"),
     pluginsDir: serverPlugins,
@@ -55,11 +56,25 @@ try {
     servers,
     cleanup,
     env,
-  });
+  };
+  const address = await startServer(serverOptions);
+  const restartOptions = { ...serverOptions, listen: new URL(address).host };
+  async function stopServer() {
+    const child = servers.pop();
+    child.kill("SIGTERM");
+    await within(child.exited, "shared server shutdown");
+  }
+
+  const machineRevoked = Promise.withResolvers();
   const local = await startRunner({
     binary: runner,
     plugins,
     directory: join(scratch, "desktop"),
+    onStderrLine(line) {
+      if (line === "Desktop Runner connection stopped: Server revoked the device key") {
+        machineRevoked.resolve();
+      }
+    },
     env: {
       ...env,
       ...(mode === "--server-build" && { TOKAMAQ_PLUGIN_HOST: process.env.TOKAMAQ_TEST_RUNNER_HOST }),
@@ -68,49 +83,92 @@ try {
   cleanup.push(local.stop);
   const member = await signInMember(address, ownerToken, "FirstMember");
   const other = await signInMember(address, ownerToken, "SecondMember");
-  const signedOut = Promise.withResolvers();
+  const anotherDevice = await post(address, "/auth/sign-in", undefined, {
+    method: signInMethod,
+    deviceName: "Other device",
+    fields: { usernameOrEmail: "FirstMember", password: "member's own password" },
+  });
+  const gate = Promise.withResolvers();
+  const awaitingRegistration = Promise.withResolvers();
+  const waitingWindow = await connect(address, {
+    token: member.key,
+    launch: local.launch,
+    cleanup,
+    waitForConnectedRunner: () => {
+      awaitingRegistration.resolve();
+      return gate.promise;
+    },
+  });
   const window = await connect(address, {
     token: member.key,
     launch: local.launch,
     cleanup,
-    onClose: signedOut.resolve,
   });
   const second = await connect(address, { token: other.key, launch: local.launch, cleanup });
   const secondBrowser = await connect(address, { token: other.key, cleanup });
-  const firstBrowser = await connect(address, { token: member.key, cleanup });
+  const sameMember = await connect(address, { token: anotherDevice.key, launch: local.launch, cleanup });
+  const sameMemberBrowser = await connect(address, { token: anotherDevice.key, cleanup });
   const caller = await window.query(authCaller, {});
   const expected = `${caller.user.id}/${caller.device.id}`;
   const origin = new URL(address.replace(/^ws:/, "http:")).origin;
   const target = { origin, key: member.key };
 
   assert.equal(await window.action(api.turn, {}), blocked, "the window route blocks the private hook");
+  const turn = waitingWindow.action(api.turn, {});
+  await within(awaitingRegistration.promise, "turn waiting for the desktop Runner");
+  assert.equal(await waitingWindow.action(api.publicAction, {}), "public", "server actions do not wait");
   await local.setRemote(target);
+  gate.resolve(true);
+  assert.equal(await turn, expected);
   assert.equal(await window.action(api.turn, {}), expected);
+  const sameUser = await sameMember.query(authCaller, {});
+  assert.equal(sameUser.user.id, caller.user.id);
+  assert.notEqual(sameUser.device.id, caller.device.id);
+  assert.equal(await sameMember.action(api.turn, {}), blocked);
+  assert.deepEqual(await sameMemberBrowser.action(api.turn, {}), noMachine);
   assert.equal(await second.action(api.turn, {}), blocked);
   assert.deepEqual(await secondBrowser.action(api.turn, {}), noMachine);
 
-  await local.setRemote(null);
-  await within(
-    (async () => {
-      while (true) {
-        const result = await firstBrowser.action(api.turn, {});
-        if (result?.kind === "noMachine") return;
-        await Bun.sleep(20);
-      }
-    })(),
-    "desktop disconnect",
-    5000,
-  );
-  assert.equal(await window.action(api.turn, {}), blocked);
+  async function waitForTurn(client, expected, label) {
+    const deadline = performance.now() + 10_000;
+    let result;
+    do {
+      result = await client.action(api.turn, {});
+      if (Bun.deepEquals(result, expected)) return;
+      await Bun.sleep(20);
+    } while (performance.now() < deadline);
+    assert.deepEqual(result, expected, label);
+  }
 
+  await stopServer();
+  assert.equal(await startServer(restartOptions), address);
+  const recovered = await connect(address, { token: member.key, cleanup });
+  await waitForTurn(recovered, expected, "the Runner reconnects after a server restart");
+
+  await stopServer();
+  await assert.rejects(connect(address, { token: member.key, cleanup }), /WebSocket failed/);
+  await local.setRemote(null); // The shell's switch to This Mac must clear even after a failed window connection.
+  assert.equal(await startServer(restartOptions), address);
+  const detached = await connect(address, { token: member.key, cleanup });
+  // Give a stale target time to retry rather than sampling only at startup.
+  const quietUntil = performance.now() + 2_000;
+  do {
+    assert.deepEqual(await detached.action(api.turn, {}), noMachine);
+    await Bun.sleep(50);
+  } while (performance.now() < quietUntil);
   await local.setRemote(target);
-  assert.equal(await window.action(api.turn, {}), expected);
+
+  const signedOut = Promise.withResolvers();
+  const attached = await connect(address, { token: member.key, cleanup, onClose: signedOut.resolve });
+  assert.equal(await attached.action(api.turn, {}), expected);
   const revoke = await fetch(new URL(`/devices/${caller.device.id}/revoke`, origin), {
     method: "POST",
     headers: { Authorization: `Bearer ${member.key}` },
   });
   assert.ok(revoke.ok, "a member can sign out their own device");
   assert.equal((await within(signedOut.promise, "window sign-out")).code, 4001);
+  // The server sends the machine's own 4001 only after dropping its registration.
+  await within(machineRevoked.promise, "desktop Runner deregistration");
   assert.equal(
     (
       await fetch(new URL("/plugins", origin), {

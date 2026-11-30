@@ -34,3 +34,5 @@ export const turn = action({
   on: "caller",
   handler: (ctx) => point(ctx, "launch", { launch: "" }, ({ launch }) => launch),
 });
+
+export const publicAction = action({ handler: () => "public" });

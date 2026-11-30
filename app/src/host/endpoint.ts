@@ -16,9 +16,8 @@ export function setRemoteRunner(remote: RemoteRunner | null) {
   return settingRemote;
 }
 
-export async function waitRemoteRunner(remote: RemoteRunner) {
-  const revision = await setRemoteRunner(remote);
-  if (revision !== null) await invoke("tokamaq_wait_remote_runner", { revision });
+export function waitRemoteRunner(revision: number) {
+  return invoke<"registered" | "pending" | "superseded">("tokamaq_wait_remote_runner", { revision });
 }
 
 export async function endpoint(): Promise<Endpoint> {

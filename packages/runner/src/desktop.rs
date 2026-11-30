@@ -40,14 +40,19 @@ pub(super) async fn follow(
     mut commands: watch::Receiver<RemoteCommand>,
     stop: CancellationToken,
 ) {
-    use tokamaq_worker::runner::REMOTE_READY;
+    use tokamaq_worker::runner::{REMOTE_PENDING, REMOTE_READY};
 
     while !stop.is_cancelled() {
         let RemoteCommand { revision, remote } = commands.borrow_and_update().clone();
         if let Some(target) = remote {
             let link = stop.child_token();
-            let connect = crate::remote::desktop(&local, target, link.clone(), move || {
-                println!("{REMOTE_READY}{revision}");
+            let connect = crate::remote::desktop(&local, target, link.clone(), move |registered| {
+                let prefix = if registered {
+                    REMOTE_READY
+                } else {
+                    REMOTE_PENDING
+                };
+                println!("{prefix}{revision}");
             });
             tokio::pin!(connect);
             tokio::select! {

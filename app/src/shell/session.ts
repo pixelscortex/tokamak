@@ -49,9 +49,12 @@ export function createSession(options: SessionOptions): Session {
     close = () => {};
   };
 
-  async function connect() {
-    disconnect();
-    const current = attempt;
+  const desktop = isTauri();
+  const clearRemote = () => {
+    if (desktop) void setRemoteRunner(null).catch(() => {});
+  };
+
+  async function connect(current: number) {
     setConnection({ state: "connecting" });
     const workspaceKey = options.server?.();
     const displayName = options.displayName?.();
@@ -60,6 +63,7 @@ export function createSession(options: SessionOptions): Session {
     if (current !== attempt) return;
     // An empty token is a server that needs one and has none saved; null needs none.
     if (supplied.token === "") {
+      clearRemote();
       setConnection({ state: "failed", reason: "This server needs an access token.", needs: "token" });
       return;
     }
@@ -67,6 +71,13 @@ export function createSession(options: SessionOptions): Session {
     const socket = new window.WebSocket(url, socketProtocols(supplied.token));
     close = () => socket.close();
     const timeout = setTimeout(() => socket.close(), 10_000);
+    let signedOut = false;
+    socket.addEventListener("close", (event) => {
+      if (current !== attempt || event.code !== DEVICE_SIGNED_OUT) return;
+      signedOut = true;
+      clearRemote();
+      setConnection({ state: "failed", reason: "This device was signed out.", needs: "token" });
+    });
     try {
       await new Promise<void>((resolve, reject) => {
         socket.addEventListener(
@@ -81,18 +92,22 @@ export function createSession(options: SessionOptions): Session {
       });
       if (current !== attempt) return;
       const transport = new WebSocketTransport(socket);
-      const local = isTauri()
-        ? new LocalFunctions(transport, launchLocalWorker, url.origin + url.pathname)
+      // Legacy access tokens may open a window without identifying an issued device.
+      const key = desktop && remote && /^[a-f0-9]{64}$/i.test(supplied.token ?? "") ? supplied.token : null;
+      const local = desktop
+        ? new LocalFunctions(
+            transport,
+            launchLocalWorker,
+            url.origin + url.pathname,
+            key ? prepareRemoteRunner(supplied.http, key) : undefined,
+          )
         : undefined;
       const client = new TokamaqClient(transport, local);
       const plugins = createPluginShell(client, supplied, transport, options.routing, workspaceKey);
-      // Legacy access tokens may open a window without identifying an issued device.
-      const key = local && remote && /^[a-f0-9]{64}$/i.test(supplied.token ?? "") ? supplied.token : null;
       let closed = false;
       const dispose = () => {
         if (closed) return;
         closed = true;
-        if (key) void setRemoteRunner(null).catch(() => {});
         void local?.close();
         plugins.dispose();
       };
@@ -100,19 +115,12 @@ export function createSession(options: SessionOptions): Session {
         dispose();
         transport.close();
       };
-      socket.addEventListener("close", (event) => {
+      socket.addEventListener("close", () => {
         if (current !== attempt) return;
         dispose();
-        setConnection(
-          event.code === DEVICE_SIGNED_OUT
-            ? { state: "failed", reason: "This device was signed out.", needs: "token" }
-            : { state: "failed", reason: "The server closed the connection." },
-        );
+        if (!signedOut) setConnection({ state: "failed", reason: "The server closed the connection." });
       });
-      await Promise.all([
-        syncDisplayName(supplied, displayName),
-        key && waitRemoteRunner({ origin: supplied.http, key }).catch(() => {}),
-      ]);
+      await syncDisplayName(supplied, displayName);
       if (current !== attempt || closed) return;
       await plugins.connect();
       // A socket that closed while the catalog loaded has already reported its failure.
@@ -120,21 +128,43 @@ export function createSession(options: SessionOptions): Session {
         setConnection({ state: "connected", client, plugins, endpoint: supplied });
     } catch (cause) {
       socket.close();
-      if (current !== attempt) return;
+      if (current !== attempt || signedOut) return;
       const explained = await options.explain?.(supplied).catch(() => undefined);
-      if (current === attempt) setConnection({ state: "failed", reason: message(cause), ...explained });
+      if (current !== attempt || signedOut) return;
+      if (explained?.needs === "token") clearRemote();
+      setConnection({ state: "failed", reason: message(cause), ...explained });
     } finally {
       clearTimeout(timeout);
     }
   }
 
   const retry = () => {
-    void connect().catch((cause) => setConnection({ state: "failed", reason: message(cause) }));
+    disconnect();
+    const current = attempt;
+    void connect(current).catch((cause) => {
+      if (current === attempt) setConnection({ state: "failed", reason: message(cause) });
+    });
   };
-  if (options.server) createEffect(options.server, retry);
-  else retry();
+  const reconcile = () => {
+    // Native can outlive the webview. Clear first even if the next socket never opens.
+    clearRemote();
+    retry();
+  };
+  if (options.server) createEffect(options.server, reconcile);
+  else reconcile();
   onCleanup(disconnect);
   return { connection, retry };
+}
+
+function prepareRemoteRunner(origin: string, key: string) {
+  const attachment = setRemoteRunner({ origin, key }).catch(() => undefined);
+  return async () => {
+    const revision = await attachment;
+    if (revision === null) return false;
+    if (revision !== undefined && (await waitRemoteRunner(revision).catch(() => undefined)) === "registered")
+      return true;
+    throw new Error("The Runner hasn’t connected to this server yet. Try again in a moment.");
+  };
 }
 
 function message(cause: unknown): string {

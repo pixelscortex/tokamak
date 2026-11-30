@@ -102,7 +102,7 @@ pub(super) async fn run(config: Config, stop: CancellationToken) -> Result<()> {
         workspace,
         bearer(&secret)?,
         stop,
-        || {},
+        |_| {},
     )
     .await;
     local.shutdown().await;
@@ -113,7 +113,7 @@ pub(super) async fn desktop(
     local: &Local,
     target: RemoteTarget,
     stop: CancellationToken,
-    ready: impl FnOnce(),
+    status: impl FnMut(bool),
 ) -> Result<()> {
     ensure!(crate::valid_secret(&target.key), "Invalid device key");
     let url = machine_url(&target.origin)?;
@@ -134,7 +134,7 @@ pub(super) async fn desktop(
         Arc::from(workspace.as_str()),
         bearer(&target.key)?,
         stop,
-        ready,
+        status,
     )
     .await
 }
@@ -145,7 +145,7 @@ async fn reconnect(
     workspace: Arc<str>,
     key: header::HeaderValue,
     stop: CancellationToken,
-    ready: impl FnOnce(),
+    mut status: impl FnMut(bool),
 ) -> Result<()> {
     let mut client = reqwest::Client::builder()
         .http1_only()
@@ -159,7 +159,6 @@ async fn reconnect(
     }
     let client = client.build()?;
     let mut delay = BACKOFF_MIN;
-    let mut ready = Some(ready);
     loop {
         let attempt = tokio::select! {
             () = stop.cancelled() => return Ok(()),
@@ -168,7 +167,7 @@ async fn reconnect(
         match attempt {
             Ok(Ok(Some(socket))) => {
                 let connected = tokio::time::Instant::now();
-                connection(local, socket, workspace.clone(), &stop, &mut ready).await?;
+                connection(local, socket, workspace.clone(), &stop, &mut status).await?;
                 if connected.elapsed() >= machine_wire::HEARTBEAT_LIMIT {
                     delay = BACKOFF_MIN;
                 }
@@ -245,7 +244,7 @@ async fn connection(
     mut socket: WebSocketStream<reqwest::Upgraded>,
     workspace: Arc<str>,
     stopping: &CancellationToken,
-    ready: &mut Option<impl FnOnce()>,
+    status: &mut impl FnMut(bool),
 ) -> Result<()> {
     let (peer, mut outgoing) = Peer::new();
     let mut incoming = Incoming::default();
@@ -253,6 +252,7 @@ async fn connection(
     let mut ticks = tokio::time::interval(interval);
     let mut deadline = tokio::time::Instant::now() + limit;
     let mut refused = None;
+    let mut registered = false;
     loop {
         let send = tokio::select! {
             biased;
@@ -285,8 +285,8 @@ async fn connection(
                 }
                 Some(Ok(Message::Ping(_))) => {
                     // The server sends its first heartbeat after registering the device.
-                    if let Some(ready) = ready.take() {
-                        ready();
+                    if !std::mem::replace(&mut registered, true) {
+                        status(true);
                     }
                     continue;
                 }
@@ -314,6 +314,9 @@ async fn connection(
         } {
             break;
         }
+    }
+    if registered {
+        status(false);
     }
     peer.stop().cancel();
     drop(socket);

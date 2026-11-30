@@ -92,6 +92,7 @@ type WindowInvocation = {
     points?: Record<string, { hooks: { owner: string; name: string; before: boolean }[] }>;
   };
 };
+type WindowDispatch = { destination: "result"; value: JsonValue } | WindowInvocation;
 type WorkerCallContext = {
   continuation?: Continuation;
   signal?: ActionSignal;
@@ -148,6 +149,8 @@ export class LocalFunctions implements LocalTransport {
     private readonly server: ServerConnection,
     private readonly launch: LaunchLocalWorker,
     private readonly workspace?: string,
+    // A desktop attached to a shared server can wait instead of executing its window fallback.
+    private readonly waitForConnectedRunner?: () => Promise<boolean>,
   ) {
     this.unlisten = server.onPluginsChanged(() => {
       const generation = ++this.generation;
@@ -168,11 +171,29 @@ export class LocalFunctions implements LocalTransport {
       return this.server.action(name, args, options?.on, options?.signal);
     }
     const result = await this.server.dispatchWindowAction(name, args, options?.on, options?.signal);
-    return this.finishAction(name, args, result, options?.signal);
+    const dispatch = result as WindowDispatch;
+    if (dispatch.destination !== "callerWindowRunner" || !this.waitForConnectedRunner) {
+      return this.finishAction(name, args, result, options?.signal);
+    }
+
+    // The fallback response is only a plan. No plugin code has run, so it is
+    // safe to release it and ask the server to route again after registration.
+    let connected: boolean;
+    try {
+      connected = await this.waitForConnectedRunner();
+    } catch (error) {
+      this.releaseWindowAction(dispatch);
+      throw error;
+    }
+    if (!connected) return this.finishAction(name, args, result, options?.signal);
+    this.releaseWindowAction(dispatch);
+    if (options?.signal?.aborted) throw new Error("Action cancelled");
+    if (!this.server.action) throw new Error("Transport does not support actions");
+    return this.server.action(name, args, options?.on, options?.signal);
   }
 
   private async finishAction(name: string, args: JsonValue, result: JsonValue, signal?: ActionSignal) {
-    const dispatch = result as { destination: "result"; value: JsonValue } | WindowInvocation;
+    const dispatch = result as WindowDispatch;
     if (dispatch.destination === "result") return dispatch.value;
     if (dispatch.destination !== "callerWindowRunner") throw new Error("Invalid action destination");
 
@@ -182,11 +203,15 @@ export class LocalFunctions implements LocalTransport {
       if (error instanceof RunnerUnavailable) return fail("noMachine", null);
       throw error;
     } finally {
-      if (dispatch.requestId !== undefined && this.server.finishWindowAction)
-        this.server.finishWindowAction(dispatch.requestId);
-      else if (dispatch.ownsHookScope && dispatch.note.hookScope !== undefined)
-        void this.server.hookStage?.(dispatch.note.hookScope, true).catch(() => {});
+      this.releaseWindowAction(dispatch);
     }
+  }
+
+  private releaseWindowAction(dispatch: WindowInvocation) {
+    if (dispatch.requestId !== undefined && this.server.finishWindowAction)
+      this.server.finishWindowAction(dispatch.requestId);
+    else if (dispatch.ownsHookScope && dispatch.note.hookScope !== undefined)
+      void this.server.hookStage?.(dispatch.note.hookScope, true).catch(() => {});
   }
 
   private async ensureCatalog() {
