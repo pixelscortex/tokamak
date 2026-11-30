@@ -1,49 +1,141 @@
-name: Windows install check
+name: Windows live check
 
-# Installs a published desktop pre-release on a clean Windows machine, opens it
-# and checks the app and its Runner. Manual only: Windows runners cost more.
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: Desktop release tag to install (for example desktop-v0.1.0-dev.4)
-        type: string
-        required: true
-      runner:
+      windows_runner:
         description: Windows runner label
         type: string
         default: depot-windows-2025
+      mac_runner:
+        description: Apple silicon macOS runner label
+        type: string
+        default: depot-macos-latest
+      tag:
+        description: Desktop release with both platform builds
+        type: string
+        default: desktop-v0.1.0-dev.4
 
 concurrency:
-  group: windows-install-${{ inputs.tag }}
-  cancel-in-progress: true
+  group: windows-live-team-server
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  install:
-    runs-on: ${{ inputs.runner }}
+  seed:
+    runs-on: depot-ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Push the starting commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          git init --quiet
+          printf 'original fixture\n' > live-check.txt
+          git add live-check.txt
+          git -c user.name='Tokamaq live check' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Live check fixture'
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push \
+            https://github.com/pixelscortex/tokamaq.git "HEAD:refs/heads/live-check/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+
+  windows:
+    needs: seed
+    runs-on: ${{ inputs.windows_runner }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
-      - name: Download the installer
+        with:
+          persist-credentials: false
+      - uses: ./.ci/setup
+        with:
+          native: "false"
+      - name: Install desktop sidecars and Codex
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
+          $ErrorActionPreference = 'Stop'
           gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir "$env:RUNNER_TEMP\installer"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Install, open and uninstall the app
-        shell: pwsh
-        run: |
           $installer = Get-ChildItem "$env:RUNNER_TEMP\installer" -Filter '*-setup.exe' | Select-Object -First 1
-          & .ci/windows-install-check.ps1 $installer.FullName "$env:RUNNER_TEMP\evidence"
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode) { throw "Installer exited with $($install.ExitCode)" }
+          $keys = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          $entry = Get-ItemProperty $keys -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -eq 'Tokamaq' } | Select-Object -First 1
+          if (-not $entry) { throw 'Tokamaq is not registered as an installed program' }
+          $folder = $entry.InstallLocation.Trim('"')
+          $runner = Join-Path $folder 'tokamaq-runner.exe'
+          if (!(Test-Path $runner) -or !(Test-Path (Join-Path $folder 'tokamaq-plugin-host.exe'))) {
+            throw 'The installed desktop release is missing a sidecar'
+          }
+          "TOKAMAQ_LIVE_RUNNER=$runner" >> $env:GITHUB_ENV
+          npm install -g --prefix "$env:RUNNER_TEMP\codex" @openai/codex@0.170.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The Runner needs a native executable on PATH, rather than npm's cmd shim.
+          $codex = Get-ChildItem "$env:RUNNER_TEMP\codex" -Recurse -Filter 'codex.exe' | Select-Object -First 1
+          if (-not $codex) { throw 'The npm package did not install the native Codex executable' }
+          & $codex.FullName --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $codex.DirectoryName >> $env:GITHUB_PATH
+      - name: Run Codex and publish code as member A
+        shell: pwsh
+        env:
+          TOKAMAQ_LIVE_ORIGIN: ${{ secrets.TOKAMAQ_LIVE_ORIGIN }}
+          TOKAMAQ_LIVE_MEMBER: ${{ secrets.TOKAMAQ_LIVE_MEMBER_A }}
+          TOKAMAQ_LIVE_PASSWORD: ${{ secrets.TOKAMAQ_LIVE_PASSWORD }}
+        run: proto run bun -- packages/runner/tests/live-check.mjs windows "$env:TOKAMAQ_LIVE_RUNNER"
+
+  mac:
+    needs: seed
+    runs-on: ${{ inputs.mac_runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
         with:
-          name: windows-install-evidence
-          path: ${{ runner.temp }}/evidence
-          if-no-files-found: warn
-          retention-days: 7
+          persist-credentials: false
+      - uses: ./.ci/setup
+        with:
+          native: "false"
+      - name: Extract the desktop sidecars
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d)"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Tokamaq-macos-arm64.zip' --dir "$dir"
+          ditto -x -k "$dir/Tokamaq-macos-arm64.zip" "$dir"
+          sidecars="$dir/Tokamaq.app/Contents/MacOS"
+          test -x "$sidecars/tokamaq-runner"
+          test -x "$sidecars/tokamaq-plugin-host"
+          echo "TOKAMAQ_LIVE_RUNNER=$sidecars/tokamaq-runner" >> "$GITHUB_ENV"
+      - name: Make and update a copy as member B
+        shell: bash
+        env:
+          TOKAMAQ_LIVE_ORIGIN: ${{ secrets.TOKAMAQ_LIVE_ORIGIN }}
+          TOKAMAQ_LIVE_MEMBER: ${{ secrets.TOKAMAQ_LIVE_MEMBER_B }}
+          TOKAMAQ_LIVE_PASSWORD: ${{ secrets.TOKAMAQ_LIVE_PASSWORD }}
+        run: proto run bun -- packages/runner/tests/live-check.mjs mac "$TOKAMAQ_LIVE_RUNNER"
+
+  cleanup:
+    needs: [seed, windows, mac]
+    if: always() && needs.seed.result == 'success'
+    runs-on: depot-ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Delete the starting ref
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/live-check/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
