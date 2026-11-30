@@ -103,7 +103,7 @@ async fn run<'js>(
             let output = Array::new(ctx.clone())?;
             for (index, (path, kind)) in entries.into_iter().enumerate() {
                 let entry = Array::new(ctx.clone())?;
-                entry.set(0, TypedArray::new_copy(ctx.clone(), &path_bytes(&path))?)?;
+                entry.set(0, TypedArray::new_copy(ctx.clone(), path_bytes(&path))?)?;
                 entry.set(1, file_kind(kind))?;
                 output.set(index, entry)?;
             }
