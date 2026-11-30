@@ -1,0 +1,21 @@
+.github/workflows/windows-live.yml
+  s_265786c7d9e278::t_8be384f7031e58 37-42
+.ci/README.md
+  s_265786c7d9e278::t_8be384f7031e58 168-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8275ca86d1957e01e0682f475dfb560857e53f75",
+  "prompts": {},
+  "sessions": {
+    "s_265786c7d9e278": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22e68-44bf-7ee3-9fe0-f31cafafce42",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
