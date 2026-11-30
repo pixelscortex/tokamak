@@ -11,6 +11,10 @@ on:
         description: Apple silicon macOS runner label
         type: string
         default: depot-macos-latest
+      swap_member_secrets:
+        description: Use the MEMBER_B secret on Windows when it holds the ChatGPT profile
+        type: boolean
+        default: false
       windows_build_run:
         description: Optional CI run with a desktop-windows-x64 installer artifact
         type: string
@@ -108,7 +112,7 @@ jobs:
         shell: pwsh
         env:
           TOKAMAQ_LIVE_ORIGIN: ${{ secrets.TOKAMAQ_LIVE_ORIGIN }}
-          TOKAMAQ_LIVE_MEMBER: ${{ secrets.TOKAMAQ_LIVE_MEMBER_A }}
+          TOKAMAQ_LIVE_MEMBER: ${{ secrets[inputs.swap_member_secrets && 'TOKAMAQ_LIVE_MEMBER_B' || 'TOKAMAQ_LIVE_MEMBER_A'] }}
           TOKAMAQ_LIVE_PASSWORD: ${{ secrets.TOKAMAQ_LIVE_PASSWORD }}
         run: proto run bun -- packages/runner/tests/live-check.mjs windows "$env:TOKAMAQ_LIVE_RUNNER"
 
@@ -141,7 +145,7 @@ jobs:
         shell: bash
         env:
           TOKAMAQ_LIVE_ORIGIN: ${{ secrets.TOKAMAQ_LIVE_ORIGIN }}
-          TOKAMAQ_LIVE_MEMBER: ${{ secrets.TOKAMAQ_LIVE_MEMBER_B }}
+          TOKAMAQ_LIVE_MEMBER: ${{ secrets[inputs.swap_member_secrets && 'TOKAMAQ_LIVE_MEMBER_A' || 'TOKAMAQ_LIVE_MEMBER_B'] }}
           TOKAMAQ_LIVE_PASSWORD: ${{ secrets.TOKAMAQ_LIVE_PASSWORD }}
         run: proto run bun -- packages/runner/tests/live-check.mjs mac "$TOKAMAQ_LIVE_RUNNER"
 

@@ -148,15 +148,17 @@ labels and a desktop release tag (default `desktop-v0.1.0-dev.4`). It uses the
 published Runner and plugin host. To test a Windows fix before a release, enter
 the run ID of a manual **CI** run with `windows_runtime_only` selected. That
 run supplies the Windows installer; macOS still uses the release tag. The
-workflow installs the team server's matching plugin builds on each local Runner. Windows runs Codex through member A's
-ChatGPT subscription profile. macOS creates member B's copy at the starting
+workflow installs the team server's matching plugin builds on each local Runner.
+Windows runs Codex through member A's ChatGPT subscription profile. macOS creates member B's copy at the starting
 commit, applies the version from the Windows turn, and verifies the edited file.
 
 Set `TOKAMAQ_LIVE_ORIGIN`, `TOKAMAQ_LIVE_MEMBER_A`, `TOKAMAQ_LIVE_MEMBER_B`,
 and `TOKAMAQ_LIVE_PASSWORD` as repository secrets. Both test members use the
 same password. Member A must already have an enabled ChatGPT subscription
-profile selected. Each job signs in once. The manual check deletes its thread
-and revokes its test devices on exit when the server is available.
+profile selected. If the stored `TOKAMAQ_LIVE_MEMBER_B` secret is the
+profile holder, select `swap_member_secrets` to run that member on Windows.
+Each job signs in once. The check deletes its thread and revokes its test
+devices on exit when the server is available.
 
 The Git remote only supplies the starting commit. A separate job pushes an
 orphan commit with one fixture file to `live-check/<run>-<attempt>` using the
