@@ -35,6 +35,17 @@
             "allow-sign-in-return",
             "allow-reveal-plugins-folder"
           ]
+        },
+        {
+          "identifier": "main-window-buttons",
+          "windows": ["main"],
+          "platforms": ["windows"],
+          "permissions": [
+            "core:window:allow-minimize",
+            "core:window:allow-toggle-maximize",
+            "core:window:allow-internal-toggle-maximize",
+            "core:window:allow-close"
+          ]
         }
       ]
     }

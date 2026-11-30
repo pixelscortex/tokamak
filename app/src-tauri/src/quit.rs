@@ -157,6 +157,7 @@ pub fn quit_confirm(app: tauri::AppHandle) {
 /// The platform's menu with its Quit item replaced by one of ours (same name
 /// and Cmd+Q / Ctrl+Q). The platform's item ends the app at once on macOS,
 /// without a chance to ask; ours goes through `request`.
+#[cfg_attr(windows, allow(dead_code))]
 pub fn menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem};
     let menu = Menu::default(app)?;

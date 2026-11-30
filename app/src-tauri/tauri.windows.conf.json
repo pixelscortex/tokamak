@@ -1,5 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "title": "Tokamaq",
+        "width": 1100,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 500,
+        "decorations": false,
+        "backgroundThrottling": "disabled"
+      }
+    ]
+  },
   "bundle": {
     "targets": ["nsis"],
     "externalBin": ["dist/tokamaq-runner", "dist/tokamaq-plugin-host"],

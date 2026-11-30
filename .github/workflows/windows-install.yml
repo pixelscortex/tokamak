@@ -8,18 +8,23 @@ on:
       tag:
         description: Desktop release tag to install (for example desktop-v0.1.0-dev.4)
         type: string
-        required: true
+        default: ""
+      run_id:
+        description: Or the CI run whose desktop-windows-x64 artifact to install
+        type: string
+        default: ""
       runner:
         description: Windows runner label
         type: string
         default: depot-windows-2025
 
 concurrency:
-  group: windows-install-${{ inputs.tag }}
+  group: windows-install-${{ inputs.tag || inputs.run_id }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   install:
@@ -32,8 +37,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          RUN_ID: ${{ inputs.run_id }}
         run: |
-          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir "$env:RUNNER_TEMP\installer"
+          if ($env:RUN_ID) {
+            gh run download $env:RUN_ID --repo $env:GITHUB_REPOSITORY --name desktop-windows-x64 --dir "$env:RUNNER_TEMP\installer"
+          } else {
+            gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir "$env:RUNNER_TEMP\installer"
+          }
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Install, open and uninstall the app
         shell: pwsh
