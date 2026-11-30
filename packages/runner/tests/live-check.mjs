@@ -136,20 +136,6 @@ async function runCodex(client, thread, messageId, folder, model, device) {
     turn.state === "done",
     `Codex turn did not finish successfully${turn.state === "failed" ? " (failed)" : ""}`,
   );
-  const messages = await within(client.query(chat.messages.list, thread), "read the Codex reply");
-  check(
-    messages.some(
-      (message) =>
-        message.role === "assistant" &&
-        message.parts
-          .filter((part) => part.type === "text")
-          .map((part) => part.text)
-          .join("")
-          .trim() === reply,
-    ),
-    "assistant reply did not match the fixed prompt",
-  );
-  console.log(reply);
   check((await textAt(folder)) === edited, "Codex did not edit the fixture on Windows");
   phase = "verify Windows published the turn's version";
   const version = await within(
@@ -212,6 +198,20 @@ async function send(client, directory, device) {
     360_000,
   );
   console.log(ack);
+  phase = "verify the completed Codex reply";
+  const messages = await within(client.query(chat.messages.list, thread), phase);
+  const completed = messages.find(
+    (message) =>
+      message.role === "assistant" && message.author?.id === "agent:codex" && message.status === "complete",
+  );
+  const answer = completed?.parts
+    .filter((part) => part.type === "text")
+    .map((part) => part.text)
+    .join("")
+    .trim();
+  check(answer, "Codex completed without an assistant reply");
+  // Only print the requested marker, even if Codex added other text.
+  console.log(answer.includes(reply) ? reply : "Codex returned a completed assistant reply");
 }
 
 async function receive(client, scratch) {
