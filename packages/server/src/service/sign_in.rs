@@ -55,9 +55,7 @@ impl Entry {
             }
         };
         if let Some(form) = form
-            && !fields.as_object().is_some_and(|fields| {
-                form.len() == fields.len() && form.keys().all(|key| fields[key].as_str().is_some())
-            })
+            && !filled(form.keys(), &fields)
         {
             return Err(SignInError::InvalidFields);
         }
@@ -72,6 +70,19 @@ impl Entry {
             plugin: binding.map(|binding| binding.plugin),
         })
     }
+}
+
+/// Whether `fields` holds exactly the form's fields, each as text. Anyone can
+/// send these before signing in, so a wrong field name must be an answer and
+/// never a panic: this runs on the server's one service task.
+fn filled<'a>(form: impl ExactSizeIterator<Item = &'a String>, fields: &Json) -> bool {
+    let Some(fields) = fields.as_object() else {
+        return false;
+    };
+    form.len() == fields.len()
+        && form
+            .into_iter()
+            .all(|key| fields.get(key).is_some_and(Json::is_string))
 }
 
 struct ProviderCall {
@@ -371,4 +382,27 @@ fn sign_in_limits(mut limits: engine::Limits) -> engine::Limits {
         limits.call_timeout = limits.call_timeout.max(std::time::Duration::from_secs(5));
     }
     limits
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_wrong_field_name_is_rejected_without_a_panic() {
+        let form = ["usernameOrEmail".to_owned(), "password".to_owned()];
+        assert!(filled(
+            form.iter(),
+            &json!({"usernameOrEmail": "a", "password": "b"})
+        ));
+        for wrong in [
+            json!({"identifier": "a", "password": "b"}),
+            json!({"usernameOrEmail": 1, "password": "b"}),
+            json!({"usernameOrEmail": "a"}),
+            json!("a"),
+        ] {
+            assert!(!filled(form.iter(), &wrong), "{wrong}");
+        }
+    }
 }
