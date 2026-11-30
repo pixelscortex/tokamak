@@ -261,8 +261,8 @@ The workspace server chooses the destination. A direct client authenticated
 as a person on an embedded Runner's machine uses that Runner, including for
 nested actions. A [Runner connected to a shared server](../runner/README.md#connect-a-headless-runner-to-a-shared-server)
 receives `"caller"` actions for the exact device in the original call note,
-including nested actions from that device. The macOS and Linux desktop app
-automatically connects its Runner using the window's device key on the active
+including nested actions from that device. The desktop app automatically
+connects its Runner using the window's device key on the active
 joined server. Caller actions wait briefly for the Runner to register before
 asking the user to retry, while server actions can proceed. A desktop without
 automatic attachment can still forward work to its local Runner through the
@@ -332,15 +332,16 @@ still running for that invocation. Use `node:fs/promises` for local files.
 **Await the programs you need finished before returning.** Any
 call (including a routed contract method) can return while its unawaited
 programs are still being reaped. These programs still count toward the host's
-256-program limit. Normal cleanup sends TERM and gives a live process group
-up to two seconds before sending KILL.
+256-program limit. On macOS and Linux, normal cleanup sends TERM and gives a
+live process group up to two seconds before sending KILL. On Windows, cleanup
+closes the program's job and stops its process tree immediately.
 
 Use `ctx.withPrograms(async (forceStop, scoped) => { … })` to group programs
 started through `scoped.proc` and providers selected with `scoped`. Calling
-`forceStop()` ends those process groups without cancelling the invocation
+`forceStop()` ends those process trees without cancelling the invocation
 or its other programs. `withPrograms` can return while the scope
-is still being reaped. Force stop sends KILL immediately, including to groups
-already in their TERM grace. Use `contract.list(ctx)` or `contract.get(id, ctx)` in
+is still being reaped. On macOS and Linux, force stop sends KILL immediately,
+including to groups already in their TERM grace. Use `contract.list(ctx)` or `contract.get(id, ctx)` in
 actions so the lookup follows the caller across awaits.
 Queries and mutations still use `contract.list()` and `contract.get(id)`.
 
@@ -662,10 +663,9 @@ SurrealDB integration remains for the host issues and their tests.
 
 ## Plugin process and action process
 
-On macOS and Linux, a plugin process runs caller actions.
+On macOS, Linux and Windows, a plugin process runs caller actions.
 The action process runs server actions in `tokamaq-plugin-host`. Queries and mutations run
-in the server's engine. On Windows, caller actions and server actions report
-“Plugin code is not supported on Windows yet.”
+in the server's engine.
 
 A caller action can import `node:path`, `node:os`, `node:crypto`,
 `node:url`, and `node:fs/promises`; an action sent to the server returns `noMachine` if it
@@ -676,7 +676,7 @@ such as `process.getBuiltinModule`, `import.meta.require`, `process.binding`,
 or `globalThis.Bun`, fail at runtime in QuickJS. Use `ctx.proc` in a caller
 action to run a separate program when needed.
 
-Caller actions get `process.platform` (`darwin` or `linux`), an
+Caller actions get `process.platform` (`darwin`, `linux` or `win32`), an
 empty `process.versions`, and a snapshot in `process.env`. Writing to that
 object does not change the environment of later programs. Pass `env` to
 `ctx.proc` instead. The local host supplies global timers and fetch. It caps

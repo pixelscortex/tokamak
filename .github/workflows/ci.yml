@@ -8,6 +8,10 @@ on:
   merge_group:
   workflow_dispatch:
     inputs:
+      windows_runtime_only:
+        description: Run only the Windows desktop build and runtime tests
+        type: boolean
+        default: false
       desktop_dev_number:
         description: Desktop pre-release number (main only; leave blank for regular CI)
         type: string
@@ -21,7 +25,7 @@ jobs:
   # Draft pull requests are not checked: work in progress is tested locally, and
   # the checks run once a pull request is marked ready for review.
   typescript:
-    if: inputs.desktop_dev_number == '' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    if: inputs.desktop_dev_number == '' && !inputs.windows_runtime_only && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: depot-ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -34,7 +38,7 @@ jobs:
       - run: moon run workspace:ci-ts --summary detailed
   lint:
     # Formatting and lint for TypeScript and Rust. Platform independent, so it runs once.
-    if: inputs.desktop_dev_number == '' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    if: inputs.desktop_dev_number == '' && !inputs.windows_runtime_only && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: depot-ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -57,7 +61,7 @@ jobs:
     # Started by hand only for now (Run workflow): it is the slow stage, and it
     # held every pull request until it finished. Run the stage locally with
     # `moon run workspace:ci-rust` before changing Rust code.
-    if: github.event_name == 'workflow_dispatch' && inputs.desktop_dev_number == ''
+    if: github.event_name == 'workflow_dispatch' && inputs.desktop_dev_number == '' && !inputs.windows_runtime_only
     runs-on: depot-ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -76,7 +80,7 @@ jobs:
   desktop-mac:
     # The unsigned macOS Tauri bundle. It is built only when started by hand
     # (Run workflow): macOS runner minutes are billed at 20x Linux minutes.
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.windows_runtime_only
     runs-on: depot-macos-latest
     timeout-minutes: 60
     env:
@@ -139,14 +143,14 @@ jobs:
           proto run bun -- .ci/windows-cache-inputs.mjs
       - name: Verify Windows process tree cleanup
         run: cargo test --release --locked -p tokamaq-worker --lib windows::tests::closing_job_stops_process_and_descendant -- --exact
-      - name: Build unsigned Windows installer
-        run: proto run bun -- run --cwd app tauri build --no-sign --bundles nsis
+      - name: Build the Windows Runner, plugin host and shared Server
+        run: cargo build --release --locked -p tokamaq-runner -p tokamaq-plugin-host -p server
       - name: Check the Windows Runner binary
         run: |
           & .\target\release\tokamaq-runner.exe --help
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Save Windows release build
-        if: steps.windows-release.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.windows-release.outputs.cache-primary-key != '' && steps.windows-release.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
@@ -154,6 +158,16 @@ jobs:
             !target/release/bundle
             !target/release/incremental
           key: ${{ steps.windows-release.outputs.cache-primary-key }}
+      - name: Exercise caller actions on a Windows desktop Runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          binaries="$(cygpath -aw "$PWD/target/release")"
+          proto run bun -- packages/runner/tests/windows-runtime.mjs \
+            "$binaries/tokamaq-server.exe" "$binaries/tokamaq-runner.exe" "$(cygpath -aw "$scratch")"
+      - name: Build unsigned Windows installer
+        run: proto run bun -- run --cwd app tauri build --no-sign --bundles nsis
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: desktop-windows-x64
@@ -162,7 +176,7 @@ jobs:
           retention-days: 7
   release:
     # Manual only for now: running this workflow by hand on main builds server release artifacts.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.desktop_dev_number == ''
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.desktop_dev_number == '' && !inputs.windows_runtime_only
     needs: [typescript, lint, rust]
     strategy:
       fail-fast: false

@@ -7683,6 +7683,7 @@ name = "tokamaq-plugin-host"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "dunce",
  "engine",
  "libc",
  "llrt_abort",
@@ -7696,8 +7697,11 @@ dependencies = [
  "llrt_util",
  "rquickjs",
  "serde_json",
+ "tempfile",
  "tokamaq-worker",
  "tokio",
+ "url",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7706,6 +7710,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
+ "dunce",
  "engine",
  "futures-util",
  "libc",

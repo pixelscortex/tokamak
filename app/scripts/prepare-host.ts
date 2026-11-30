@@ -17,7 +17,7 @@ if (!native) throw new Error("Cannot determine native Rust target");
 const target = process.env.TAURI_ENV_TARGET_TRIPLE || native;
 const cross = target !== native;
 const suffix = target.includes("-windows-") ? ".exe" : "";
-const hostRequired = target.endsWith("-apple-darwin") || target.includes("-linux-");
+const hostRequired = target.endsWith("-apple-darwin") || target.includes("-linux-") || suffix === ".exe";
 
 run("cargo", [
   "build",

@@ -103,10 +103,10 @@ prompts to name and join the server. See [Joining a server](wiki/content/docs/ho
 
 ## Build for a machine or the cloud
 
-Build the **Runner** for the desktop app, real machines and sandboxes. On macOS
-and Linux, ship the full `tokamaq-plugin-host` beside it. Do not run the Runner
-in Docker for deployment. On Windows, build only `tokamaq-runner`.
-Caller actions and server actions are unavailable on Windows.
+Build the **Runner** for the desktop app, real machines and sandboxes. On macOS,
+Linux and Windows, ship the full `tokamaq-plugin-host` beside it. Do not run
+the Runner in Docker for deployment. The Windows desktop installer includes
+both executables.
 
 ```sh
 cargo build --locked --release -p tokamaq-runner -p tokamaq-plugin-host
@@ -115,7 +115,7 @@ cargo build --locked --release -p tokamaq-runner -p tokamaq-plugin-host
 Build the **Server** for cloud hosts such as Railway or Hetzner. Plugins have
 no filesystem or program access on the Server. The Server itself starts only
 one kind of plugin child: the action process. It keeps the process launcher
-and guardian needed to run, inspect, and supervise server actions. Build it in
+and containment needed to run, inspect, and supervise server actions. Build it in
 `target/cloud` so it cannot replace the Runner's binaries. The
 [Dockerfile](Dockerfile) ships this pair and keeps the existing entrypoint,
 environment, ports and data directory.
@@ -124,7 +124,7 @@ environment, ports and data directory.
 cargo build --locked --release --no-default-features -p server -p tokamaq-plugin-host --target-dir target/cloud
 ```
 
-On macOS and Linux, ship the host beside its matching executable, or set
+Ship the host beside its matching executable, or set
 `TOKAMAQ_PLUGIN_HOST` to that host's path. Check with
 `tokamaq-plugin-host --capabilities`: the Runner host prints `actions local`
 and the Server host prints `actions`. The Runner checks this at startup.

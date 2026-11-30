@@ -1,27 +1,40 @@
 use std::{
     collections::HashMap,
     io,
-    os::unix::process::ExitStatusExt,
-    process::Stdio,
     sync::{Arc, Mutex},
-    thread,
-    time::{Duration, Instant},
 };
 
 use tokio::{
     io::{AsyncRead, AsyncWriteExt},
-    process::{Child, ChildStderr, ChildStdin, ChildStdout, Command},
+    process::{ChildStderr, ChildStdin, ChildStdout},
     sync::{Notify, OwnedSemaphorePermit, Semaphore, mpsc, watch},
 };
 
+#[cfg(unix)]
+use std::{
+    os::unix::process::ExitStatusExt,
+    process::Stdio,
+    thread,
+    time::{Duration, Instant},
+};
+#[cfg(windows)]
+use std::{os::windows::io::OwnedHandle, path::Path};
+#[cfg(windows)]
+use tokamaq_worker::WindowsChild as Child;
+#[cfg(unix)]
+use tokio::process::{Child, Command};
+
 const INPUT_QUEUE_BYTES: u32 = 64 * 1024 * 1024;
+#[cfg(unix)]
 const PROGRAM_TERM_GRACE: Duration = Duration::from_secs(2);
+#[cfg(unix)]
 const GROUP_CHECK_INTERVAL: Duration = Duration::from_millis(25);
 
 pub type Exit = Result<i32, String>;
 type Input = (Vec<u8>, OwnedSemaphorePermit);
 
 pub struct Program {
+    #[cfg(unix)]
     group: i32,
     control: Mutex<Control>,
     input_budget: Arc<Semaphore>,
@@ -31,7 +44,10 @@ pub struct Program {
 }
 
 struct Control {
+    #[cfg(unix)]
     guardian: Option<ChildStdin>,
+    #[cfg(windows)]
+    job: Option<OwnedHandle>,
     input: Option<mpsc::UnboundedSender<Input>>,
     failed_outputs: Vec<Box<dyn AsyncRead + Unpin + Send>>,
     group_live: bool,
@@ -47,24 +63,36 @@ impl Program {
             return Err(io::Error::other("Expected a program command"));
         };
 
-        let mut guardian = spawn_guardian()?;
-        let group = guardian
-            .id()
-            .ok_or_else(|| io::Error::other("Missing guardian PID"))? as i32;
-        let liveness = guardian.stdin.take();
-        let child = spawn_child(executable, args, cwd.as_deref(), env.as_ref(), group);
+        #[cfg(unix)]
+        let (mut child, group, guardian, liveness) = {
+            let mut guardian = spawn_guardian()?;
+            let group = guardian
+                .id()
+                .ok_or_else(|| io::Error::other("Missing guardian PID"))?
+                as i32;
+            let liveness = guardian.stdin.take();
+            let child = spawn_child(executable, args, cwd.as_deref(), env.as_ref(), group);
 
-        let mut child = match child {
-            Ok(child) => child,
-            Err(error) => {
-                let _ = guardian.start_kill();
-                drop(liveness);
-                tokio::spawn(async move {
-                    let _ = guardian.wait().await;
-                });
-                return Err(error);
-            }
+            let child = match child {
+                Ok(child) => child,
+                Err(error) => {
+                    let _ = guardian.start_kill();
+                    drop(liveness);
+                    tokio::spawn(async move {
+                        let _ = guardian.wait().await;
+                    });
+                    return Err(error);
+                }
+            };
+            (child, group, guardian, liveness)
         };
+        #[cfg(windows)]
+        let (mut child, job) = tokamaq_worker::spawn_program(
+            executable,
+            args,
+            cwd.as_deref().map(Path::new),
+            env.as_ref(),
+        )?;
         let stdout = child
             .stdout
             .take()
@@ -82,9 +110,13 @@ impl Program {
         let (exit, exited) = watch::channel(None);
         let (done, finished) = watch::channel(false);
         let program = Arc::new(Self {
+            #[cfg(unix)]
             group,
             control: Mutex::new(Control {
+                #[cfg(unix)]
                 guardian: liveness,
+                #[cfg(windows)]
+                job: Some(job),
                 input: Some(input),
                 failed_outputs: Vec::new(),
                 group_live: true,
@@ -97,6 +129,7 @@ impl Program {
         tokio::spawn(drive(
             program.clone(),
             child,
+            #[cfg(unix)]
             guardian,
             stdin,
             writes,
@@ -138,13 +171,21 @@ impl Program {
 
     pub fn stop(&self, force: bool) {
         let mut control = self.control.lock().expect("program control");
+        #[cfg(unix)]
         if force && control.group_live {
             // SAFETY: The group was created for this program, with the
             // guardian as leader. Its watchdog sends the same group signal.
             unsafe { libc::kill(-self.group, libc::SIGKILL) };
             control.group_live = false;
         }
+        #[cfg(unix)]
         control.guardian.take();
+        #[cfg(windows)]
+        {
+            let _ = force;
+            // These programs have no console. Closing the job stops the tree.
+            control.job.take();
+        }
         self.stop_input.notify_one();
         control.input.take();
     }
@@ -168,6 +209,7 @@ impl Program {
     }
 }
 
+#[cfg(unix)]
 fn spawn_child(
     executable: &str,
     args: &[String],
@@ -229,6 +271,7 @@ fn spawn_child(
     })
 }
 
+#[cfg(unix)]
 fn spawn_guardian() -> io::Result<Child> {
     // The guardian leads the group before the executable starts. Its
     // private stdin is the liveness pipe; the executable never inherits it.
@@ -255,6 +298,7 @@ fn spawn_guardian() -> io::Result<Child> {
 }
 
 /// Runs independently of the host, which may have been killed before closing the pipe.
+#[cfg(unix)]
 pub(crate) fn guard() -> io::Result<()> {
     let pid = std::process::id() as libc::pid_t;
     // SAFETY: getpgrp requires no arguments. Only signal the group we lead.
@@ -349,7 +393,7 @@ fn group_has_programs(group: libc::pid_t) -> io::Result<bool> {
 async fn drive(
     program: Arc<Program>,
     mut child: Child,
-    mut guardian: Child,
+    #[cfg(unix)] mut guardian: Child,
     mut stdin: ChildStdin,
     mut writes: mpsc::UnboundedReceiver<Input>,
     exit: watch::Sender<Option<Exit>>,
@@ -375,6 +419,7 @@ async fn drive(
 
         // A program can exit while a descendant still holds its pipes.
         program.stop(false);
+        #[cfg(unix)]
         let code = status
             .map(|status| {
                 status
@@ -382,15 +427,31 @@ async fn drive(
                     .unwrap_or_else(|| 128 + status.signal().unwrap_or(0))
             })
             .map_err(|error| error.to_string());
+        #[cfg(windows)]
+        let code = status
+            .and_then(|status| {
+                status.ok_or_else(|| io::Error::other("Program did not report its exit status"))
+            })
+            .map(|status| status as i32)
+            .map_err(|error| error.to_string());
         exit.send_replace(Some(code));
     };
+    #[cfg(unix)]
     let wait_group = async {
         let _ = guardian.wait().await;
         let mut control = program.control.lock().expect("program control");
         control.group_live = false;
         control.failed_outputs.clear();
     };
+    #[cfg(unix)]
     tokio::join!(wait_child, wait_group);
+    #[cfg(windows)]
+    {
+        wait_child.await;
+        let mut control = program.control.lock().expect("program control");
+        control.group_live = false;
+        control.failed_outputs.clear();
+    }
     done.send_replace(true);
 }
 

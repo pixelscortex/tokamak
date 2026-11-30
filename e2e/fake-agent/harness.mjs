@@ -52,7 +52,19 @@ export async function copySource(from, into, modules) {
       );
     },
   });
-  await symlink(modules, join(into, "node_modules"), "dir");
+  if (process.platform === "win32") {
+    // Link straight to the SDK so placement and the built-in contracts use
+    // the same types. Bun cannot resolve the nested workspace junction here.
+    const sdk = join(into, "node_modules/@tokamaq/sdk");
+    await mkdir(dirname(sdk), { recursive: true });
+    await symlink(join(workspace, "packages/sdk"), sdk, "junction");
+    await cp(join(workspace, "node_modules/@types/node"), join(into, "node_modules/@types/node"), {
+      recursive: true,
+      dereference: true,
+    });
+  } else {
+    await symlink(modules, join(into, "node_modules"), "dir");
+  }
   await mkdir(join(into, "src/server"), { recursive: true });
   await writeFile(
     join(into, "src/server/tsconfig.json"),

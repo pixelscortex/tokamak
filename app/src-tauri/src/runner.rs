@@ -63,7 +63,7 @@ pub fn tokamaq_set_remote_runner(
     host: tauri::State<'_, Host>,
     remote: Option<RemoteTarget>,
 ) -> Result<Option<u32>, String> {
-    if !cfg!(any(target_os = "macos", target_os = "linux")) {
+    if !cfg!(any(windows, target_os = "macos", target_os = "linux")) {
         return Ok(None);
     }
     let (runner, _) = host.0.as_ref().map_err(Clone::clone)?;

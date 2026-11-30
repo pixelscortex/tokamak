@@ -16,10 +16,9 @@ local-runtime = [
   "dep:llrt_util",
 ]
 
-[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+[target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
 anyhow = "1"
 engine = { path = "../engine" }
-libc = "0.2"
 rquickjs = { version = "=0.14.0", features = ["futures", "loader"] }
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 tokio = { version = "1.54.1", features = ["io-util", "macros", "rt", "sync", "time"] }
@@ -38,10 +37,19 @@ llrt_path = { git = "https://github.com/awslabs/llrt", rev = "02833ca09748424a59
 llrt_stream_web = { optional = true, git = "https://github.com/awslabs/llrt", rev = "02833ca09748424a5960e37133530e24ccccae58" }
 llrt_url = { git = "https://github.com/awslabs/llrt", rev = "02833ca09748424a5960e37133530e24ccccae58" }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+dunce = "1.0.5"
+tempfile = "3.27.0"
+url = "2.5.8"
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
 [lints]
 workspace = true
 
-[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dev-dependencies]
+[target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dev-dependencies]
 tokio = { version = "1.54.1", features = ["io-util", "process"] }
 
 [[test]]

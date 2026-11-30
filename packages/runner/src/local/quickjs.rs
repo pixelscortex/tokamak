@@ -18,7 +18,6 @@ use tempfile::TempPath;
 use tokamaq_worker::{Process, RestartBackoff, WORKER_CAPACITY, WORKER_FRAME_BYTES};
 use tokio::{
     io::BufReader,
-    net::UnixDatagram,
     sync::{Mutex as AsyncMutex, OwnedSemaphorePermit, Semaphore, mpsc, oneshot},
     time::Instant,
 };
@@ -27,6 +26,11 @@ use tokio_util::{
     sync::CancellationToken,
     task::{AbortOnDropHandle, TaskTracker},
 };
+
+#[cfg(windows)]
+use tokamaq_worker::RunnerControl as NativeControl;
+#[cfg(not(windows))]
+use tokio::net::UnixDatagram as NativeControl;
 
 const IDLE_GRACE: Duration = Duration::from_secs(2);
 const RESTARTING: &str = "restarting after a crash; try again later";
@@ -252,9 +256,13 @@ impl Pool {
     ) -> Self {
         let paths = tokamaq_worker::search_paths();
         let mut env = client_env(|name| std::env::var(name).ok());
+        #[cfg(windows)]
+        let data_path = dunce::simplified(app_data.as_path());
+        #[cfg(not(windows))]
+        let data_path = app_data.as_path();
         env.insert(
             "TOKAMAQ_APP_DATA_DIR".into(),
-            app_data.to_string_lossy().into_owned(),
+            data_path.to_string_lossy().into_owned(),
         );
         if let Ok(path) = std::env::join_paths(&paths) {
             env.insert("PATH".into(), path.to_string_lossy().into_owned());
@@ -492,7 +500,7 @@ struct Host {
     action_ops: OnceLock<Result<session::WindowActionOps, String>>,
     calls: Mutex<Calls>,
     writes: mpsc::Sender<Vec<u8>>,
-    native: AsyncMutex<UnixDatagram>,
+    native: AsyncMutex<NativeControl>,
     stopping: CancellationToken,
     ended: CancellationToken,
     reason: OnceLock<String>,
@@ -511,7 +519,8 @@ impl Host {
         let id = &build.id;
         let cwd = pool.plugins.parent().unwrap_or(&pool.plugins);
         let (mut process, native) = Process::launch_plugin(id, &code, cwd, &pool.env)?;
-        let native = UnixDatagram::from_std(native).map_err(|error| error.to_string())?;
+        #[cfg(not(windows))]
+        let native = NativeControl::from_std(native).map_err(|error| error.to_string())?;
         let (input, output, stderr) = process.pipes()?;
         let (writes, outgoing) = mpsc::channel(WORKER_CAPACITY);
         let host = Arc::new(Self {
@@ -703,20 +712,32 @@ impl Host {
 
     async fn stop_programs(&self, call: u64) -> Result<(), String> {
         let request = async {
-            let socket = self.native.lock().await;
-            let id = call.to_le_bytes();
-            socket.send(&id).await?;
-            let mut reply = [0; 8];
-            // A cancelled request can leave an acknowledgement in the socket.
-            while socket.recv(&mut reply).await? != reply.len() || reply != id {}
-            Ok::<(), std::io::Error>(())
+            #[cfg(windows)]
+            return self.native.lock().await.cancel(call).await;
+            #[cfg(not(windows))]
+            {
+                let socket = self.native.lock().await;
+                let id = call.to_le_bytes();
+                socket.send(&id).await?;
+                let mut reply = [0; 8];
+                // A cancelled request can leave an acknowledgement in the socket.
+                while socket.recv(&mut reply).await? != reply.len() || reply != id {}
+                Ok::<(), std::io::Error>(())
+            }
         };
-        tokio::select! {
+        let stop = tokio::select! {
             () = self.ended.cancelled() => Err(self.error()),
-            result = tokio::time::timeout(Duration::from_secs(1), request) => result
-                .map_err(|_| self.label("program stop did not respond"))?
-                .map_err(|error| self.label(&format!("program stop failed: {error}"))),
+            result = tokio::time::timeout(Duration::from_secs(1), request) => match result {
+                Ok(result) => result.map_err(|error| self.label(&format!("program stop failed: {error}"))),
+                Err(_) => Err(self.label("program stop did not respond")),
+            },
+        };
+        #[cfg(windows)]
+        if let Err(reason) = &stop {
+            // If the control pipe failed, the enclosing job can still end the tree.
+            self.stop(reason.clone());
         }
+        stop
     }
 
     fn stop(&self, reason: String) {

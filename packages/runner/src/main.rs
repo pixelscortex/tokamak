@@ -2,7 +2,7 @@ mod artifact;
 mod desktop;
 mod local;
 mod ownership;
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod remote;
 
 use engine::PoolConfig;
@@ -18,7 +18,7 @@ use tokio_util::sync::CancellationToken;
 
 enum Mode {
     Embedded(Config),
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     Connected(remote::Config),
 }
 
@@ -69,9 +69,9 @@ impl Config {
                 !desktop && token_file.is_none() && listen.is_none(),
                 "--server cannot be combined with embedded Runner options"
             );
-            #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+            #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
             anyhow::bail!("Connected Runner is unsupported on this platform");
-            #[cfg(any(target_os = "macos", target_os = "linux"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             return Ok(Some(Mode::Connected(remote::Config::new(
                 server
                     .and_then(|value| value.into_string().ok())
@@ -190,7 +190,7 @@ async fn signals(stop: CancellationToken) -> std::io::Result<()> {
 }
 
 async fn check_plugin_host() -> anyhow::Result<()> {
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     {
         tokamaq_worker::require_local_host(&std::env::current_exe()?)
             .await
@@ -207,7 +207,7 @@ async fn main() -> anyhow::Result<()> {
     let stop = CancellationToken::new();
     match mode {
         Mode::Embedded(config) => run_embedded(config, stop).await,
-        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         Mode::Connected(config) => remote::run(config, stop).await,
     }
 }
@@ -259,11 +259,11 @@ async fn run_embedded(config: Config, stop: CancellationToken) -> anyhow::Result
             return Err(error);
         }
     };
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     let remote = config
         .desktop
         .then(|| tokio::spawn(desktop::follow(local.clone(), commands, stop.clone())));
-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     drop(commands);
     println!("Tokamaq listening on {ws}");
     let serving = websocket::serve_runner(
@@ -279,7 +279,7 @@ async fn run_embedded(config: Config, stop: CancellationToken) -> anyhow::Result
     )
     .await;
     stop.cancel();
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     if let Some(remote) = remote {
         let _ = remote.await;
     }

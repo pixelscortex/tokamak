@@ -4,10 +4,13 @@ use reqwest::{Body, Client, Method, Response, StatusCode, Url, header};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+#[cfg(unix)]
+use std::os::unix::fs::FileExt;
+#[cfg(windows)]
+use std::os::windows::fs::FileExt;
 use std::{
     future::Future,
     io,
-    os::unix::fs::FileExt,
     path::Path,
     sync::{Arc, OnceLock},
     time::Duration,
@@ -339,7 +342,7 @@ fn upload_body(
             // reads keep that request from moving the new request's offset.
             let result = tokio::task::spawn_blocking(move || {
                 let mut bytes = vec![0; length as usize];
-                file.read_exact_at(&mut bytes, offset)?;
+                read_upload_chunk(&file, &mut bytes, offset)?;
                 Ok::<_, io::Error>(bytes)
             })
             .await
@@ -356,6 +359,31 @@ fn upload_body(
         }
     });
     (Body::wrap_stream(bytes), read_error)
+}
+
+#[cfg(unix)]
+fn read_upload_chunk(file: &std::fs::File, bytes: &mut [u8], offset: u64) -> io::Result<()> {
+    file.read_exact_at(bytes, offset)
+}
+
+#[cfg(windows)]
+fn read_upload_chunk(
+    file: &std::fs::File,
+    mut bytes: &mut [u8],
+    mut offset: u64,
+) -> io::Result<()> {
+    while !bytes.is_empty() {
+        match file.seek_read(bytes, offset) {
+            Ok(0) => return Err(io::Error::from(io::ErrorKind::UnexpectedEof)),
+            Ok(count) => {
+                bytes = &mut bytes[count..];
+                offset += count as u64;
+            }
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
 }
 
 async fn upload_id(mut response: Response) -> Result<Option<String>> {

@@ -28,6 +28,7 @@ pub(crate) fn read_frame(reader: &mut impl BufRead) -> Result<Option<Value>> {
 
 pub(crate) fn shutdown() -> ! {
     // The launcher makes the host the process group leader.
+    #[cfg(unix)]
     unsafe {
         libc::kill(-libc::getpid(), libc::SIGKILL);
     }
