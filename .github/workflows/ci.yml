@@ -143,16 +143,14 @@ jobs:
           proto run bun -- .ci/windows-cache-inputs.mjs
       - name: Verify Windows process tree cleanup
         run: cargo test --release --locked -p tokamaq-worker --lib windows::tests::closing_job_stops_process_and_descendant -- --exact
-      - name: Build unsigned Windows installer
-        run: proto run bun -- run --cwd app tauri build --no-sign --bundles nsis
-      - name: Build the shared Server for the integration test
-        run: cargo build --release --locked -p server
+      - name: Build the Windows Runner, plugin host and shared Server
+        run: cargo build --release --locked -p tokamaq-runner -p tokamaq-plugin-host -p server
       - name: Check the Windows Runner binary
         run: |
           & .\target\release\tokamaq-runner.exe --help
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Save Windows release build
-        if: steps.windows-release.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.windows-release.outputs.cache-primary-key != '' && steps.windows-release.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
@@ -165,8 +163,11 @@ jobs:
         run: |
           set -euo pipefail
           scratch="$(mktemp -d)"
+          binaries="$(cygpath -aw "$PWD/target/release")"
           proto run bun -- packages/runner/tests/windows-runtime.mjs \
-            "$PWD/target/release/tokamaq-server.exe" "$PWD/target/release/tokamaq-runner.exe" "$(cygpath -aw "$scratch")"
+            "$binaries/tokamaq-server.exe" "$binaries/tokamaq-runner.exe" "$(cygpath -aw "$scratch")"
+      - name: Build unsigned Windows installer
+        run: proto run bun -- run --cwd app tauri build --no-sign --bundles nsis
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: desktop-windows-x64

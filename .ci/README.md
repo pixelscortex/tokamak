@@ -69,8 +69,9 @@ files. This reuses compiled dependencies, build scripts, proc macros and linking
 outputs; Cargo still checks whether inputs changed. The key includes the x64
 MSVC target, architecture, pinned toolchain files, Cargo lockfile/manifests and
 Cargo configuration, with a commit suffix. A matching prefix restores the latest
-compatible build after a source change; successful builds save a new entry after
-the smoke check. Exact hits do not upload again. Depot backs these Actions caches
+compatible build after a source change. CI saves the compiled output before
+the integration test, even if a binary fails to build. Exact hits do not upload
+again. Depot backs these Actions caches
 and controls their retention and storage limits at the organization level.
 
 The cache also records hashes and timestamps for tracked inputs. Before building,
