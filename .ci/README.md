@@ -101,8 +101,18 @@ Download **desktop-windows-x64** from the CI run's Artifacts section (or use
 The installer is unsigned; Windows may require accepting its unknown-publisher
 prompt. No signing secrets are required.
 
-CI exercises the Windows binaries directly. It does not install the app
-or open the desktop UI.
+The `desktop-windows` job exercises the Windows binaries directly. It does not
+install the app or open the desktop UI.
+
+**Windows install check** (Actions → Windows install check → Run workflow) does
+that for a published pre-release. Enter its tag, for example
+`desktop-v0.1.0-dev.4`. `.ci/windows-install-check.ps1` installs the app
+silently, opens it, and checks that the window appears, the app starts its
+Runner without a console window, and the Runner publishes `runner.json`. It then
+ends only the app and checks that the Runner stops with it, and uninstalls. A
+screenshot of the desktop is uploaded as `windows-install-evidence`. The check
+is manual only and takes a few minutes; it builds nothing. The `runner` input
+takes any Windows runner label.
 
 On a Windows PC, install and open the bundle, then switch servers. No terminal
 should appear. Check local server authentication, persistence and upgrade
