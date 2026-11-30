@@ -225,7 +225,7 @@ pub async fn offline_uploads(path: std::path::PathBuf, remove: bool) -> Result<s
     }
     let mut db = Database::open(Storage::Disk(path)).await?;
     let result = async {
-        let mut records = Records::initialize(&db).await?;
+        let mut records = Records::initialize(&db, true).await?;
         let folder = Folder::open(db.directory()).await?;
         if remove {
             let removed = records.remove_uploads(&db).await?;
