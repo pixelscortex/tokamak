@@ -100,6 +100,11 @@ async fn action_modules_supply_the_four_builtins_without_files_or_programs() {
         result["value"][4],
         json!({"sep":"/","delimiter":":","joined":"a/b","samePosix":true})
     );
+    assert_eq!(
+        result["value"][5],
+        json!(["", "", "src"]),
+        "one folder spelled two ways has no relative path, as in Node"
+    );
 
     process
         .invoke(4, 4, "modules", Value::Null, "action-native-path-import.js")
