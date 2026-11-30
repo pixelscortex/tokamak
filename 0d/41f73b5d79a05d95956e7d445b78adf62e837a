@@ -1,0 +1,24 @@
+.ci/README.md
+  s_6dd412d914dabe::t_fd06664764170d 72-74
+.github/workflows/ci.yml
+  s_6dd412d914dabe::t_fd06664764170d 146-147,153,166,168-170
+packages/runner/src/local/quickjs/storage.rs
+  s_6dd412d914dabe::t_fd06664764170d 7-10,345,364-383
+  s_6dd412d914dabe::t_da0e6b8b1822b2 384-388
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d41f73b5d79a05d95956e7d445b78adf62e837a",
+  "prompts": {},
+  "sessions": {
+    "s_6dd412d914dabe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d80-360e-7433-b6a4-4405c424088d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
