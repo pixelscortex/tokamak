@@ -1,0 +1,57 @@
+wiki/content/docs/design/index.mdx
+  s_2068617d42d828::t_c39df497d84de6 55
+app/src/shell/plugin-notices.tsx
+  s_2068617d42d828::t_cac927abc59a16 1-82,106,123-128,139-142,144,157,159,162-167,169-182,185,190-214
+  s_2068617d42d828::t_1ae906b6571669 83-105,107-122,129-138,143,145-156,158,160-161,168,183-184,186-189
+packages/ui/src/theme.css
+  s_2068617d42d828::t_c39df497d84de6 398,400-406
+  s_2068617d42d828::t_fca29f6a6f864b 399
+app/src/shell/shell.tsx
+  s_2068617d42d828::t_cac927abc59a16 5,17,75-76
+packages/ui/package.json
+  s_2068617d42d828::t_c39df497d84de6 43
+app/src/shell/plugin-install.tsx
+  s_2068617d42d828::t_129a57f62c62c6 14,107-109
+packages/ui/src/toast.tsx
+  s_2068617d42d828::t_c39df497d84de6 1-23,27-33,35-38,40-66
+  s_2068617d42d828::t_3dee0ffce91291 24-26,34,39
+app/src/plugins/adapter.ts
+  s_2068617d42d828::t_129a57f62c62c6 25,48
+app/src/shell/plugin-edits.ts
+  s_2068617d42d828::t_129a57f62c62c6 1-53,55-83
+  s_2068617d42d828::t_a99c5ab07aa254 54
+packages/ui/src/index.ts
+  s_2068617d42d828::t_c39df497d84de6 24
+app/src/shell/plugin-outcome.tsx
+  s_2068617d42d828::t_129a57f62c62c6 7,83-86
+packages/runtime/js/plugins.ts
+  s_2068617d42d828::t_129a57f62c62c6 25,31-32,38-39,75,160-163,174,176
+packages/ui/README.md
+  s_2068617d42d828::t_c39df497d84de6 24-27
+app/src/shell/palette.tsx
+  s_2068617d42d828::t_4d8a0f5ed2e3f0 51-52,55,57,87
+app/tests/plugin-notices.test.tsx
+  s_2068617d42d828::t_e9d5f078293e11 1-103
+design/shell.md
+  s_2068617d42d828::t_35a11d59bbb0cf 127-145,220
+packages/ui/src/dialog.tsx
+  s_2068617d42d828::t_612e03398d99f3 62,65,67-70
+packages/ui/tests/toast.test.tsx
+  s_2068617d42d828::t_f0b32b6e96529e 1-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "691433677c57f4bc855da003c94cfd3f3b2ed5be",
+  "prompts": {},
+  "sessions": {
+    "s_2068617d42d828": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a233c3-5853-7ad0-a4ae-e48c3dcc945a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
