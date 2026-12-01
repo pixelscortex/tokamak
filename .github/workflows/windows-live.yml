@@ -33,7 +33,7 @@ permissions:
 
 jobs:
   seed:
-    runs-on: depot-ubuntu-24.04
+    runs-on: ${{ vars.RUNNER_LINUX || 'depot-ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: write
@@ -152,7 +152,7 @@ jobs:
   cleanup:
     needs: [seed, windows, mac]
     if: always() && needs.seed.result == 'success'
-    runs-on: depot-ubuntu-24.04
+    runs-on: ${{ vars.RUNNER_LINUX || 'depot-ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: write

@@ -26,7 +26,7 @@ jobs:
   # the checks run once a pull request is marked ready for review.
   typescript:
     if: inputs.desktop_dev_number == '' && !inputs.windows_runtime_only && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-    runs-on: depot-ubuntu-24.04
+    runs-on: ${{ vars.RUNNER_LINUX || 'depot-ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
@@ -39,7 +39,7 @@ jobs:
   lint:
     # Formatting and lint for TypeScript and Rust. Platform independent, so it runs once.
     if: inputs.desktop_dev_number == '' && !inputs.windows_runtime_only && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-    runs-on: depot-ubuntu-24.04
+    runs-on: ${{ vars.RUNNER_LINUX || 'depot-ubuntu-24.04' }}
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: "2"
@@ -62,7 +62,7 @@ jobs:
     # held every pull request until it finished. Run the stage locally with
     # `moon run workspace:ci-rust` before changing Rust code.
     if: github.event_name == 'workflow_dispatch' && inputs.desktop_dev_number == '' && !inputs.windows_runtime_only
-    runs-on: depot-ubuntu-24.04
+    runs-on: ${{ vars.RUNNER_LINUX || 'depot-ubuntu-24.04' }}
     timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: "2"
@@ -81,7 +81,7 @@ jobs:
     # The unsigned macOS Tauri bundle. It is built only when started by hand
     # (Run workflow): macOS runner minutes are billed at 20x Linux minutes.
     if: github.event_name == 'workflow_dispatch' && !inputs.windows_runtime_only
-    runs-on: depot-macos-latest
+    runs-on: ${{ vars.RUNNER_MAC || 'depot-macos-latest' }}
     timeout-minutes: 60
     env:
       # The macOS runner has 8 CPUs; two jobs left it mostly idle.
@@ -111,7 +111,7 @@ jobs:
     # started by hand (Run workflow), to keep pushes to main cheap.
     if: github.event_name == 'workflow_dispatch'
     # https://depot.dev/docs/github-actions/runner-types#windows-runners
-    runs-on: depot-windows-2025
+    runs-on: ${{ vars.RUNNER_WINDOWS || 'depot-windows-2025' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
@@ -182,9 +182,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: depot-ubuntu-24.04
+          - runner: ${{ vars.RUNNER_LINUX || 'depot-ubuntu-24.04' }}
             arch: x64
-          - runner: depot-ubuntu-24.04-arm
+          - runner: ${{ vars.RUNNER_LINUX_ARM || 'depot-ubuntu-24.04-arm' }}
             arch: arm64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
