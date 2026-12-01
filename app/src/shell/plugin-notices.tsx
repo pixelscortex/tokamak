@@ -109,6 +109,8 @@ function runnerNotices(problems: Map<string, Problem>, openPlugins: () => void):
         : "Check the builds in Plugins settings.";
     return [
       {
+        // One notice per kind of problem: a later change replaces it instead of stacking a copy.
+        id: `plugin-runner:${problem}`,
         title,
         description: one ? help : `${names.join(", ")}. ${help}`,
         type: "warning",
@@ -172,7 +174,9 @@ export function observePluginNotices(options: NoticeOptions): void {
         notices.delete(id);
       },
     });
-    notices.add(id);
+    // A notice that stays until dismissed outlives a dropped connection: the
+    // reconnect is a quiet first load, so nothing would show it again.
+    if (message.duration !== Infinity) notices.add(id);
   };
   let previous: PluginCatalog | undefined;
   let queue = Promise.resolve();
@@ -186,6 +190,8 @@ export function observePluginNotices(options: NoticeOptions): void {
       const batch = await readNotices(before, current, options, closed.signal);
       if (!closed.signal.aborted) batch.forEach(show);
     });
+    // One failed read must not end every later notice on this connection.
+    queue = queue.catch(() => {});
   });
 }
 
