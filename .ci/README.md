@@ -57,14 +57,21 @@ release consumers, but these workflows do not invoke it.
 
 ## Windows desktop
 
-`desktop-windows` builds an unsigned x64 NSIS installer on Depot's documented
-`depot-windows-2025` runner. It bundles the Runner and plugin host, and verifies
+`desktop-windows` builds an unsigned x64 NSIS installer on `RUNNER_WINDOWS`
+(default `depot-windows-2025`). It bundles the Runner and plugin host, and verifies
 that Windows stops the complete process tree on cancellation. The integration
-test attaches a desktop Runner to a shared Server, starts a fake agent,
-copies and updates a Git checkout, and cancels a caller action with a live
-descendant. The job uploads the installer. It uses the runner's logical CPU
+test attaches a desktop Runner to a shared Server, checks and starts a fake
+agent installed as an npm-style shim under a disposable `%APPDATA%\npm`, checks
+argument forwarding through a plain batch file, copies and updates a Git
+checkout, and cancels a caller action with a live descendant. The job uploads
+the installer. It uses the runner's logical CPU
 count for `CARGO_BUILD_JOBS` and `RAYON_NUM_THREADS`. Depot documents this runner
 as 2 CPUs and 8 GB of memory.
+
+On Windows, install agents with their usual installers or with `npm install -g`.
+The Runner combines its inherited PATH with current machine and user PATH
+entries from the registry and checks `%APPDATA%\npm` as a fallback. The same
+lookup finds agents for the picker and for turns, and runs npm installs in place.
 
 Tool and dependency downloads use Actions caches. A separate Windows-only
 Actions cache stores `target/release`, excluding installer bundles and incremental

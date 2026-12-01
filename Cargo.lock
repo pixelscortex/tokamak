@@ -7732,6 +7732,7 @@ name = "tokamaq-worker"
 version = "0.1.0"
 dependencies = [
  "directories",
+ "dunce",
  "getrandom 0.4.3",
  "libc",
  "serde",

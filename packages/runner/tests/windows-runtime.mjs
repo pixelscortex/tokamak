@@ -79,11 +79,57 @@ async function processHandles(pids) {
   };
 }
 
+async function installAgentFixtures(appData) {
+  const npm = join(appData, "npm");
+  const bin = join(npm, "node_modules", "fixture-agent", "bin");
+  await mkdir(bin, { recursive: true });
+  await writeFile(
+    join(npm, "fixture-agent.cmd"),
+    [
+      "@ECHO off",
+      "GOTO start",
+      ":find_dp0",
+      "SET dp0=%~dp0",
+      "EXIT /b",
+      ":start",
+      "SETLOCAL",
+      "CALL :find_dp0",
+      'IF EXIST "%dp0%\\node.exe" (',
+      '  SET "_prog=%dp0%\\node.exe"',
+      ") ELSE (",
+      '  SET "_prog=node"',
+      ")",
+      'endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & set PATHEXT=%PATHEXT:;.JS;=;% & "%_prog%"  "%dp0%\\node_modules\\fixture-agent\\bin\\agent.cjs" %*',
+      "",
+    ].join("\r\n"),
+  );
+  await writeFile(
+    join(bin, "agent.cjs"),
+    `const { spawn } = require("node:child_process");
+    const [command, ...args] = process.argv.slice(2);
+    if (command === "--version") {
+      console.log(JSON.stringify({ version: "fixture-agent 1.0", parent: process.ppid, args }));
+    } else if (command === "turn") {
+      console.log(require("node:fs").readFileSync(0, "utf8").trim());
+    } else if (command === "hold") {
+      const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"]);
+      console.log(process.pid + " " + child.pid);
+      setInterval(() => {}, 1000);
+    } else {
+      process.exitCode = 1;
+    }`,
+  );
+  await writeFile(join(npm, "fixture-batch.bat"), '@echo off\r\nnode.exe "%~dp0batch.cjs" %*\r\n');
+  await writeFile(join(npm, "batch.cjs"), "console.log(JSON.stringify(process.argv.slice(2)));\n");
+}
+
 try {
   await mkdir(repo, { recursive: true });
   const home = join(scratch, "test profile");
   await mkdir(home);
-  const env = { HOME: home, USERPROFILE: home };
+  const appData = join(home, "AppData %TEMP%");
+  await installAgentFixtures(appData);
+  const env = { HOME: home, USERPROFILE: home, APPDATA: appData };
   const git = (...args) =>
     execFileSync("git.exe", args, {
       cwd: repo,
@@ -134,6 +180,19 @@ try {
   // This client has no local worker transport. The Server must route the
   // caller actions to the attached desktop Runner using the member device.
   const client = await connect(address, { token: member.key, cleanup });
+  const metacharacters = ['spaces "quotes" & %PATH% ^ !TEMP!', "", "trailing slash \\"];
+  const probe = (program, args) =>
+    within(client.action(api.probe, { program, args }), `program probe: ${program}`);
+  const version = await probe("fixture-agent", ["--version", ...metacharacters]);
+  assert.deepEqual(version.result, {
+    version: "fixture-agent 1.0",
+    parent: version.host,
+    args: metacharacters,
+  });
+  assert.deepEqual((await probe("fixture-batch", metacharacters)).result, metacharacters);
+  await assert.rejects(probe("fixture-batch.bat", ["before\nafter"]), /cannot be passed safely/);
+  console.log("Windows npm shim discovery and batch argument forwarding passed");
+
   const turn = await within(client.action(api.turn, { prompt: "reply with café" }), "fake agent turn");
   assert.deepEqual(turn, {
     platform: "win32",

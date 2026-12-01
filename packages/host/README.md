@@ -91,10 +91,18 @@ Caller actions get `process.platform` (`darwin`, `linux` or `win32`), an empty
 with a snapshot of the short launch environment. Setting `process.env.X`
 changes only the snapshot. Pass `env` to `ctx.proc` to set a program's environment.
 
-On Windows, `ctx.proc` starts native executables with piped input and output.
-Put Git for Windows and the native agent executable on PATH. Shell scripts
-need an explicit interpreter. Stopping a program closes its job and ends its
-process tree; there is no Unix signal grace period.
+On Windows, `ctx.proc` searches PATH for bare program names, trying `.exe`
+first in each folder, then the remaining PATHEXT extensions (default:
+`.COM;.EXE;.BAT;.CMD`). Each new plugin process gets the Runner's inherited PATH
+followed by current machine and user PATH entries from the registry and
+per-user fallback folders, including `%APPDATA%\npm`. This lets the picker
+and turns use the normal Git for Windows and npm agent installs in place.
+A caller that supplies its own environment controls the search PATH.
+
+Recognized npm shims start their Node script or native target directly. Other
+`.cmd` and `.bat` files run through the system command interpreter; arguments
+that cannot safely be passed to it are rejected. Stopping a program closes its
+job and ends its process tree; there is no Unix signal grace period.
 
 The filesystem module supports Node-style error codes and string, file URL
 and byte-array paths. `cp` copies symlinks by default and supports

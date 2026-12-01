@@ -43,6 +43,16 @@ pub(super) fn spawn(
     env: Option<&[(String, String)]>,
     extra: &[&OwnedHandle],
 ) -> io::Result<(Child, OwnedHandle)> {
+    spawn_command(path, native_command_line(path, args)?, cwd, env, extra)
+}
+
+fn spawn_command(
+    path: &Path,
+    mut command: Vec<u16>,
+    cwd: Option<&Path>,
+    env: Option<&[(String, String)]>,
+    extra: &[&OwnedHandle],
+) -> io::Result<(Child, OwnedHandle)> {
     let (input, stdin) = io::pipe()?;
     let (stdout, output) = io::pipe()?;
     let (stderr, errors) = io::pipe()?;
@@ -62,7 +72,14 @@ pub(super) fn spawn(
         .collect();
     let cwd = cwd.map(|dir| wide(dir.as_os_str())).transpose()?;
     let env = env.map(environment_block).transpose()?;
-    let handle = create_process(path, args, cwd.as_deref(), env.as_deref(), &job, &inherited)?;
+    let handle = create_process(
+        path,
+        &mut command,
+        cwd.as_deref(),
+        env.as_deref(),
+        &job,
+        &inherited,
+    )?;
     let exit = spawn_blocking(move || {
         // SAFETY: The process handle is owned by this wait until it completes.
         unsafe {
@@ -103,15 +120,7 @@ fn create_job() -> io::Result<OwnedHandle> {
     }
 }
 
-fn create_process(
-    path: &Path,
-    args: &[&OsStr],
-    cwd: Option<&[u16]>,
-    env: Option<&[u16]>,
-    job: &OwnedHandle,
-    pipes: &[HANDLE],
-) -> io::Result<OwnedHandle> {
-    let application = wide(path.as_os_str())?;
+fn native_command_line(path: &Path, args: &[&OsStr]) -> io::Result<Vec<u16>> {
     let mut command = Vec::new();
     for arg in std::iter::once(path.as_os_str()).chain(args.iter().copied()) {
         // Quote each argument according to the Windows C runtime's argv rules.
@@ -148,6 +157,18 @@ fn create_process(
         command.push(b'"' as u16);
     }
     command.push(0);
+    Ok(command)
+}
+
+fn create_process(
+    path: &Path,
+    command: &mut [u16],
+    cwd: Option<&[u16]>,
+    env: Option<&[u16]>,
+    job: &OwnedHandle,
+    pipes: &[HANDLE],
+) -> io::Result<OwnedHandle> {
+    let application = wide(path.as_os_str())?;
     let job_list = [job.as_raw_handle()];
     let mut attributes = Attributes::new()?;
     attributes.add(PROC_THREAD_ATTRIBUTE_JOB_LIST, &job_list)?;
@@ -220,55 +241,141 @@ pub fn spawn_program(
     cwd: Option<&Path>,
     env: Option<&std::collections::HashMap<String, String>>,
 ) -> io::Result<(Child, OwnedHandle)> {
-    let path = executable_path(executable, cwd, env)?;
-    let args: Vec<_> = args.iter().map(OsStr::new).collect();
+    use super::windows_command::{NpmShim, batch_command_line, npm_shim};
+    use std::{fs::File, io::Read};
+
+    let lookup = Search::new(env);
+    let path = lookup.resolve(executable, cwd)?;
     let env = env.map(|map| {
         map.iter()
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect::<Vec<_>>()
     });
-    spawn(&path, &args, cwd, env.as_deref(), &[])
+    let env = env.as_deref();
+    let mut argv: Vec<_> = args.iter().map(OsStr::new).collect();
+    if !path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"))
+    {
+        return spawn(&path, &argv, cwd, env, &[]);
+    }
+
+    // Bound the read: large or non-UTF-8 batch scripts are not npm shims.
+    const SHIM_LIMIT: u64 = 16 * 1024;
+    let mut text = String::new();
+    if File::open(&path)?
+        .take(SHIM_LIMIT + 1)
+        .read_to_string(&mut text)
+        .is_ok()
+        && text.len() as u64 <= SHIM_LIMIT
+        && let Some(shim) = npm_shim(&text)
+        && let Some(dir) = path.parent()
+    {
+        match shim {
+            NpmShim::Exe(exe) => return spawn(&dir.join(exe), &argv, cwd, env, &[]),
+            NpmShim::Node(script) => {
+                let script = dir.join(script);
+                let node = dir.join("node.exe");
+                let node = if node.is_file() {
+                    node
+                } else {
+                    lookup.resolve("node.exe", cwd)?
+                };
+                argv.insert(0, script.as_os_str());
+                return spawn(&node, &argv, cwd, env, &[]);
+            }
+        }
+    }
+
+    let command = dunce::simplified(&path)
+        .to_str()
+        .and_then(|path| batch_command_line(path, args))
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Batch file path or argument cannot be passed safely to cmd.exe",
+            )
+        })?;
+    spawn_command(&system_shell()?, wide(OsStr::new(&command))?, cwd, env, &[])
 }
 
 #[cfg(feature = "local-runtime")]
-fn executable_path(
-    executable: &str,
-    cwd: Option<&Path>,
-    env: Option<&std::collections::HashMap<String, String>>,
-) -> io::Result<std::path::PathBuf> {
-    let path = Path::new(executable);
-    let file = if path.extension().is_none() {
-        path.with_extension("exe")
-    } else {
-        path.to_owned()
-    };
-    if file.is_absolute() {
-        return Ok(file);
+struct Search {
+    path: Option<std::ffi::OsString>,
+    pathext: Option<std::ffi::OsString>,
+}
+
+#[cfg(feature = "local-runtime")]
+impl Search {
+    fn new(env: Option<&std::collections::HashMap<String, String>>) -> Self {
+        let read = |name| match env {
+            Some(env) => env
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                .map(|(_, value)| value.into()),
+            None => std::env::var_os(name),
+        };
+        Self {
+            path: read("PATH"),
+            pathext: read("PATHEXT"),
+        }
     }
-    if path.components().count() != 1 {
-        return Ok(cwd
-            .map_or(std::env::current_dir()?, Path::to_owned)
-            .join(file));
-    }
-    let search = match env {
-        Some(env) => env
+
+    fn resolve(&self, executable: &str, cwd: Option<&Path>) -> io::Result<std::path::PathBuf> {
+        let path = Path::new(executable);
+        if path.is_absolute() || path.components().count() != 1 {
+            let file = if path.extension().is_none() {
+                path.with_extension("exe")
+            } else {
+                path.to_owned()
+            };
+            return if file.is_absolute() {
+                Ok(file)
+            } else {
+                let cwd = match cwd {
+                    Some(dir) => std::path::absolute(dir)?,
+                    None => std::env::current_dir()?,
+                };
+                Ok(cwd.join(file))
+            };
+        }
+        let dirs = self
+            .path
             .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case("PATH"))
-            .map(|(_, value)| value.into()),
-        None => std::env::var_os("PATH"),
-    };
-    search
-        .iter()
-        .flat_map(std::env::split_paths)
-        .filter(|dir| dir.is_absolute())
-        .map(|dir| dir.join(&file))
-        .find(|candidate| candidate.is_file())
+            .flat_map(std::env::split_paths)
+            .filter(|dir| dir.is_absolute());
+        super::windows_command::find_program(
+            path,
+            dirs,
+            self.pathext.as_deref().and_then(OsStr::to_str),
+            Path::is_file,
+        )
         .ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::NotFound,
                 format!("Program not found: {executable}"),
             )
         })
+    }
+}
+
+#[cfg(feature = "local-runtime")]
+fn system_shell() -> io::Result<std::path::PathBuf> {
+    use std::{ffi::OsString, os::windows::ffi::OsStringExt};
+    use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
+
+    // Use the system cmd.exe even when the caller supplied a custom PATH.
+    let mut directory = [0; 260];
+    // SAFETY: The buffer has room for the declared number of UTF-16 units.
+    let len =
+        unsafe { GetSystemDirectoryW(directory.as_mut_ptr(), directory.len() as u32) } as usize;
+    check(len != 0)?;
+    if len >= directory.len() {
+        return Err(io::Error::other(
+            "Windows system directory exceeds MAX_PATH",
+        ));
+    }
+    Ok(Path::new(&OsString::from_wide(&directory[..len])).join("cmd.exe"))
 }
 
 fn check(success: bool) -> io::Result<()> {
