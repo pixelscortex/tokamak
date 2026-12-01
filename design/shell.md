@@ -140,8 +140,12 @@ so changes confirmed as this window's edits do not get a second notice.
 
 When a changed caller-action build does not match the desktop Runner's copy,
 the notice stays until dismissed and offers **Open Plugins**. A reported
-incompatible artifact format or host API says to update Tokamaq. The notice
-sits over the stage or panel and does not change their layout.
+incompatible artifact format or host API says to update Tokamaq; a missing
+or different build says "Install this server's build in Plugins settings."
+The desktop app also makes this check once on connecting to another server,
+because signing in installs nothing on the machine. There is one such notice
+per kind of problem: a later one replaces it. The notice sits over the stage
+or panel and does not change their layout.
 
 ## Parts it offers
 

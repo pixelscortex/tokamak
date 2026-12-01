@@ -106,7 +106,7 @@ function runnerNotices(problems: Map<string, Problem>, openPlugins: () => void):
     const help =
       problem === "update-app"
         ? `Update Tokamaq to use ${one ? "it" : "them"}.`
-        : "Check the builds in Plugins settings.";
+        : `Install this server’s ${one ? "build" : "builds"} in Plugins settings.`;
     return [
       {
         // One notice per kind of problem: a later change replaces it instead of stacking a copy.
@@ -184,7 +184,22 @@ export function observePluginNotices(options: NoticeOptions): void {
     if (!current.revision || current === previous) return;
     const before = previous;
     previous = current;
-    if (!before) return;
+    if (!before) {
+      // Signing in installs nothing here, so say once which of the server's
+      // plugins this machine's Runner cannot run yet.
+      const read = options.remoteRunner;
+      if (read)
+        queue = queue.then(async () => {
+          const local = await read(closed.signal);
+          if (!local || closed.signal.aborted) return;
+          const candidates = current.plugins
+            .filter((next) => next.entries.local)
+            .map((next) => ({ id: next.plugin.id, next, name: next.plugin.name || next.plugin.id }));
+          runnerNotices(mismatches(candidates, local), options.openPlugins).forEach(show);
+        });
+      queue = queue.catch(() => {});
+      return;
+    }
     queue = queue.then(async () => {
       if (closed.signal.aborted) return;
       const batch = await readNotices(before, current, options, closed.signal);

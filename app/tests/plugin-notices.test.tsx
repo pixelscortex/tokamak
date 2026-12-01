@@ -101,3 +101,15 @@ test("a Runner that rejects the new build gets an update notice with a Plugins a
     view.dispose();
   }
 });
+
+test("a machine without the server's builds is told so on connect", async () => {
+  const withLocal = { ...chat, entries: { local: { entry: "index.js", code: "index.js" } } };
+  const view = mount(catalog("first", withLocal), { local: catalog("local") });
+  try {
+    expect(await screen.findByText("Chat can’t run on this machine")).toBeTruthy();
+    expect(screen.getAllByText("Install this server’s build in Plugins settings.").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Chat was added")).toBeNull();
+  } finally {
+    view.dispose();
+  }
+});
