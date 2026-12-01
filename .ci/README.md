@@ -1,6 +1,9 @@
 # CI and unsigned release
 
-All CI runs in GitHub Actions, on Depot's runners. `.github/workflows/ci.yml` runs
+All CI runs in GitHub Actions, on Depot's runners by default. To move a platform to
+other runners without a code change, set the repository variable `RUNNER_LINUX`,
+`RUNNER_LINUX_ARM`, `RUNNER_MAC` or `RUNNER_WINDOWS` to a runner label (for example
+`ubuntu-24.04`); delete the variable to return to Depot. `.github/workflows/ci.yml` runs
 two fast jobs on every PR, `lint` and `typescript`. The `rust` job is started by hand only for now
 (Actions → CI → Run workflow). `.ci/check.sh` holds their commands:
 
