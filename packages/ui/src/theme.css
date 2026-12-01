@@ -395,3 +395,12 @@
     outline: none;
   }
 }
+
+@utility toast-position {
+  width: calc(100% - 2 * var(--spacing-4));
+  bottom: calc(var(--spacing-4) + var(--keyboard-inset, 0px));
+}
+
+@utility toast-swipe {
+  translate: var(--toast-swipe-x, 0px) var(--toast-swipe-y, 0px);
+}

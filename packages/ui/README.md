@@ -21,4 +21,7 @@ Primitives are built on `@ui-sdk/solid`. Single elements:
 - `Switch`: 28 × 16, on or off; toggles with click, Space and Enter
 
 Namespaces (several parts): `Collapsible`, `Command`, `Dialog`, `Menu`,
-`Resizable`, `RowList`, `Select`, `Tabs`, `Tooltip`.
+`Resizable`, `RowList`, `Select`, `Tabs`, `Toast`, `Tooltip`.
+
+Use `Toast.toast("Changes saved")` from a plugin view. The shell mounts the
+shared `Toast.Region`; a standalone window can mount its own.

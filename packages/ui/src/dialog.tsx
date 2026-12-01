@@ -59,14 +59,15 @@ export function Backdrop(props: Classed<typeof Base.DialogBackdrop>) {
   );
 }
 
-export function Content(props: Classed<typeof Base.DialogContent>) {
+export function Content(props: Classed<typeof Base.DialogContent> & { variant?: "palette" }) {
   return (
     <Base.DialogContent
-      {...omit(props, "class")}
+      {...omit(props, "class", "variant")}
       class={cn(
-        // The library renders a plain element, not a native modal: place and stack it here.
-        "fixed inset-0 z-50 m-auto flex h-fit max-h-dvh w-full max-w-dialog flex-col gap-2 overflow-auto rounded-lg border-0",
-        "surface-stage p-6 inset-ring inset-ring-edge backdrop:bg-window/70",
+        "fixed z-50 flex w-full max-w-dialog flex-col border-0 inset-ring inset-ring-edge",
+        props.variant === "palette"
+          ? "inset-x-0 top-16 bottom-auto mx-auto max-h-3/4 overflow-hidden rounded-md surface-card p-1 backdrop:bg-transparent data-ending-style:pointer-events-none"
+          : "inset-0 m-auto h-fit max-h-dvh gap-2 overflow-auto rounded-lg surface-stage p-6 backdrop:bg-window/70",
         "transition duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0",
         props.class,
       )}

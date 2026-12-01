@@ -124,6 +124,25 @@ own: a repository is typed by the owner or comes from a plugin's recorded
   band, and a red line for any failed read, install, remove or reveal,
   in the server's words when it sent some.
 
+### Plugin change notices
+
+The shell mounts one `Toast.Region` beside its dialogs so notices are available on
+every page, and plugins can use the same region through `@tokamaq/ui`. Up to
+three stage panels stack at the bottom right, above the window edge. They use
+the dialog radius and quiet edge, row text and ink tokens. Each panel has a
+dismiss button. Announcements do not move focus; F6 reaches the notices.
+Ordinary notices stay for six seconds, pausing while hovered or focused.
+
+After the first catalog for a connection, each reload groups additions,
+updates and removals by kind. One plugin is named in the title; several get a
+count in the title and their names underneath. Settings shows its own results,
+so changes confirmed as this window's edits do not get a second notice.
+
+When a changed caller-action build does not match the desktop Runner's copy,
+the notice stays until dismissed and offers **Open Plugins**. A reported
+incompatible artifact format or host API says to update Tokamaq. The notice
+sits over the stage or panel and does not change their layout.
+
 ## Parts it offers
 
 Plugins place content with regions from `@tokamaq/sdk/client`, inside a `view`:
@@ -198,7 +217,7 @@ edges (4 px when the panel is open).
 `Avatar`, `Button` (`quiet` on the unreachable band, `bare` for a tab's close
 mark), `Dialog`, `Icon`, `icons`, `Kbd`, `Menu`, `Resizable`, `Row` (button
 form: the tabs as `variant="tab"`, the welcome choices, recent servers),
-`ScrollArea`, `StatusIcon`, `Tooltip`; its own `Control` (32 px ghost icon
+`ScrollArea`, `StatusIcon`, `Toast`, `Tooltip`; its own `Control` (32 px ghost icon
 button with a tooltip and keys) and `Notice`.
 
 ## Open questions
