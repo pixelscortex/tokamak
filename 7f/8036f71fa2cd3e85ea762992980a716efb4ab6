@@ -1,0 +1,21 @@
+packages/worker/src/windows.rs
+  s_5ae574a305341e::t_cd76ddd33ce5c4 256,302,317-320,343-348
+packages/worker/src/windows_command.rs
+  s_5ae574a305341e::t_4d4f7c64041d89 41-47,63-75,206-234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7f8036f71fa2cd3e85ea762992980a716efb4ab6",
+  "prompts": {},
+  "sessions": {
+    "s_5ae574a305341e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "636e0820-6154-41ec-98eb-13f717a1d3fb",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
