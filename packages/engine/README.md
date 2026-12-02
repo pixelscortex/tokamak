@@ -101,7 +101,7 @@ No cross-thread JS feature is enabled.
 
 Errors distinguish invalid input, overload, closed workers, load/call timeout,
 engine failure, and JS exceptions. JS messages and stacks are retained; generated
-`tokamak-bundle.js` frames are translated with the bundle's Source Map v3 map,
+`tokamaq-bundle.js` frames are translated with the bundle's Source Map v3 map,
 normalizing its UTF-8 byte columns to Source Map v3 UTF-16 columns. QuickJS-NG
 0.16.2 has mixed column origins: normal lexer locations are zero-based on line 1
 (clamped to one) and one-based after LF, while parser errors and `TOK_IDENT`'s

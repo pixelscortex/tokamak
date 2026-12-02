@@ -1,6 +1,6 @@
 # wiki
 
-The Tokamak docs site: a landing page, the docs, and the SDK API reference.
+The Tokamaq docs site: a landing page, the docs, and the SDK API reference.
 It is a [Fumapress](https://press.fumadocs.dev) app (Fumadocs on Waku and Vite)
 and builds to plain static files.
 

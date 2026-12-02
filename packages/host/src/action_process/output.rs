@@ -6,7 +6,7 @@ use std::{
 
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
-use tokamak_worker::WORKER_FRAME_BYTES;
+use tokamaq_worker::WORKER_FRAME_BYTES;
 use tokio::sync::mpsc;
 
 const QUEUE_BYTES: usize = 4 * WORKER_FRAME_BYTES;

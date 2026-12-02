@@ -15,14 +15,14 @@ fi
 proto run bun -- run --cwd app tauri build --no-sign --bundles app
 output="$PWD/.ci-results/macos-arm64"
 mkdir -p "$output"
-rm -rf "$output/Tokamak.app"
-ditto target/release/bundle/macos/Tokamak.app "$output/Tokamak.app"
-ditto -c -k --sequesterRsrc --keepParent "$output/Tokamak.app" "$output/Tokamak-macos-arm64.zip"
+rm -rf "$output/Tokamaq.app"
+ditto target/release/bundle/macos/Tokamaq.app "$output/Tokamaq.app"
+ditto -c -k --sequesterRsrc --keepParent "$output/Tokamaq.app" "$output/Tokamaq-macos-arm64.zip"
 bash .ci/check.sh cloud-graph
 moon run workspace:build-release
-tar -czf "$output/server-macos-arm64.tar.gz" -C target/cloud/release tokamak-server tokamak-plugin-host
+tar -czf "$output/server-macos-arm64.tar.gz" -C target/cloud/release tokamaq-server tokamaq-plugin-host
 (
   cd "$output"
-  shasum -a 256 Tokamak-macos-arm64.zip server-macos-arm64.tar.gz > SHA256SUMS.txt
+  shasum -a 256 Tokamaq-macos-arm64.zip server-macos-arm64.tar.gz > SHA256SUMS.txt
 )
-wc -c "$output/Tokamak-macos-arm64.zip" "$output/server-macos-arm64.tar.gz"
+wc -c "$output/Tokamaq-macos-arm64.zip" "$output/server-macos-arm64.tar.gz"

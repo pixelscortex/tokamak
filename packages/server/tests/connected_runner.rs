@@ -14,7 +14,7 @@ fn an_outbound_runner_serves_the_callers_actions_and_recovers_after_connection_l
             "--",
             "packages/server/tests/connected-runner.mjs",
         ])
-        .arg(env!("CARGO_BIN_EXE_tokamak-server"))
+        .arg(env!("CARGO_BIN_EXE_tokamaq-server"))
         .arg(local_runtime::runner())
         .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .output()

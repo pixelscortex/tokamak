@@ -1,16 +1,17 @@
 # Plugin host
 
-On macOS and Linux, the plugin process runs caller actions and the action
-process runs server actions. Both use QuickJS. On Windows, these calls report
-“Plugin code is not supported on Windows yet.” See the SDK's
+On macOS, Linux and Windows, the plugin process runs caller actions and the
+action process runs server actions. Both use QuickJS. See the SDK's
 [plugin process and action process guide](../sdk/README.md#plugin-process-and-action-process)
 for compatibility.
-The Runner looks for `tokamak-plugin-host` next to its executable. For development, run
-`cargo build --locked -p tokamak-plugin-host` and set `TOKAMAK_PLUGIN_HOST`
+The Runner looks for `tokamaq-plugin-host` next to its executable. For development, run
+`cargo build --locked -p tokamaq-plugin-host` and set `TOKAMAQ_PLUGIN_HOST`
 if the executable lives elsewhere.
 
-Bun bundles the shared SDK dispatcher at build time. The Runner starts the host in its own process group
-with a guardian. The host kills that group on stdin EOF or shutdown.
+Bun bundles the shared SDK dispatcher at build time. On macOS and Linux the
+Runner starts the host in its own process group with a guardian. The host kills
+the group on stdin EOF or shutdown. On Windows the Runner uses a job object
+that kills the host and its descendants when the Runner closes the job handle.
 
 The host accepts up to 128 concurrent local calls and uses back-pressure
 when its input queue fills. A local call has no wall-clock limit. Cancelling
@@ -55,8 +56,8 @@ of at least 60 seconds resets the delay. Routed calls fail immediately during
 that delay so a lookup can continue with other providers. Reload retires changed builds; unchanged local bytes reuse the existing process.
 
 Caller actions can start up to 256 live programs per host with `proc` and
-`withPrograms`. Programs get their own process groups. On macOS and Linux a
-guardian in each group watches a private pipe held by the host. Closing it
+`withPrograms`. On macOS and Linux, each program gets its own process group.
+A guardian in each group watches a private pipe held by the host. Closing it
 sends TERM to the group. The guardian exits as soon as no live programs remain.
 Groups that are still running get up to two seconds to shut down before KILL.
 The pipe closes even when the host is killed with SIGKILL. Force stop sends
@@ -79,21 +80,36 @@ The cap prevents plugins that write
 faster than the program reads from growing the queue without bound.
 
 The QuickJS heap defaults to 256 MiB. Override it with the positive integer
-`TOKAMAK_PLUGIN_HOST_HEAP_MIB`. The launcher passes that setting to the host.
+`TOKAMAQ_PLUGIN_HOST_HEAP_MIB`. The launcher passes that setting to the host.
 A reportable allocation failure is returned to its invocation. If memory
 runs so low that QuickJS cannot run the rejection handler, the call can
 still be cancelled. Process exit fails outstanding calls, and the next call
 starts a new process.
 
-Caller actions get `process.platform` (`darwin` or `linux`), an empty
+Caller actions get `process.platform` (`darwin`, `linux` or `win32`), an empty
 `process.versions` (no `node` entry), and `process.env`, an ordinary object
 with a snapshot of the short launch environment. Setting `process.env.X`
 changes only the snapshot. Pass `env` to `ctx.proc` to set a program's environment.
 
+On Windows, `ctx.proc` searches PATH for bare program names, trying `.exe`
+first in each folder, then the remaining PATHEXT extensions (default:
+`.COM;.EXE;.BAT;.CMD`). Each new plugin process gets the Runner's inherited PATH
+followed by current machine and user PATH entries from the registry and
+per-user fallback folders, including `%APPDATA%\npm`. This lets the picker
+and turns use the normal Git for Windows and npm agent installs in place.
+A caller that supplies its own environment controls the search PATH.
+
+Recognized npm shims start their Node script or native target directly. Other
+`.cmd` and `.bat` files run through the system command interpreter; arguments
+that cannot safely be passed to it are rejected. Stopping a program closes its
+job and ends its process tree; there is no Unix signal grace period.
+
 The filesystem module supports Node-style error codes and string, file URL
 and byte-array paths. `cp` copies symlinks by default and supports
 `dereference`, `recursive`, `force`, `errorOnExist` and
-`preserveTimestamps`. It does not support `filter` or `verbatimSymlinks`.
+`preserveTimestamps`. It does not support `filter` or `verbatimSymlinks`. On Windows, byte-array paths
+must be UTF-8, permissions use the read-only attribute, and changing file
+ownership is unsupported.
 The host supplies up to 4,096 live timers and immediates with `ref()` and
 `unref()` handles (both are no-ops). Immediates have their own scheduler step
 after pending promise jobs and arrived input. Its console supports common Node formatting, traces and
@@ -112,8 +128,8 @@ The cloud Server ships the same executable name built with
 host. The local dispatcher, filesystem modules, program launcher and JavaScript
 `process` global aren't compiled into it.
 
-When QuickJS is selected, the server looks for `tokamak-plugin-host`
-at startup, next to its executable unless `TOKAMAK_PLUGIN_HOST` overrides that
+When QuickJS is selected, the server looks for `tokamaq-plugin-host`
+at startup, next to its executable unless `TOKAMAQ_PLUGIN_HOST` overrides that
 path. It starts one action process in `--actions` mode on the first action call.
 The action process has no file or program capability.
 
@@ -147,7 +163,7 @@ calls in the action process. Action JavaScript does not expose the server
 process itself to such a bug. The server still authorizes database, identity,
 and other host operations.
 
-The heap limit defaults to 64 MiB per call; set `TOKAMAK_ACTION_HEAP_MIB` to a
+The heap limit defaults to 64 MiB per call; set `TOKAMAQ_ACTION_HEAP_MIB` to a
 positive integer to change it. The process-wide worst case is 128 running calls
 times the per-call limit (8 GiB by default), reached only if every call fills
 its heap. On Linux the allocator may keep some freed memory per thread.

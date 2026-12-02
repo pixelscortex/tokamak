@@ -1,3 +1,4 @@
+import { clientEntry } from "./client-entry.mjs";
 import { readDescriptor } from "./plugin-descriptor.ts";
 import { Visibility } from "../src/visibility.ts";
 // One import policy for the SDK's Bun bundles and the public Vite builder.
@@ -17,7 +18,13 @@ import { isBuiltin } from "node:module";
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { windowStateModule } from "../src/window-state-protocol.ts";
 import { isInternalReferenceModule, isServerModule, isServerRoot, serverDirectory } from "./server-files.mjs";
-import { generated, definitionInfo, pluginCompilerOptions, runtimeExportNames } from "./plugin-compiler.mjs";
+import {
+  generated,
+  definitionInfo,
+  pluginCompilerOptions,
+  runtimeExportNames,
+  serverConfigPath,
+} from "./plugin-compiler.mjs";
 
 import { contractDeclarations, contractPlacementMigration, importedContractEntry } from "./contracts.mjs";
 
@@ -43,11 +50,11 @@ function canonical(file) {
 // resolve it by a tsconfig alias to its source instead of through node_modules.
 const sdkRoot = canonical(resolve(import.meta.dirname, ".."));
 const excluded =
-  /(?:^|\/)(?:node_modules|dist|tests|__tests__|\.tokamak)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/;
-const windowSdk = ["@tokamak/sdk/client", windowStateModule];
+  /(?:^|\/)(?:node_modules|dist|tests|__tests__|\.tokamaq)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/;
+const windowSdk = ["@tokamaq/sdk/client", windowStateModule];
 
 function assertWindowImport(path, id) {
-  if (id === windowStateModule || id === "@tokamak/sdk/window-state-host")
+  if (id === windowStateModule || id === "@tokamaq/sdk/window-state-host")
     throw new Error(`Window state runtime imports are reserved for the plugin build: ${path}`);
 }
 
@@ -64,9 +71,8 @@ export function featurePluginRoot(folder) {
       : folder;
 }
 
-function configuration(file) {
-  const path = ts.findConfigFile(dirname(file), ts.sys.fileExists);
-  if (!path) return { options: {} };
+function configuration(file, root) {
+  const path = serverConfigPath(dirname(file), root);
   const config = ts.readConfigFile(path, ts.sys.readFile);
   return ts.parseJsonConfigFileContent(config.config, ts.sys, dirname(path));
 }
@@ -90,18 +96,10 @@ export function assertPluginResolution(root, importer, id, target, packageImport
   const owner = pluginOwner(target);
   if (owner && canonical(owner) !== root) throw diagnostic(importer, id, target);
   if (!inside(root, canonical(importer))) return; // ordinary package-internal dependency
-  if (/^@tokamak\/sdk(?:\/|$)/.test(id) && inside(sdkRoot, target)) return;
+  if (/^@tokamaq\/sdk(?:\/|$)/.test(id) && inside(sdkRoot, target)) return;
   if (inside(root, target)) return;
   if (packageImport) return;
   throw diagnostic(importer, id, target);
-}
-
-export function clientEntry(root) {
-  for (const entry of ["src/client/api.ts", "src/client/api.tsx", "src/client/main.tsx", "src/main.tsx"]) {
-    const file = resolve(root, entry);
-    if (existsSync(file)) return file;
-  }
-  return resolve(root, existsSync(resolve(root, "src/client")) ? "src/client/main.tsx" : "src/main.tsx");
 }
 
 function provider(root, id) {
@@ -125,7 +123,7 @@ function provider(root, id) {
 }
 
 function publicReferences(folder, entry) {
-  const options = pluginCompilerOptions(folder, configuration(entry).options);
+  const options = pluginCompilerOptions(folder, configuration(entry, folder).options);
   const backend = serverDirectory(folder);
   const authored = ts.sys
     .readDirectory(backend, [".ts"])
@@ -188,11 +186,11 @@ export function pluginReferenceSource(root, id, { publicOnly = false } = {}) {
   const target = provider(root, id);
   if (target.side === "tables")
     return tableReferenceSource(
-      tableReferences(target.folder, target.id, configuration(target.entry).options),
+      tableReferences(target.folder, target.id, configuration(target.entry, target.folder).options),
     );
   if (target.side === "contracts")
     return (
-      'import { contractReference } from "@tokamak/sdk/internal/contracts";\n' +
+      'import { contractReference } from "@tokamaq/sdk/internal/contracts";\n' +
       contractDeclarations(target.entry)
         .map(
           ({ exported, name, on, dataMethods }) =>
@@ -216,7 +214,7 @@ export function pluginReferenceSource(root, id, { publicOnly = false } = {}) {
     ),
   );
   return (
-    'import { createApi } from "@tokamak/sdk";\n' +
+    'import { createApi } from "@tokamaq/sdk";\n' +
     `const references = createApi(${JSON.stringify(target.id)}, ${JSON.stringify(Object.keys(kinds))}, ${JSON.stringify(kinds)}, ${JSON.stringify(points)});\n` +
     `export const internal = createApi(${JSON.stringify(target.id)}, ${JSON.stringify(internalRefs.map(([module, method]) => `${module}:${method}`))}, ${JSON.stringify(kinds)}, ${JSON.stringify(points)});\n` +
     refs
@@ -236,7 +234,11 @@ function declarePlugin(root, id, declared, depends, tableOwners) {
   const path = resolve(generated(root), target.id, `${target.side}.d.ts`);
   mkdirSync(dirname(path), { recursive: true });
   if (target.side === "tables") {
-    const tables = tableReferences(target.folder, target.id, configuration(target.entry).options);
+    const tables = tableReferences(
+      target.folder,
+      target.id,
+      configuration(target.entry, target.folder).options,
+    );
     writeFileSync(path, tableDeclarations(target.id, tables, Object.hasOwn(depends ?? {}, target.id)));
     return;
   }
@@ -259,10 +261,10 @@ function declarePlugin(root, id, declared, depends, tableOwners) {
   const { refs, imports, internal } = publicReferences(target.folder, target.entry);
   const aliases = [];
   const referenceType = ([module, method, , kind, source, points], type = "ReferenceFromDefinition") =>
-    `import("@tokamak/sdk").${type}<typeof import(${JSON.stringify(source)})[${JSON.stringify(method)}], ${JSON.stringify(target.id)}> & { readonly [functionName]: ${JSON.stringify(`${target.id}/${module}:${method}`)} }${pointReferenceTypes(points, kind, target.id, `${target.id}/${module}:${method}`, aliases)}`;
+    `import("@tokamaq/sdk").${type}<typeof import(${JSON.stringify(source)})[${JSON.stringify(method)}], ${JSON.stringify(target.id)}> & { readonly [functionName]: ${JSON.stringify(`${target.id}/${module}:${method}`)} }${pointReferenceTypes(points, kind, target.id, `${target.id}/${module}:${method}`, aliases)}`;
   const qualify = (type) =>
     tableOwners.has(target.id)
-      ? `import("@tokamak/sdk").QualifiedPluginApi<${JSON.stringify(target.id)}, ${type}>`
+      ? `import("@tokamaq/sdk").QualifiedPluginApi<${JSON.stringify(target.id)}, ${type}>`
       : type;
   const internalTree = {};
   for (const ref of internal) {
@@ -285,7 +287,7 @@ function declarePlugin(root, id, declared, depends, tableOwners) {
     `// Generated public plugin types. Runtime imports use references or the client registry.\n` +
       (target.side === "client"
         ? `export * from ${entry};\n`
-        : 'import { functionName } from "@tokamak/sdk";\n' +
+        : 'import { functionName } from "@tokamaq/sdk";\n' +
           `export type * from ${entry};\n` +
           aliases.join("") +
           `type PublicApi = ${publicApi};\n` +
@@ -338,7 +340,7 @@ export function checkPluginImports(root, depends = readDescriptor(root)?.depends
   const tableOwners = new Set();
   function checkFile(path) {
     const parsed = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
-    const options = configuration(path).options;
+    const options = configuration(path, root).options;
     const program = needsMigrationChecker(parsed)
       ? ts.createProgram([path], pluginCompilerOptions(root, options))
       : undefined;
@@ -346,7 +348,7 @@ export function checkPluginImports(root, depends = readDescriptor(root)?.depends
     const checker = program?.getTypeChecker();
     function check(id) {
       assertWindowImport(path, id);
-      if (id.startsWith("@tokamak/sdk/internal/"))
+      if (id.startsWith("@tokamaq/sdk/internal/"))
         throw new Error(`Internal SDK imports are reserved for the plugin build: ${path}`);
       if (/^src\/(?:server|local)\//.test(relative(root, path).split(sep).join("/")))
         assertWindowSide(path, id);
@@ -397,7 +399,7 @@ export function checkPluginImports(root, depends = readDescriptor(root)?.depends
       if (
         !ts.isImportDeclaration(node) ||
         !ts.isStringLiteralLike(node.moduleSpecifier) ||
-        node.moduleSpecifier.text !== "@tokamak/sdk"
+        node.moduleSpecifier.text !== "@tokamaq/sdk"
       )
         continue;
       const bindings = node.importClause?.namedBindings;
@@ -437,7 +439,7 @@ export function checkPluginImports(root, depends = readDescriptor(root)?.depends
           .getProperty("action")
           ?.declarations?.some(
             (declaration) =>
-              declaration.parent?.name?.text === "TokamakClient" &&
+              declaration.parent?.name?.text === "TokamaqClient" &&
               inside(sdkRoot, declaration.getSourceFile().fileName),
           );
         const unknownClient =
@@ -534,8 +536,8 @@ export function bunPluginReferences(root, options) {
   return {
     name: "plugin-references",
     setup(build) {
-      build.onResolve({ filter: /^@tokamak\/sdk$/ }, ({ importer }) => {
-        if (importer.startsWith("plugin:")) return { path: Bun.resolveSync("@tokamak/sdk", root) };
+      build.onResolve({ filter: /^@tokamaq\/sdk$/ }, ({ importer }) => {
+        if (importer.startsWith("plugin:")) return { path: Bun.resolveSync("@tokamaq/sdk", root) };
       });
       build.onResolve({ filter: /^plugin:/ }, ({ path, importer }) => {
         const restricted =
@@ -580,8 +582,8 @@ export function bunPluginBoundary(root, { publicOnly = false } = {}) {
           target,
           bare &&
             Boolean(
-              ts.resolveModuleName(path, importer, configuration(importer).options, ts.sys).resolvedModule
-                ?.isExternalLibraryImport,
+              ts.resolveModuleName(path, importer, configuration(importer, root).options, ts.sys)
+                .resolvedModule?.isExternalLibraryImport,
             ),
         );
       });

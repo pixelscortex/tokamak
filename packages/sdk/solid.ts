@@ -14,7 +14,7 @@ import {
   type ContextProviderComponent,
 } from "solid-js";
 import type { FunctionReference } from "./src/api";
-import type { TokamakClient } from "./src/client";
+import type { TokamaqClient } from "./src/client";
 import { authCaller } from "./src/auth";
 import type { AuthContext, Device, User } from "./src/functions";
 
@@ -25,7 +25,7 @@ export interface QueryState<T> {
 }
 
 export function useQuery<A, R>(
-  client: TokamakClient,
+  client: TokamaqClient,
   reference: FunctionReference<"query", A, R>,
   args: Accessor<NoInfer<A>>,
 ): QueryState<R> {
@@ -61,10 +61,10 @@ export function useQuery<A, R>(
 }
 
 type LiveCaller = User & { readonly device: Device };
-const ConnectedClient = createContext<TokamakClient | null>(null);
+const ConnectedClient = createContext<TokamaqClient | null>(null);
 const CallerContext = createContext<() => LiveCaller>();
 
-const ClientProvider: ContextProviderComponent<TokamakClient> = (props) => {
+const ClientProvider: ContextProviderComponent<TokamaqClient> = (props) => {
   const owner = getOwner();
   const client = props.value;
   let caller: LiveCaller | undefined;
@@ -86,7 +86,7 @@ const ClientProvider: ContextProviderComponent<TokamakClient> = (props) => {
 /** The shell supplies its already-connected client; plugins never own sockets. */
 // Copy Solid's context ID and default value so useContext still reads ConnectedClient.
 export const ClientContext = Object.assign(ClientProvider, ConnectedClient);
-export function useClient(): TokamakClient {
+export function useClient(): TokamaqClient {
   const client = useContext(ClientContext);
   if (!client) throw new Error("Plugin UI requires the shell client");
   return client;
@@ -100,7 +100,7 @@ export const auth = Object.freeze({
   },
 });
 
-function liveCaller(client: TokamakClient): LiveCaller {
+function liveCaller(client: TokamaqClient): LiveCaller {
   const state = useQuery(client, authCaller, () => ({}));
   // The subscription updates the memo when identity arrives. Until then,
   // Solid can show a loading fallback without inventing an id or role.

@@ -1,11 +1,11 @@
 //! The window answers host operations using its own workspace connection.
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(super) mod quickjs;
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use crate::artifact::client_env;
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use crate::artifact::quickjs_bundle;
 use axum::{
     extract::{
@@ -16,13 +16,13 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{MethodRouter, get},
 };
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{path::PathBuf, sync::Arc, time::Duration};
-use tokamak_worker::{WORKER_CAPACITY, WORKER_FRAME_BYTES};
+use tokamaq_worker::{WORKER_CAPACITY, WORKER_FRAME_BYTES};
 use tokio::sync::Semaphore;
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use tokio::{
     io::{AsyncRead, AsyncWrite, AsyncWriteExt},
     sync::mpsc,
@@ -35,11 +35,11 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) struct Local {
     stopping: CancellationToken,
     slots: Arc<Semaphore>,
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     pub(super) pool: quickjs::Pool,
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Artifact {
@@ -48,7 +48,7 @@ pub(super) struct Artifact {
     pub(super) code_hash: String,
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum Request {
@@ -78,10 +78,10 @@ enum Request {
 impl Local {
     pub(super) fn new(plugins: PathBuf, app_data: PathBuf) -> Self {
         let stopping = CancellationToken::new();
-        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
         let _ = (plugins, app_data);
         Self {
-            #[cfg(any(target_os = "macos", target_os = "linux"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             pool: quickjs::Pool::new(Arc::new(plugins), Arc::new(app_data), stopping.clone()),
             stopping,
             slots: Arc::new(Semaphore::new(WORKER_CAPACITY)),
@@ -96,7 +96,7 @@ impl Local {
         self.stopping.cancel();
         // Includes sockets upgraded but not yet running a worker.
         let _ = self.slots.acquire_many(WORKER_CAPACITY as u32).await;
-        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         self.pool.wait().await;
     }
 
@@ -105,7 +105,7 @@ impl Local {
         server: &Arc<server::Server>,
         workspace: &str,
     ) -> Result<(), server::Error> {
-        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         {
             let pool = self.pool.clone();
             let leases = Arc::new(quickjs::Leases::new(&pool, workspace.into()));
@@ -115,7 +115,7 @@ impl Local {
                 Box::pin(quickjs::action(pool.clone(), leases.clone(), action))
             })?;
         }
-        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
         let _ = (server, workspace);
         Ok(())
     }
@@ -147,7 +147,7 @@ async fn upgrade(State(local): State<Local>, ws: WebSocketUpgrade) -> Response {
         .into_response()
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 async fn connection(socket: &mut WebSocket, local: &Local) -> Result<(), String> {
     let started = async {
         let Some(Request::Start {
@@ -166,12 +166,12 @@ async fn connection(socket: &mut WebSocket, local: &Local) -> Result<(), String>
     quickjs::connection(socket, &local.pool, requested, workspace).await
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 async fn connection(_: &mut WebSocket, _: &Local) -> Result<(), String> {
-    tokamak_worker::require_plugin_platform(std::env::consts::OS).map_err(str::to_owned)
+    tokamaq_worker::require_plugin_platform(std::env::consts::OS).map_err(str::to_owned)
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 async fn stderr_tail(mut input: impl AsyncRead + Unpin) -> String {
     use std::collections::VecDeque;
     use tokio::io::AsyncReadExt;
@@ -195,7 +195,7 @@ async fn stderr_tail(mut input: impl AsyncRead + Unpin) -> String {
     text[text.ceil_char_boundary(text.len().saturating_sub(STDERR_BYTES))..].to_owned()
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 async fn receive(socket: &mut WebSocket) -> Result<Option<Request>, String> {
     loop {
         match socket.recv().await {
@@ -222,7 +222,7 @@ async fn send(socket: &mut WebSocket, message: Value) -> Result<(), String> {
     .map_err(|error| error.to_string())
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 async fn write(
     mut input: impl AsyncWrite + Unpin,
     mut outgoing: mpsc::Receiver<Vec<u8>>,

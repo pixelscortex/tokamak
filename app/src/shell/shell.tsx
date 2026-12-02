@@ -1,8 +1,8 @@
 import { createEffect, createSignal, onCleanup, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Outlet, type AnyRouter } from "@tanstack/solid-router";
-import { RegionProvider, ShortcutContext, usePageTitleValue, useRegionFilled } from "@tokamak/sdk/client";
-import { Button, icons } from "@tokamak/ui";
+import { RegionProvider, ShortcutContext, usePageTitleValue, useRegionFilled } from "@tokamaq/sdk/client";
+import { Button, Toast, icons } from "@tokamaq/ui";
 import { nameFromHost } from "../host/invite";
 import { checkAccess, reach } from "../host/reach";
 import { createServers, defaultServers, type Servers } from "../host/servers";
@@ -14,6 +14,7 @@ import { createNavigation } from "./navigation";
 import { shellPageList, shellPages } from "./pages";
 import { createSession, type Session } from "./session";
 import { createShortcuts, shortcutName } from "./shortcuts";
+import { PluginNotices } from "./plugin-notices";
 import { QuitDialog } from "./quit";
 import { SignInDialog } from "./sign-in";
 import { createTheme } from "./theme";
@@ -37,6 +38,7 @@ function Body(props: ShellProps): JSX.Element {
     routing: props.routing,
     server: () => servers.current().id,
     getEndpoint: () => servers.endpointOf(untrack(servers.current)),
+    remote: () => untrack(servers.current).kind === "remote",
     displayName: () => {
       const server = untrack(servers.current);
       return server.kind === "local" ? undefined : server.displayName;
@@ -47,7 +49,7 @@ function Body(props: ShellProps): JSX.Element {
       if (!answer.ok)
         return answer.kind === "no-answer"
           ? { reason: "Not answering." }
-          : { reason: "Something answered, but it isn't a Tokamak server." };
+          : { reason: "Something answered, but it isn't a Tokamaq server." };
       if ((await checkAccess(endpoint.http, endpoint.token ?? "", { timeout: 5_000 })) === "rejected")
         return { reason: "The server no longer accepts this device’s key.", needs: "token" };
       return undefined;
@@ -70,6 +72,8 @@ function Body(props: ShellProps): JSX.Element {
         </Show>
         <SignInDialog />
         <QuitDialog />
+        <Toast.Region />
+        <PluginNotices />
       </ShortcutContext>
     </ShellContext>
   );
@@ -120,7 +124,7 @@ export function createShellState(
   createEffect(
     () => pageTitle() ?? navigation.current()?.title,
     (name) => {
-      document.title = name ? `${name} · Tokamak` : "Tokamak";
+      document.title = name ? `${name} · Tokamaq` : "Tokamaq";
     },
   );
 

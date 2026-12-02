@@ -1,5 +1,5 @@
 // A real feature schema shared by backend authoring and generated API type tests.
-import { defineSchema, defineTable, v } from "@tokamak/sdk";
+import { defineSchema, defineTable, v } from "@tokamaq/sdk";
 
 export default defineSchema({
   tasks: defineTable({

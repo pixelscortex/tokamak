@@ -10,7 +10,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/solid-router";
-import { Region, RegionProvider } from "@tokamak/sdk/client";
+import { Region, RegionProvider } from "@tokamaq/sdk/client";
 import { createServers, type Servers } from "../src/host/servers";
 import type { PluginShell, PluginView } from "../src/plugins/views";
 import { Connect } from "../src/shell/connect/flow";
@@ -165,35 +165,35 @@ test("adding a server: address, connecting, a rejected then accepted token, your
 });
 
 test("a pasted invite carries its token: the chip shows and Verify asks for nothing", async () => {
-  network({ "https://tokamak-sam.up.railway.app": good });
-  localStorage.setItem("tokamak.servers", JSON.stringify({ servers: [], displayName: "Noor" }));
+  network({ "https://tokamaq-sam.up.railway.app": good });
+  localStorage.setItem("tokamaq.servers", JSON.stringify({ servers: [], displayName: "Noor" }));
   const user = userEvent.setup();
   const { servers, dispose } = mount({ start: "/connect" });
   try {
     const field = await screen.findByRole("textbox", { name: "Server address" });
     await user.click(field);
-    await user.paste(`https://tokamak-sam.up.railway.app/join#${good}`);
-    expect((field as HTMLInputElement).value).toBe("tokamak-sam.up.railway.app");
+    await user.paste(`https://tokamaq-sam.up.railway.app/join#${good}`);
+    expect((field as HTMLInputElement).value).toBe("tokamaq-sam.up.railway.app");
     expect(screen.getByRole("img", { name: "Invite token included" })).toBeTruthy();
     expect(screen.getByText("Your invite came with it, so you won't need to type it")).toBeTruthy();
     // The token belongs to the address it came with.
     await user.type(field, "x");
     expect(screen.queryByRole("img", { name: "Invite token included" })).toBeNull();
     await user.clear(field);
-    await user.paste(`https://tokamak-sam.up.railway.app/join#${good}`);
+    await user.paste(`https://tokamaq-sam.up.railway.app/join#${good}`);
     await user.keyboard("{Enter}");
 
     await waitFor(() => expect(within(step()).getByText("Made a secure connection")).toBeTruthy());
     await user.click(within(step()).getByRole("button", { name: "Continue" }));
     await screen.findByRole("heading", { name: "Is this the right place?" });
-    expect(within(step()).getByText("tokamak-sam")).toBeTruthy();
+    expect(within(step()).getByText("tokamaq-sam")).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Invite token" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Join" }));
 
     const name = await screen.findByRole("textbox", { name: "Your name" });
     expect((name as HTMLInputElement).value).toBe("Noor");
     expect(screen.getByText("The name you used before")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Open tokamak-sam" }));
+    await user.click(screen.getByRole("button", { name: "Open tokamaq-sam" }));
     flush();
     await waitFor(() => expect(servers().current()).toMatchObject({ token: good, displayName: "Noor" }));
   } finally {
@@ -255,7 +255,7 @@ test("Esc or the close control cancels without saving anything", async () => {
 
 test("the switcher lists servers with their keys, and ⌘2 switches and closes the old server's tabs", async () => {
   localStorage.setItem(
-    "tokamak.servers",
+    "tokamaq.servers",
     JSON.stringify({
       servers: [{ id: "sam", name: "Sam's server", address: "https://sam.example.app", token: good }],
     }),
@@ -320,15 +320,15 @@ test("an unreachable server never blocks the window", async () => {
 });
 
 test("a hosted window can still join with an invite from the sign-in dialog", async () => {
-  network({ "https://tokamak.example.app": good });
+  network({ "https://tokamaq.example.app": good });
   const user = userEvent.setup();
   const { session, servers, dispose } = mount({
-    origin: "https://tokamak.example.app",
+    origin: "https://tokamaq.example.app",
     connection: { state: "failed", reason: "This server needs an access token.", needs: "token" },
   });
   try {
     const band = await screen.findByRole("alert", { name: "Server unreachable" });
-    expect(band.textContent).toContain("tokamak needs you to sign in");
+    expect(band.textContent).toContain("tokamaq needs you to sign in");
     await user.click(await screen.findByRole("button", { name: "Use an invite" }));
     // The address is the page's own; the flow starts reaching it straight away.
     await waitFor(() => expect(within(step()).getByText("Found the server")).toBeTruthy());
@@ -336,7 +336,7 @@ test("a hosted window can still join with an invite from the sign-in dialog", as
     await user.type(screen.getByRole("textbox", { name: "Invite token" }), good);
     await user.click(screen.getByRole("button", { name: "Join" }));
     await user.type(await screen.findByRole("textbox", { name: "Your name" }), "Sam");
-    await user.click(screen.getByRole("button", { name: "Open tokamak" }));
+    await user.click(screen.getByRole("button", { name: "Open tokamaq" }));
     expect(session.retries).toBe(1);
     flush();
     expect(servers().list()).toEqual([expect.objectContaining({ id: "origin", token: good })]);

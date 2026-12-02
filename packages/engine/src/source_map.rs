@@ -1,7 +1,7 @@
 //! Translate only our bundle's stack frames; host and unrelated scripts keep
 //! their own locations. Source maps are build metadata, never executable code.
 
-pub(crate) const BUNDLE_NAME: &str = "tokamak-bundle.js";
+pub(crate) const BUNDLE_NAME: &str = "tokamaq-bundle.js";
 
 pub(crate) fn remap_named(stack: &str, bundle: &crate::Bundle, parser: bool, name: &str) -> String {
     stack

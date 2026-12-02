@@ -11,7 +11,7 @@ import {
   type ClientTransport,
   type JsonValue,
   type LocalTransport,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 import { declaresAccessTo } from "../../sdk/src/plugin";
 import { WORKER_CAPACITY, WORKER_FRAME_BYTES } from "../../sdk/src/worker-limits";
 
@@ -92,6 +92,7 @@ type WindowInvocation = {
     points?: Record<string, { hooks: { owner: string; name: string; before: boolean }[] }>;
   };
 };
+type WindowDispatch = { destination: "result"; value: JsonValue } | WindowInvocation;
 type WorkerCallContext = {
   continuation?: Continuation;
   signal?: ActionSignal;
@@ -113,6 +114,7 @@ type ServerConnection = ClientTransport & {
     window?: boolean,
     signal?: ActionSignal,
   ): Promise<JsonValue>;
+  readonly serverAddress?: string;
   hookStage?(scope: number, done?: boolean): Promise<JsonValue>;
   plugins(): Promise<JsonValue>;
   onPluginsChanged(callback: () => void): () => void;
@@ -147,6 +149,8 @@ export class LocalFunctions implements LocalTransport {
     private readonly server: ServerConnection,
     private readonly launch: LaunchLocalWorker,
     private readonly workspace?: string,
+    // A desktop attached to a shared server can wait instead of executing its window fallback.
+    private readonly waitForConnectedRunner?: () => Promise<boolean>,
   ) {
     this.unlisten = server.onPluginsChanged(() => {
       const generation = ++this.generation;
@@ -167,11 +171,29 @@ export class LocalFunctions implements LocalTransport {
       return this.server.action(name, args, options?.on, options?.signal);
     }
     const result = await this.server.dispatchWindowAction(name, args, options?.on, options?.signal);
-    return this.finishAction(name, args, result, options?.signal);
+    const dispatch = result as WindowDispatch;
+    if (dispatch.destination !== "callerWindowRunner" || !this.waitForConnectedRunner) {
+      return this.finishAction(name, args, result, options?.signal);
+    }
+
+    // The fallback response is only a plan. No plugin code has run, so it is
+    // safe to release it and ask the server to route again after registration.
+    let connected: boolean;
+    try {
+      connected = await this.waitForConnectedRunner();
+    } catch (error) {
+      this.releaseWindowAction(dispatch);
+      throw error;
+    }
+    if (!connected) return this.finishAction(name, args, result, options?.signal);
+    this.releaseWindowAction(dispatch);
+    if (options?.signal?.aborted) throw new Error("Action cancelled");
+    if (!this.server.action) throw new Error("Transport does not support actions");
+    return this.server.action(name, args, options?.on, options?.signal);
   }
 
   private async finishAction(name: string, args: JsonValue, result: JsonValue, signal?: ActionSignal) {
-    const dispatch = result as { destination: "result"; value: JsonValue } | WindowInvocation;
+    const dispatch = result as WindowDispatch;
     if (dispatch.destination === "result") return dispatch.value;
     if (dispatch.destination !== "callerWindowRunner") throw new Error("Invalid action destination");
 
@@ -181,11 +203,15 @@ export class LocalFunctions implements LocalTransport {
       if (error instanceof RunnerUnavailable) return fail("noMachine", null);
       throw error;
     } finally {
-      if (dispatch.requestId !== undefined && this.server.finishWindowAction)
-        this.server.finishWindowAction(dispatch.requestId);
-      else if (dispatch.ownsHookScope && dispatch.note.hookScope !== undefined)
-        void this.server.hookStage?.(dispatch.note.hookScope, true).catch(() => {});
+      this.releaseWindowAction(dispatch);
     }
+  }
+
+  private releaseWindowAction(dispatch: WindowInvocation) {
+    if (dispatch.requestId !== undefined && this.server.finishWindowAction)
+      this.server.finishWindowAction(dispatch.requestId);
+    else if (dispatch.ownsHookScope && dispatch.note.hookScope !== undefined)
+      void this.server.hookStage?.(dispatch.note.hookScope, true).catch(() => {});
   }
 
   private async ensureCatalog() {
@@ -364,11 +390,12 @@ export class LocalFunctions implements LocalTransport {
         throw new Error("Server transport cannot continue a Runner call");
       return this.server.continueLocalCall(
         "query",
-        "tokamak:callerMachines",
+        "tokamaq:callerMachines",
         { plugin: callerId },
         continuation,
       );
     }
+    if (operation.startsWith("storage.")) return this.storageCall(callerId, operation, payload, continuation);
     if (operation === "contract.list") unavailable("serverContracts");
     if (operation !== "plugin.call") throw new Error(`Unknown Runner host operation: ${operation}`);
 
@@ -417,6 +444,30 @@ export class LocalFunctions implements LocalTransport {
       return window ? this.finishAction(name, args, result, signal) : result;
     }
     throw new Error(`Missing call continuation for ${name}`);
+  }
+
+  private storageCall(callerId: string, operation: string, payload: JsonValue, continuation?: Continuation) {
+    if (operation === "storage.origin") {
+      if (!this.server.serverAddress) throw new Error("Window storage requires a server HTTP origin");
+      return new URL(this.server.serverAddress).origin;
+    }
+    switch (operation) {
+      case "storage.get":
+      case "storage.byPath":
+      case "storage.list":
+      case "storage.url":
+      case "storage.upload":
+        if (!continuation?.proof || !this.server.continueLocalCall)
+          throw new Error("Window storage requires an active server action continuation");
+        return this.server.continueLocalCall(
+          operation === "storage.upload" ? "mutation" : "query",
+          "tokamaq:callerStorage",
+          { plugin: callerId, operation, payload },
+          continuation,
+        );
+      default:
+        throw new Error(`Unknown Runner host operation: ${operation}`);
+    }
   }
 
   async close() {

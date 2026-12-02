@@ -1,6 +1,6 @@
 import { For, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Avatar, Icon, Row, RowList, StatusIcon } from "@tokamak/ui";
+import { Avatar, Icon, Row, RowList, StatusIcon } from "@tokamaq/ui";
 import { Caption, Section } from "./frame.tsx";
 
 // LobeHub marks for Claude and OpenAI, as on the boards. Sample data only.

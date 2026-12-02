@@ -12,7 +12,7 @@ use std::{
         atomic::{AtomicU64, Ordering},
     },
 };
-use tokamak_worker::{
+use tokamaq_worker::{
     CHAT_THREAD_ID_PREFIX, MAX_CALL_DEPTH, WORKER_CAPACITY, WORKER_FRAME_BYTES, next_call_depth,
 };
 use tokio::{
@@ -1021,6 +1021,66 @@ impl<'a> CallRoute<'a> {
         frame
     }
 
+    async fn storage_op(
+        &self,
+        here: &Artifact,
+        frame: &Value,
+        name: &str,
+        payload: Value,
+    ) -> Result<Value, String> {
+        match self.upstream {
+            CallUpstream::Embedded(upstream) => upstream
+                .dispatch(name, payload)
+                .await
+                .map_err(|error| error.message),
+            CallUpstream::Window { connection, .. } => {
+                let mut request = json!({
+                    "type": "op", "name": name, "payload": payload,
+                });
+                if let Some(plugin) = frame["plugin"].as_str() {
+                    request["plugin"] = json!(plugin);
+                }
+                self.attach_continuation(&mut request, false);
+                match connection.request(request, self.root, here).await? {
+                    Reply::Result(value) if value["error"].is_null() => Ok(value["value"].clone()),
+                    Reply::Result(value) => Err(value["error"]
+                        .as_str()
+                        .or_else(|| value["error"]["message"].as_str())
+                        .unwrap_or("Window storage operation failed")
+                        .to_owned()),
+                    _ => Err("Invalid window storage reply".into()),
+                }
+            }
+        }
+    }
+
+    async fn transfer(&self, build: &Artifact, frame: &Value, name: &str) -> Value {
+        let result = super::storage::transfer(
+            name,
+            &frame["payload"],
+            |name, payload| self.storage_op(build, frame, name, payload),
+            async {
+                match self.upstream {
+                    CallUpstream::Embedded(_) => Ok(self.bridge.leases.workspace.to_string()),
+                    CallUpstream::Window { .. } => {
+                        let origin = self
+                            .storage_op(build, frame, "storage.origin", json!({}))
+                            .await?;
+                        origin
+                            .as_str()
+                            .map(str::to_owned)
+                            .ok_or_else(|| "The window did not supply a server HTTP origin".into())
+                    }
+                }
+            },
+        )
+        .await;
+        match result {
+            Ok(value) => json!({"value":value}),
+            Err(error) => json!({"error":format!("{error:#}")}),
+        }
+    }
+
     async fn operation(
         &self,
         here: &Peer,
@@ -1032,6 +1092,9 @@ impl<'a> CallRoute<'a> {
         host.authorize(&frame["plugin"])?;
         if frame["plugin"].is_null() && self.ancestors.len() > 1 {
             frame["plugin"] = json!(host.build.id);
+        }
+        if let Some(name @ ("storage.uploadFile" | "storage.downloadTo")) = frame["name"].as_str() {
+            return Ok(self.transfer(&host.build, &frame, name).await);
         }
         if let Some(name) = frame["name"].as_str()
             && (name == "action.env" || name.starts_with("crypto."))
@@ -1171,7 +1234,15 @@ impl<'a> CallRoute<'a> {
 
         if matches!(
             fields.get("name").and_then(Value::as_str),
-            Some("plugin.call" | "machines.list")
+            Some(
+                "plugin.call"
+                    | "machines.list"
+                    | "storage.get"
+                    | "storage.byPath"
+                    | "storage.list"
+                    | "storage.url"
+                    | "storage.upload"
+            )
         ) {
             let mut continuation = json!({
                 "depth": self.action_depth + self.ancestors.len() - 1,

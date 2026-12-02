@@ -6,7 +6,7 @@ edition.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "tokamak-server"
+name = "tokamaq-server"
 path = "src/main.rs"
 
 [[bin]]
@@ -16,15 +16,20 @@ required-features = ["protocol-codegen"]
 
 [features]
 default = ["local-runtime"]
-local-runtime = ["tokamak-worker/local-runtime"]
+local-runtime = ["tokamaq-worker/local-runtime"]
 protocol-codegen = ["dep:ts-rs"]
 
 [dependencies]
 dotenvy = "0.15.7"
 tempfile = "3.27.0"
+tar = { version = "0.4", default-features = false }
+flate2 = "1"
 futures-util = "0.3.34"
 directories = "=6.0.0"
 sha2 = "0.10.9"
+infer = "0.22.0"
+hex = "0.4.3"
+thiserror = "2.0.21"
 getrandom = "0.4.3"
 subtle = "2.6.1"
 mime_guess = "2.0.5"
@@ -43,9 +48,8 @@ http-body-util = "0.1.3"
 hyper = { version = "1.12.0", default-features = false, features = ["http1", "server"] }
 hyper-util = { version = "0.1.21", default-features = false, features = ["service", "tokio"] }
 tower = { version = "0.5.3", default-features = false }
-# Already used by the embedded engine; its owned cancellation future wakes
-# accepted TCP I/O, including HTTP peers that never finish upgrade headers.
-tokio-util = { version = "0.7.20", default-features = false, features = ["rt"] }
+# Cancellation wakes accepted TCP I/O; ReaderStream sends file bodies.
+tokio-util = { version = "0.7.20", default-features = false, features = ["rt", "io"] }
 serde = { version = "1.0.228", features = ["derive"] }
 ts-rs = { version = "12.0.1", optional = true, default-features = false, features = ["serde-json-impl"] }
 # Direct storage/catalog/index APIs are pinned together: their contracts are internal.
@@ -58,7 +62,7 @@ surrealdb-idx = { version = "=4.0.0", default-features = false, features = ["vec
 surrealdb-kvs = { version = "=4.0.0", default-features = false }
 surrealdb-kvs-any = { version = "=4.0.0", default-features = false, features = ["kv-mem", "kv-surrealkv"] }
 engine = { path = "../engine" }
-tokamak-worker = { path = "../worker", default-features = false }
+tokamaq-worker = { path = "../worker", default-features = false }
 # Decode the plugin host's JSON frames without changing their JavaScript numbers.
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 tokio = { version = "1.54.1", default-features = false, features = [
@@ -83,38 +87,6 @@ tokio-tungstenite = { version = "0.29.0", default-features = false, features = [
 [lints]
 workspace = true
 
-
-[[test]]
-name = "ai_liveness"
-required-features = ["local-runtime"]
-
-[[test]]
-name = "ai_threads"
-required-features = ["local-runtime"]
-
-[[test]]
-name = "ai_turns"
-required-features = ["local-runtime"]
-
-[[test]]
-name = "chat_threads"
-required-features = ["local-runtime"]
-
-[[test]]
-name = "claude_turns"
-required-features = ["local-runtime"]
-
-[[test]]
-name = "code_changes"
-required-features = ["local-runtime"]
-
-[[test]]
-name = "code_snapshots"
-required-features = ["local-runtime"]
-
-[[test]]
-name = "codex_turns"
-required-features = ["local-runtime"]
 
 [[test]]
 name = "caller_actions"

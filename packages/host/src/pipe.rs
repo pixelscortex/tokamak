@@ -2,7 +2,7 @@ use std::io::BufRead;
 
 use anyhow::{Result, ensure};
 use serde_json::Value;
-use tokamak_worker::WORKER_FRAME_BYTES;
+use tokamaq_worker::WORKER_FRAME_BYTES;
 
 pub(crate) fn read_frame(reader: &mut impl BufRead) -> Result<Option<Value>> {
     let mut line = Vec::new();
@@ -28,6 +28,7 @@ pub(crate) fn read_frame(reader: &mut impl BufRead) -> Result<Option<Value>> {
 
 pub(crate) fn shutdown() -> ! {
     // The launcher makes the host the process group leader.
+    #[cfg(unix)]
     unsafe {
         libc::kill(-libc::getpid(), libc::SIGKILL);
     }

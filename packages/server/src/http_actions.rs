@@ -18,7 +18,7 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tokamak_worker::{
+use tokamaq_worker::{
     HTTP_ACTION_LOG_PACKET, HTTP_ACTION_OP_CAPACITY, HTTP_ACTION_OP_PACKET, WORKER_FRAME_BYTES,
 };
 use tokio::{
@@ -69,7 +69,7 @@ pub(crate) fn router(
     let config = Arc::new(config::Config::load()?);
     if server_url.is_none() {
         eprintln!(
-            "TOKAMAK_PUBLIC_URL is unset; HTTP actions cannot read ctx.serverUrl on this hosted Server"
+            "TOKAMAQ_PUBLIC_URL is unset; HTTP actions cannot read ctx.serverUrl on this hosted Server"
         );
     }
     let state = HttpActions {
@@ -348,7 +348,7 @@ fn request_head(
         })
         .collect();
     // A buffered 32 MiB request may also be decoded to a JS string and parsed.
-    let heap = tokamak_worker::configured_action_heap_bytes()
+    let heap = tokamaq_worker::configured_action_heap_bytes()
         .map_err(io::Error::other)?
         .max(192 * 1024 * 1024);
     Ok(serde_json::to_vec(&json!({
@@ -375,7 +375,7 @@ async fn invoke(
     if head.len() > HEAD_BYTES {
         return Ok(StatusCode::REQUEST_HEADER_FIELDS_TOO_LARGE.into_response());
     }
-    let host = tokamak_worker::Process::action_host_path().map_err(io::Error::other)?;
+    let host = tokamaq_worker::Process::action_host_path().map_err(io::Error::other)?;
     let mut child = Command::new(host)
         .arg("--http-action")
         .arg(route.code.path())

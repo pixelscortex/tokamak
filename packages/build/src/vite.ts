@@ -1,22 +1,23 @@
-import { normalizePath, type InlineConfig, type PluginOption } from "vite";
-import { definePlugin, type PluginDefinition } from "@tokamak/sdk";
-import { declaresAccessTo } from "../../sdk/src/plugin";
-import { dirname, relative, resolve, sep } from "node:path";
-import { existsSync, realpathSync } from "node:fs";
-import { readFile, rm } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { checkPluginImports } from "../../sdk/tools/plugin-boundary.mjs";
-import { contractDeclarations, contractEntry } from "../../sdk/tools/contracts.mjs";
-import { serverDirectory } from "../../sdk/tools/server-files.mjs";
-import { httpActionEntry } from "../../sdk/tools/http-actions.mjs";
+import { serverDirectory } from "@tokamaq/sdk/internal/build";
 import {
+  checkPluginImports,
+  contractDeclarations,
+  contractEntry,
+  declaresAccessTo,
   functionPlacement,
+  httpActionEntry,
   lanes,
   moduleName,
   runnerFunction,
   runnerProvider,
-} from "../../sdk/tools/placement.mjs";
+} from "@tokamaq/sdk/internal/server-build";
+import { normalizePath, type InlineConfig, type PluginOption } from "vite";
+import { definePlugin, type PluginDefinition } from "@tokamaq/sdk";
+import { dirname, relative, resolve, sep } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { readFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { pluginBoundary } from "./plugin-boundary.ts";
 import { uiContributions } from "./contributions.ts";
 import { artifactBundle, stripSourcesContent } from "./artifact-bundle.ts";
@@ -30,7 +31,7 @@ import { signInDependency } from "./auth-dependencies.ts";
 
 export const PLUGIN_UI_BUILD_ENABLED = true;
 
-export function tokamak(
+export function tokamaq(
   options: { backend?: false; ui?: false; plugin?: PluginDefinition; pluginCatalog?: string } = {},
 ): PluginOption {
   let root: string;
@@ -42,7 +43,7 @@ export function tokamak(
   return [
     pluginBoundary(() => root),
     {
-      name: "tokamak-application",
+      name: "tokamaq-application",
       config(config, environment) {
         if (environment.command !== "build") {
           throw new Error("Plugin artifacts require a build");
@@ -81,19 +82,19 @@ export function tokamak(
             emptyOutDir: false,
             outDir: "dist",
             lib: {
-              entry: resolve(root, ".tokamak-backend-entry.js"),
+              entry: resolve(root, ".tokamaq-backend-entry.js"),
               formats: ["es"],
-              fileName: () => ".tokamak-backend-entry.js",
+              fileName: () => ".tokamaq-backend-entry.js",
             },
           },
         };
       },
       resolveId(id) {
-        if (normalizePath(id) === normalizePath(resolve(root, ".tokamak-backend-entry.js")))
-          return "\0tokamak-backend-entry";
+        if (normalizePath(id) === normalizePath(resolve(root, ".tokamaq-backend-entry.js")))
+          return "\0tokamaq-backend-entry";
       },
       load(id) {
-        if (id === "\0tokamak-backend-entry") return "export {};";
+        if (id === "\0tokamaq-backend-entry") return "export {};";
       },
       async buildStart() {
         hasLocal =
@@ -138,24 +139,22 @@ export function tokamak(
         if (options.backend === false && plugin.exports !== undefined)
           throw new Error("Plugin exports require a backend");
         if (options.backend !== false) {
-          // SDK discovery/checking is Bun-only. Invoke its existing pinned entry
-          // even if Vite itself was launched through Node's standard CLI.
+          // Reuse the builder's Bun from any cwd. The checkout pins Bun for Node's Vite CLI.
           const transactions = resolve(server, "dist/transactions.js");
           await rm(transactions, { force: true });
           await rm(`${transactions}.map`, { force: true });
+          const usingBun = !!process.versions.bun;
           const bundled = spawnSync(
-            "proto",
+            usingBun ? process.execPath : "proto",
             [
-              "run",
-              "bun",
-              "--",
-              fileURLToPath(new URL("../../sdk/tools/bundle.mjs", import.meta.url)),
+              ...(usingBun ? [] : ["run", "bun", "--"]),
+              createRequire(import.meta.url).resolve("@tokamaq/sdk/internal/bundle"),
               server,
               "--plugin",
               plugin.id,
               ...(options.plugin ? ["--depends", JSON.stringify(plugin.depends ?? {})] : []),
             ],
-            { stdio: "inherit" },
+            { stdio: "inherit", ...(usingBun ? {} : { cwd: import.meta.dirname }) },
           );
           if (bundled.error) throw bundled.error;
           if (bundled.status !== 0) throw new Error("SDK backend bundling failed");

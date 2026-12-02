@@ -3,7 +3,7 @@ import { createRoot, createSignal, flush } from "solid-js";
 import { Loading, render } from "@solidjs/web";
 import {
   createApi,
-  TokamakClient,
+  TokamaqClient,
   type FunctionReference,
   type JsonValue,
   type SubscriptionEvent,
@@ -27,7 +27,7 @@ test("queries deliver values and errors, replace arguments, unsubscribe and igno
     dispose = stop;
     const [args, setArgs] = createSignal({ filter: "first" });
     update = setArgs;
-    state = useQuery({ subscribe } as unknown as TokamakClient, api.rows.list, args);
+    state = useQuery({ subscribe } as unknown as TokamaqClient, api.rows.list, args);
   });
   flush();
   expect(state.loading()).toBe(true);
@@ -63,7 +63,7 @@ test("synchronous subscription errors become query state", () => {
         subscribe: () => {
           throw new Error("closed");
         },
-      } as unknown as TokamakClient,
+      } as unknown as TokamaqClient,
       api.rows.list,
       () => ({ filter: "" }),
     );
@@ -76,8 +76,8 @@ test("synchronous subscription errors become query state", () => {
 });
 
 test("the DOM client context supplies the shell client", () => {
-  const client = {} as TokamakClient;
-  let received: TokamakClient | undefined;
+  const client = {} as TokamaqClient;
+  let received: TokamaqClient | undefined;
   function Child() {
     received = useClient();
     return <span>connected</span>;
@@ -111,7 +111,7 @@ test("auth.me renders identity changes in the connected window", () => {
   let receive!: (event: SubscriptionEvent<JsonValue>) => void;
   const stop = vi.fn();
   let subscriptions = 0;
-  const client = new TokamakClient({
+  const client = new TokamaqClient({
     query: () => Promise.reject(new Error("auth must stay subscribed")),
     mutation: () => Promise.reject(new Error("unexpected mutation")),
     subscribe(_name, _args, observer) {

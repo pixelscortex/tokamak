@@ -1,13 +1,17 @@
 import { bindActionCall, type ActionContext } from "./functions";
 import { callHost, type HostBridge } from "./host";
+import { createStorage } from "./storage";
 
-const httpActionBrand = Symbol("tokamak.httpAction");
+const httpActionBrand = Symbol("tokamaq.httpAction");
 
 // Resolve the platform types in the author's project so the portable SDK can
 // still be checked without the optional web declarations.
 type WebType<K extends string> = typeof globalThis extends Record<K, { prototype: infer T }> ? T : never;
 
-type HttpActionCapabilities = Pick<ActionContext, "runQuery" | "runMutation" | "runAction" | "env">;
+type HttpActionCapabilities = Pick<
+  ActionContext,
+  "runQuery" | "runMutation" | "runAction" | "env" | "storage"
+>;
 
 export interface HttpActionContext extends HttpActionCapabilities {
   readonly serverUrl: string;
@@ -40,6 +44,7 @@ export function bindHttpAction({ handler }: HttpActionDefinition) {
     bridge: HostBridge,
   ) => {
     const capabilities = {
+      storage: createStorage(bridge, "action"),
       runQuery: bindActionCall(bridge, "query"),
       runMutation: bindActionCall(bridge, "mutation"),
       runAction: bindActionCall(bridge, "action"),

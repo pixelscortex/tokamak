@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { Kbd, Tooltip } from "@tokamak/ui";
+import { Kbd, Tooltip } from "@tokamaq/ui";
 import { shortcutName } from "./shortcuts";
 
 /** A quiet 32 px icon button whose tooltip names it and shows its keys. */

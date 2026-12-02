@@ -322,7 +322,7 @@ test("index chains are checked by the TypeScript compiler", async () => {
         config,
         JSON.stringify({
           extends: join(workspace, "tsconfig.json"),
-          compilerOptions: { paths: { "@tokamak/sdk": [join(sdk, "src/index.ts")] } },
+          compilerOptions: { paths: { "@tokamaq/sdk": [join(sdk, "src/index.ts")] } },
           files: [`types/${file}.ts`],
           include: [],
         }),

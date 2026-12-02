@@ -1,11 +1,20 @@
 use std::{
     collections::HashSet,
-    fs::{self, File, FileTimes, Metadata},
-    os::unix::fs::{MetadataExt, symlink},
+    fs::{self, FileTimes, Metadata},
     path::{Component, Path, PathBuf},
 };
 
-use super::errors::{FsError, Result};
+#[cfg(windows)]
+use super::windows::{copy_link, identity, open_for_times};
+use super::{
+    errors::{FsError, Result},
+    missing, remove_file,
+};
+#[cfg(unix)]
+use std::{
+    fs::File,
+    os::unix::fs::{MetadataExt, symlink},
+};
 
 pub struct CopyOptions {
     pub recursive: bool,
@@ -46,18 +55,19 @@ impl CopyOptions {
     ) -> Result<()> {
         let target = match fs::symlink_metadata(to) {
             Ok(meta) => Some(meta),
-            Err(error) if error.raw_os_error() == Some(libc::ENOENT) => None,
+            Err(error) if missing(&error) => None,
             Err(error) => return Err(FsError::from(error).at(to)),
         };
-        let identity = (source.dev(), source.ino());
-        if target
+        let source_id = file_identity(from, &source, self.dereference)?;
+        let target_id = target
             .as_ref()
-            .is_some_and(|meta| (meta.dev(), meta.ino()) == identity)
-        {
+            .map(|meta| file_identity(to, meta, false))
+            .transpose()?;
+        if target_id == Some(source_id) {
             return Err(FsError::invalid("Cannot copy a path onto itself"));
         }
         if source.is_dir() {
-            return self.copy_directory(from, to, &source, target.as_ref(), parents);
+            return self.copy_directory(from, to, (&source, source_id), target.as_ref(), parents);
         }
 
         if !source.is_file() && !source.is_symlink() {
@@ -81,7 +91,7 @@ impl CopyOptions {
                     Ok(())
                 };
             }
-            fs::remove_file(to).map_err(|error| FsError::from(error).at(to))?;
+            remove_file(to, &meta).map_err(|error| FsError::from(error).at(to))?;
         }
         if let Some(parent) = to.parent().filter(|parent| !parent.as_os_str().is_empty()) {
             fs::create_dir_all(parent).map_err(|error| FsError::from(error).at(parent))?;
@@ -94,14 +104,21 @@ impl CopyOptions {
             } else {
                 absolute_link(from, &link)?
             };
-            symlink(link, to).map_err(|error| FsError::from(error).at(to))?;
+            #[cfg(unix)]
+            let result = symlink(link, to);
+            #[cfg(windows)]
+            let result = copy_link(from, &link, to);
+            result.map_err(|error| FsError::from(error).at(to))?;
         } else {
             fs::copy(from, to)?;
             if self.preserve_timestamps {
                 let times = FileTimes::new()
                     .set_accessed(source.accessed()?)
                     .set_modified(source.modified()?);
+                #[cfg(unix)]
                 File::open(to)?.set_times(times)?;
+                #[cfg(windows)]
+                open_for_times(to)?.set_times(times)?;
             }
         }
         Ok(())
@@ -110,18 +127,21 @@ impl CopyOptions {
         &self,
         from: &Path,
         to: &Path,
-        source: &Metadata,
+        (source, identity): (&Metadata, (u64, u64)),
         target: Option<&Metadata>,
         parents: &mut HashSet<(u64, u64)>,
     ) -> Result<()> {
-        let identity = (source.dev(), source.ino());
         if !self.recursive {
             return Err(
                 FsError::new("ERR_FS_EISDIR", "Cannot copy a directory without recursive").at(from),
             );
         }
         if !parents.insert(identity) {
-            return Err(FsError::from(std::io::Error::from_raw_os_error(libc::ELOOP)).at(from));
+            #[cfg(unix)]
+            let error = FsError::from(std::io::Error::from_raw_os_error(libc::ELOOP));
+            #[cfg(windows)]
+            let error = FsError::new("ELOOP", "Circular symbolic link");
+            return Err(error.at(from));
         }
         if target.is_some_and(|meta| !meta.is_dir()) {
             return Err(FsError::new(
@@ -149,6 +169,13 @@ impl CopyOptions {
     }
 }
 
+fn file_identity(_path: &Path, _meta: &Metadata, _follow: bool) -> std::io::Result<(u64, u64)> {
+    #[cfg(unix)]
+    return Ok((_meta.dev(), _meta.ino()));
+    #[cfg(windows)]
+    return identity(_path, _follow);
+}
+
 fn absolute_link(from: &Path, link: &Path) -> std::io::Result<PathBuf> {
     let absolute = std::path::absolute(from)?.with_file_name(link);
     let mut resolved = PathBuf::new();
@@ -172,9 +199,13 @@ fn resolve_destination(path: &Path) -> std::io::Result<PathBuf> {
             }
             _ => {
                 resolved.push(component);
+                #[cfg(windows)]
+                if matches!(component, Component::Prefix(_)) {
+                    continue;
+                }
                 match resolved.canonicalize() {
                     Ok(actual) => resolved = actual,
-                    Err(error) if error.raw_os_error() == Some(libc::ENOENT) => {}
+                    Err(error) if missing(&error) => {}
                     Err(error) => return Err(error),
                 }
             }

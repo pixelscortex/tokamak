@@ -1,4 +1,4 @@
-import { installBasicAuth, signInMember } from "../../../e2e/fake-agent/harness.mjs";
+import { installSignInFixture, signInMember } from "./sign-in-fixture.mjs";
 // TKM7 end-to-end driver: identical public SDK calls over native messages and
 // real headless WebSockets. Native stdin/stdout is only a test host bridge to
 // Rust Session; it does not emulate the database, dispatcher, or SDK transport.
@@ -8,7 +8,7 @@ import { Readable } from "node:stream";
 import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
-  TokamakClient,
+  TokamaqClient,
   InProcessTransport,
   WebSocketTransport,
   createApi,
@@ -48,7 +48,7 @@ function observation(client, query = api.probe.list, args = { table: "items" }) 
 }
 
 async function acceptance(transports) {
-  const [writer, reader] = transports.map((transport) => new TokamakClient(transport));
+  const [writer, reader] = transports.map((transport) => new TokamaqClient(transport));
   const own = observation(writer),
     other = observation(reader);
   assert.deepEqual(await own.next(), []);
@@ -191,18 +191,18 @@ async function headless(binary) {
     const id = await within(acceptance(transports), "headless SDK acceptance");
     const windowState = { plugin: "notes", key: "src/client/draft.ts:draft" };
     await assert.rejects(
-      transports[0].mutation("tokamak:writeWindowState", { ...windowState, value: { text: "draft" } }),
+      transports[0].mutation("tokamaq:writeWindowState", { ...windowState, value: { text: "draft" } }),
       /catalog/i,
     );
-    assert.equal(await transports[1].query("tokamak:readWindowState", windowState), null);
+    assert.equal(await transports[1].query("tokamaq:readWindowState", windowState), null);
     // Leave a live subscription/idle socket at SIGTERM: upgraded connections
     // must be retired rather than preventing the storage shutdown barrier.
-    const idle = observation(new TokamakClient(transports[1]));
+    const idle = observation(new TokamaqClient(transports[1]));
     await idle.next();
     await stop();
     const reopened = await start();
     transports.push(await socket(reopened));
-    const rows = await new TokamakClient(transports[2]).query(api.probe.list, { table: "items" });
+    const rows = await new TokamaqClient(transports[2]).query(api.probe.list, { table: "items" });
     assert.equal(rows.length, 1);
     assert.equal(rows[0]._id, id);
     assert.equal(rows[0].done, true);
@@ -223,7 +223,7 @@ async function disconnect(url) {
     ws = socket;
   });
   try {
-    const live = observation(new TokamakClient(transport));
+    const live = observation(new TokamaqClient(transport));
     await live.next();
     const closed = new Promise((resolve) => ws.addEventListener("close", resolve, { once: true }));
     transport.close();
@@ -249,7 +249,7 @@ async function internalFunctions(binary, worker = false) {
       if (worker && id === "internal-test")
         await writeFile(
           join(source, "plugin.ts"),
-          `import { definePlugin } from "@tokamak/sdk";
+          `import { definePlugin } from "@tokamaq/sdk";
 export default definePlugin({ id: "internal-test", version: "1.0.0" });`,
         );
       const build = Bun.spawn([process.execPath, "packages/build/src/build.ts", source], {
@@ -259,7 +259,7 @@ export default definePlugin({ id: "internal-test", version: "1.0.0" });`,
       assert.equal(await within(build.exited, `${id} fixture build`), 0);
       await cp(join(source, "dist"), join(root, "plugins", id), { recursive: true });
     }
-    await installBasicAuth(join(root, "plugins"));
+    await installSignInFixture(join(root, "plugins"));
     const web = join(root, "web");
     await mkdir(web);
     await writeFile(join(web, "index.html"), "Fixture");
@@ -276,7 +276,7 @@ export default definePlugin({ id: "internal-test", version: "1.0.0" });`,
         "--web",
         web,
       ],
-      { stdout: "pipe", stderr: "inherit", env: { ...process.env, TOKAMAK_ACCESS_TOKEN: ownerToken } },
+      { stdout: "pipe", stderr: "inherit", env: { ...process.env, TOKAMAQ_ACCESS_TOKEN: ownerToken } },
     );
     const lines = createInterface({ input: Readable.fromWeb(server.stdout) });
     const url = await within(
@@ -292,7 +292,7 @@ export default definePlugin({ id: "internal-test", version: "1.0.0" });`,
     const { key } = await signInMember(url, ownerToken, "Fixture");
     transport = await socket(url, undefined, { headers: { authorization: `Bearer ${key}` } });
     ownerTransport = await socket(url, undefined, { headers: { authorization: `Bearer ${ownerToken}` } });
-    const client = new TokamakClient(transport);
+    const client = new TokamaqClient(transport);
     const { api } = await import(join(root, "internal-test/src/server/_generated/api.ts"));
     const { api: caller } = await import(join(root, "internal-caller/src/server/_generated/api.ts"));
     assert.deepEqual(await client.mutation(api.ops.addTogether, { title: "discard", decline: true }), {
@@ -316,7 +316,7 @@ export default definePlugin({ id: "internal-test", version: "1.0.0" });`,
       client.mutation(api.ops.addTogether, { title: "discard", abort: true }),
       (error) => error.message === "Fixture aborted",
     );
-    const owner = new TokamakClient(ownerTransport);
+    const owner = new TokamaqClient(ownerTransport);
     await assert.rejects(owner.mutation(api.ops.addTogether, { title: "discard", abort: true }), (error) =>
       /^Fixture aborted\n    at /.test(error.message),
     );

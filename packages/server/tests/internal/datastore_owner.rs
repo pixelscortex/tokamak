@@ -45,7 +45,7 @@ async fn native(db: &Database, write: Option<i64>) -> Value {
     let id: Id = "items:fixed".parse().unwrap();
     let rid = id.record();
     if let Some(value) = write {
-        tx.get_or_add_tb(None, "tokamak", "tokamak", &rid.table, None)
+        tx.get_or_add_tb(None, "tokamaq", "tokamaq", &rid.table, None)
             .await
             .unwrap();
         let row = Document {

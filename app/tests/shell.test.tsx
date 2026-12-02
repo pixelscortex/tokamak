@@ -10,7 +10,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/solid-router";
-import { Region, RegionProvider, usePageTitle } from "@tokamak/sdk/client";
+import { Region, RegionProvider, usePageTitle } from "@tokamaq/sdk/client";
 import type { PluginShell, PluginView } from "../src/plugins/views";
 import { ShellContext } from "../src/shell/context";
 import { Frame } from "../src/shell/frame";
@@ -239,12 +239,15 @@ test("the footer says what is true: connected, and to which server", async () =>
   }
 });
 
-test("with no plugins the stage explains what to do next", async () => {
-  const { dispose } = mount([], "/empty");
+test("with no plugins the stage explains what to do next and links to Settings → Plugins", async () => {
+  const user = userEvent.setup();
+  const { router, dispose } = mount([], "/empty");
   try {
     const empty = await screen.findByRole("status", { name: "No plugins" });
     expect(within(empty).getByRole("heading", { name: "No plugins installed" })).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
+    await user.click(within(empty).getByRole("button", { name: "Open Settings → Plugins" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/settings/plugins"));
   } finally {
     dispose();
   }
@@ -258,19 +261,19 @@ test("the settings menu switches the theme, which follows the system until chose
     await user.click(await screen.findByRole("button", { name: "Settings" }));
     await user.click(await screen.findByRole("menuitemradio", { name: "Light" }));
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
-    expect(localStorage.getItem("tokamak.theme")).toBe("light");
+    expect(localStorage.getItem("tokamaq.theme")).toBe("light");
   } finally {
     dispose();
   }
 });
 
 test("a chosen theme survives a restart and System clears it", () => {
-  localStorage.setItem("tokamak.theme", "light");
+  localStorage.setItem("tokamaq.theme", "light");
   createRoot((stop) => {
     const theme = createTheme();
     expect(theme.choice()).toBe("light");
     theme.choose("system");
-    expect(localStorage.getItem("tokamak.theme")).toBeNull();
+    expect(localStorage.getItem("tokamaq.theme")).toBeNull();
     stop();
   });
 });
@@ -289,10 +292,10 @@ test("a view's icon marks its rail entry and tab, and its page title names the t
   expect(within(screen.getByRole("banner", { name: "Page header" })).getByRole("heading").textContent).toBe(
     "Weekly admin",
   );
-  expect(document.title).toBe("Weekly admin · Tokamak");
+  expect(document.title).toBe("Weekly admin · Tokamaq");
 
   await user.click(within(rail).getByRole("link", { name: "Notes" }));
-  await waitFor(() => expect(document.title).toBe("Notes · Tokamak"));
+  await waitFor(() => expect(document.title).toBe("Notes · Tokamaq"));
   expect(
     within(tabs)
       .getAllByRole("button", { name: /^(Notes|Weekly admin)$/ })

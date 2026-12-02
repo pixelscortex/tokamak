@@ -7,26 +7,25 @@ const connected = (page: Page) =>
 const rail = (page: Page) => page.getByRole("navigation", { name: "Views" });
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Open pages" });
 
-// Chat is installed too and, being first in the catalog, owns "/". These tests open
-// the fixture by its address so chat never mounts (it creates a thread on first use).
+// Use the fixture's explicit route so the tests exercise the same view in either install mode.
 const fixtureHome = "/p/integration-fixture";
 const windowStateRoute = `${fixtureHome}/window-state`;
 
 async function publishFixtureRevision(request: APIRequestContext) {
-  const source = `${process.env.TOKAMAK_FIXTURE_SOURCE}/src/client/api.tsx`;
+  const source = `${process.env.TOKAMAQ_FIXTURE_SOURCE}/src/client/api.tsx`;
   const revision = `Fixture revision ${crypto.randomUUID()}`;
   await writeFile(source, (await readFile(source, "utf8")).replace(/Fixture revision [^"]+/, revision));
   const built = spawnSync(
     "proto",
-    ["run", "bun", "--", "packages/build/src/build.ts", process.env.TOKAMAK_FIXTURE_SOURCE!],
+    ["run", "bun", "--", "packages/build/src/build.ts", process.env.TOKAMAQ_FIXTURE_SOURCE!],
     { stdio: "inherit" },
   );
   expect(built.status).toBe(0);
-  await cp(`${process.env.TOKAMAK_FIXTURE_SOURCE}/dist`, `${process.env.TOKAMAK_PLUGIN_DIR}/fixture/dist`, {
+  await cp(`${process.env.TOKAMAQ_FIXTURE_SOURCE}/dist`, `${process.env.TOKAMAQ_PLUGIN_DIR}/fixture/dist`, {
     recursive: true,
   });
   const reload = await request.post("http://127.0.0.1:43123/plugins/integration-fixture/reload", {
-    headers: { Authorization: `Bearer ${process.env.VITE_TOKAMAK_TOKEN}` },
+    headers: { Authorization: `Bearer ${process.env.VITE_TOKAMAQ_TOKEN}` },
   });
   expect(reload.ok()).toBe(true);
   return revision;
@@ -60,7 +59,7 @@ test("an authenticated plugin stylesheet applies and retires on reload under the
   expect(asset.method()).toBe("GET");
   expect(stylesheet.origin).toBe("http://127.0.0.1:43123");
   expect(stylesheet.search).toBe("");
-  expect((await asset.headerValue("authorization")) === `Bearer ${process.env.VITE_TOKAMAK_TOKEN}`).toBe(
+  expect((await asset.headerValue("authorization")) === `Bearer ${process.env.VITE_TOKAMAQ_TOKEN}`).toBe(
     true,
   );
   expect((await request.get(stylesheet.href)).status()).toBe(401);
@@ -197,7 +196,7 @@ test("server refuses a disallowed browser origin", async ({ page, request }) => 
   const accepted = await page.evaluate(
     (token) =>
       new Promise<boolean>((resolve) => {
-        const socket = new WebSocket("ws://127.0.0.1:43123/ws", ["tokamak", `tokamak.bearer.${token}`]);
+        const socket = new WebSocket("ws://127.0.0.1:43123/ws", ["tokamaq", `tokamaq.bearer.${token}`]);
         socket.onopen = () => {
           socket.close();
           resolve(true);
@@ -209,7 +208,7 @@ test("server refuses a disallowed browser origin", async ({ page, request }) => 
           resolve(true);
         }, 10_000);
       }),
-    process.env.VITE_TOKAMAK_TOKEN,
+    process.env.VITE_TOKAMAQ_TOKEN,
   );
   expect(accepted).toBe(false);
   const unreachable = page.getByRole("alert", { name: "Server unreachable" });

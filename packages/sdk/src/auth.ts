@@ -11,7 +11,7 @@ export const authCaller = createApi<{
 
 export type MemberHook = { [MEMBER_HOOK_RUN]: (member: User) => Promise<null> };
 
-const memberHookProviderBrand: unique symbol = Symbol.for("tokamak.auth.memberHook");
+const memberHookProviderBrand: unique symbol = Symbol.for("tokamaq.auth.memberHook");
 type MemberHookProvider = Provider<"server"> & { readonly [memberHookProviderBrand]: true };
 
 export const memberFields = {

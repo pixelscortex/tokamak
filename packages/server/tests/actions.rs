@@ -646,7 +646,7 @@ fn configure_action_process_resolver(
         format!("'{}'", path.to_str().unwrap().replace('\'', "'\\''"))
     }
 
-    let host = tokamak_worker::Process::action_host_path().unwrap();
+    let host = tokamaq_worker::Process::action_host_path().unwrap();
     let wrapper = directory.join("action-process-with-resolver");
     std::fs::write(&wrapper, format!(
         "#!/bin/sh\nexport {}={} TKM45_DNS_LOG={} TKM45_DNS_RELEASE={} TKM45_TEST_CONNECT_LOG={}\nexec {} \"$@\"\n",
@@ -658,7 +658,7 @@ fn configure_action_process_resolver(
         quote(&host),
     )).unwrap();
     std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o700)).unwrap();
-    command.env("TOKAMAK_PLUGIN_HOST", wrapper);
+    command.env("TOKAMAQ_PLUGIN_HOST", wrapper);
 }
 
 // Keep the cancelled pool allocated but idle: dropping the pool/runtime must

@@ -2,7 +2,7 @@ use std::{env, path::PathBuf, process::Command};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let target_os = env::var("CARGO_CFG_TARGET_OS")?;
-    if !matches!(target_os.as_str(), "macos" | "linux") {
+    if !matches!(target_os.as_str(), "macos" | "linux" | "windows") {
         return Ok(());
     }
 

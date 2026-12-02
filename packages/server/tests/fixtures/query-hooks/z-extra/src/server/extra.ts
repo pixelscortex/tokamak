@@ -1,4 +1,4 @@
-import { createFunctions, createTrigger, hook } from "@tokamak/sdk";
+import { createFunctions, createTrigger, hook } from "@tokamaq/sdk";
 import * as team from "plugin:team/server";
 import { tables } from "plugin:moderation/tables";
 import schema from "./schema";

@@ -6,13 +6,13 @@ import { build, source } from "./plugin-fixtures.mjs";
 
 for (const side of ["server", "local"]) {
   test(`the plugin build rejects window state in ${side} code`, async () => {
-    const scratch = await mkdtemp(join(tmpdir(), "tokamak-state-"));
+    const scratch = await mkdtemp(join(tmpdir(), "tokamaq-state-"));
     try {
       const plugin = await source(scratch, "notes", "export function Screen() { return <p>Notes</p>; }");
       await mkdir(join(plugin, "src", side));
       await writeFile(
         join(plugin, "src", side, "draft.ts"),
-        'import { state as makeDraft } from "@tokamak/sdk/client"; export const draft = makeDraft("");',
+        'import { state as makeDraft } from "@tokamaq/sdk/client"; export const draft = makeDraft("");',
       );
       const result = build(plugin);
       expect(result.status).not.toBe(0);
@@ -24,12 +24,12 @@ for (const side of ["server", "local"]) {
 }
 
 test("the plugin build refuses to publish state through a public alias", async () => {
-  const scratch = await mkdtemp(join(tmpdir(), "tokamak-state-private-"));
+  const scratch = await mkdtemp(join(tmpdir(), "tokamaq-state-private-"));
   try {
     const plugin = await source(
       scratch,
       "notes",
-      `import { state } from "@tokamak/sdk/client";
+      `import { state } from "@tokamaq/sdk/client";
        const draft = state("");
        export { draft as publicDraft };`,
     );
@@ -39,4 +39,4 @@ test("the plugin build refuses to publish state through a public alias", async (
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
-});
+}, 30_000);

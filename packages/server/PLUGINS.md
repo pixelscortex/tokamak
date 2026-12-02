@@ -4,17 +4,145 @@ The server can load a directory of built plugin projects, or directories
 containing their artifacts. This is a trusted personal-plugin system, not a
 malicious-code sandbox.
 
+## The plugins folder
+
+The app ships with no plugins. At startup it loads every build in its
+**plugins folder**, `plugins` inside its data folder, and creates the folder
+when it is missing. On macOS that is
+`~/Library/Application Support/com.pixelscortex.Tokamaq/plugins`; a debug build
+uses `com.pixelscortex.Tokamaq.dev`, so its data and plugins stay separate.
+`TOKAMAQ_PLUGIN_DIR` overrides the folder.
+
+The folder holds one child folder per plugin, named by its id, with the build
+directly in it or under `dist`. Folders whose names start with a dot are
+ignored. To **install** a plugin is to place its build at
+`<plugins folder>/<id>`; a reload of that id, or the next start, loads it.
+
+A bad plugin never stops the others. A folder with source but no build, an
+invalid manifest, a duplicate id, a missing required plugin or a start-up
+failure skips that plugin and records a reason, such as `not built` or
+`needs chat, which is not installed`. Settings → Plugins shows loaded and failed plugins. `GET /plugins` and
+`tokamaq-server plugin list` show the same catalog, with failure reasons under
+`skipped`. Fix the
+plugin and reload its id to try again. The rules are under
+[Loading and reload contract](#loading-and-reload-contract).
+
+### Installing or removing release builds
+
+An owner can install builds from a public GitHub repository. Use the latest
+release, or pick a tag. A release publishes a `plugins.json` index and a
+`.tar.gz` asset for each plugin. Each archive has `manifest.json` at its root.
+Install all entries by omitting plugin IDs or passing an empty list. When IDs
+are named, the Server also selects their transitive dependencies listed in the
+index, except for the built-in `auth` and `tokamaq.host`.
+
+The Server checks asset sizes, SHA-256 hashes and manifests before replacing
+folders. It caps the index at 1 MiB, each archive at 64 MiB and the files unpacked
+per plugin at 256 MiB. Archives can contain up to 5,000 regular files and
+directories. A batch can unpack up to 512 MiB and 20,000 entries in total.
+GitHub downloads use HTTPS with at most five redirects, each to `github.com`
+or a subdomain of `githubusercontent.com` over HTTPS. The connect timeout is
+five seconds and the timeout per download is 25 seconds. No credentials go
+to GitHub.
+Use releases you trust; the hashes check integrity and do not sign the code.
+
+Installation is one batch. Already matching builds are unchanged. If a
+download, validation or reload fails, none of the new builds take effect.
+A successful install places changed builds at `<plugins folder>/<id>` and
+reloads once. The plugins folder must hold child builds rather than a single
+build at its root. An existing plugin folder can be replaced only when its root
+contains a recognized build with the matching ID. If an install finds a
+project, a build under `dist/`, or other content in its place, move the folder
+out of the plugins folder by hand first.
+
+Before swapping folders, the server writes a recovery journal in its private
+data directory. Startup and the next install or remove restore a previous build
+from its backup if the live folder is missing, then clear temporary folders and
+the journal. Restoring before the catalog scan keeps an interrupted upgrade
+from being treated as a plugin removal.
+
+Remove accepts one or more IDs in one batch. It refuses a built-in ID or a
+plugin required by another installed plugin unless that dependent is also
+being removed. Optional dependencies do not block removal. Removing a plugin
+clears its window state, stored files and plugin machines. **Table rows are
+kept.**
+
+The private server directory stores `plugin-sources.json` next to
+`plugin-install-order.json`. Each recorded ID maps to
+`{ repo, release, sha256, manifestSha256 }`. The release is the index's tag;
+the hashes identify the archive and the exact unpacked manifest bytes.
+Removal drops the record. A startup or reload drops it if the manifest at
+`<plugins folder>/<id>/manifest.json` is missing or has changed. Hand-installed
+plugins have no source. The HTTP catalog and paged WebSocket catalog expose
+only `source: { repo, release }` on the plugin entries that have a source.
+
+#### HTTP contract
+
+Send `Authorization: Bearer <key>` to each route. These three routes and
+`POST /plugins/{id}/reload` require an owner key from the window. They accept
+the same origins as the WebSocket and answer CORS preflight requests. The
+Runner's local CLI may also use `runner.control` without an Origin header.
+
+- `GET /plugins/available?repo=owner/repo[&tag=...]` returns
+  `{ formatVersion: 1, release, tokamaq: { commit }, plugins: [...] }`.
+  Each entry is `{ id, version, name?, description?, depends?, file, sha256, size, installed }`.
+  `size` is in bytes, and `depends` is a list of IDs. `installed` is
+  `{ version, source?: { repo, release } }` for a loaded plugin, or `null`.
+- `POST /plugins/install` accepts `{ repo, tag?, plugins?: [id, ...] }`
+  and returns `{ release, results: [{ id, version, status, reason? }, ...] }`.
+  Results appear in index order and include selected dependencies. Status is
+  `installed`, `unchanged`, or `failed`. A build is unchanged when its
+  installed folder and manifest match the recorded archive hash, repository
+  and release. When a batch fails, matching builds still report `unchanged`.
+- `POST /plugins/remove` accepts `{ plugins: [id, ...] }` with at least one
+  ID and returns `{ results: [{ id, status, reason? }, ...], note }`.
+  Results appear in ID order. Status is `removed` or `failed`. The note is
+  `Plugin table rows are kept.`.
+
+Success returns 200. Errors before plugin results are available return
+`{ error: string }`. Batch failures return the result shape above, with a
+`reason` on each failed result. Status codes are 400 for bad input, 401 for
+missing or bad credentials, 403 for a non-owner or a refused origin, 409
+while an install or remove is running, 422 for an unusable release or a
+refused removal, 502 for a failed GitHub connection or service error, and
+500 for a local failure.
+
+The local CLI uses the same API:
+
+```sh
+tokamaq-server plugin install <owner/repo> [--tag <tag>] [id...]
+tokamaq-server plugin remove <id> [id...]
+```
+
+Set `TOKAMAQ_SERVER_DIR` to the running local server's private directory.
+Both commands print one line per result and exit nonzero if any result failed.
+
+### Building the starter plugins by hand
+
+The starter plugins live in the separate `tokamaq-plugins` repository and build against a
+Tokamaq checkout. In that repository, `./setup.sh` links Tokamaq's packages
+from `../tokamaq` or `TOKAMAQ_DIR`, and `./install.sh [--dev] [id…]` builds the
+named plugins (all of them with no id, owners first), places each build in the
+plugins folder in one step and asks a running app to reload it. `--dev`
+installs into the debug build's plugins folder. A failed build copies nothing.
+See that repository's README. The app itself knows nothing about the script:
+the plugins folder is the only thing they share.
+
+To install or update the app itself, run `./install.sh` at the Tokamaq root.
+It replaces the app and never touches the data folder, so installed plugins
+stay.
+
 ## Build and run
 
 Declare static metadata through `definePlugin` (or pass its descriptor to
-`tokamak({ plugin: ..., ui: false })` in `vite.config.ts`). The maintained
+`tokamaq({ plugin: ..., ui: false })` in `vite.config.ts`). The maintained
 Vite/Solid compiler and SDK builder generate `dist/manifest.json`, code, maps
 and typed API references. Do not author the artifact manifest by hand.
 
 ```sh
 proto run bun -- packages/build/src/build.ts path/to/plugins/notes
-cargo build --locked --no-default-features -p server -p tokamak-plugin-host --target-dir target/cloud
-target/cloud/debug/tokamak-server --plugins path/to/plugins --local-dir path/to/private-server
+cargo build --locked --no-default-features -p server -p tokamaq-plugin-host --target-dir target/cloud
+target/cloud/debug/tokamaq-server --plugins path/to/plugins --local-dir path/to/private-server
 ```
 
 The Server runs queries, mutations and actions. Use the [Runner](../runner/README.md)
@@ -22,7 +150,7 @@ for caller actions. The Server's `/local-worker` endpoint returns 401 without
 credentials. An authenticated plain HTTP request returns 501 with “This server
 has no local runtime”; an authenticated WebSocket caller receives that reason in
 the startup refusal. Keep the matching
-actions-only host alongside `tokamak-server`, or set `TOKAMAK_PLUGIN_HOST` to it.
+actions-only host alongside `tokamaq-server`, or set `TOKAMAQ_PLUGIN_HOST` to it.
 To package a plugin for the Server, run
 `proto run bun -- packages/build/src/stage-server-plugin.ts <built-dist> <destination>`
 with a new destination. The Server doesn't open local bundles.
@@ -30,24 +158,28 @@ Staging omits those files but keeps the manifest and hashes so the Runner can
 match its own installed copy.
 
 Legacy `--local-dir` mode requires a private `server.token`. Never pass a token
-in arguments. The app ships Chat, AI, Code,
-Claude, Codex and Password sign-in as its starter set.
+in arguments. The app ships with no plugins; see the [app README](../../app/README.md)
+for its plugin folder.
 `--plugins` and legacy `--bundle` are mutually exclusive.
 
 ```sh
-target/cloud/debug/tokamak-server plugin create plugins/acme.notes
-TOKAMAK_SERVER_DIR=path/to/private-server target/cloud/debug/tokamak-server plugin list
-TOKAMAK_SERVER_DIR=path/to/private-server target/cloud/debug/tokamak-server plugin reload acme.notes
+target/cloud/debug/tokamaq-server plugin create plugins/acme.notes
+TOKAMAQ_SERVER_DIR=path/to/private-server target/cloud/debug/tokamaq-server plugin list
+TOKAMAQ_SERVER_DIR=path/to/private-server target/cloud/debug/tokamaq-server plugin reload acme.notes
 ```
 
-Create writes a descriptor, a sample query and a skill file in a new folder.
-Run `proto run bun -- install` in the checkout to link the SDK before building it.
+Create writes a new plugin that builds in `tokamaq-plugins` without edits: a
+descriptor, a sample query and page, configs that extend Tokamaq's packages by
+name, a `DESIGN.md` and the skill file (`skills/develop-tokamaq-plugin/SKILL.md`).
+Run it from `tokamaq-plugins` as `plugin create plugins/<id>`, then
+`./install.sh <id>`.
 
-To target a running desktop Runner, point `TOKAMAK_SERVER_DIR` at its private
+To target a running desktop Runner, point `TOKAMAQ_SERVER_DIR` at its private
 data directory. The CLI finds the address in `runner.json` and reads
 `runner.control`. The Runner rotates the credential on every start and removes
-both files on clean exit. This credential can only list and reload plugins; it
-cannot read workspace data or UI assets, open a socket, or stop the Runner.
+both files on clean exit. This credential can manage plugins and unfinished
+uploads. It cannot read workspace data or UI assets, open a socket, or stop
+the Runner.
 The CLI falls back to legacy server discovery when there is no `runner.json`.
 
 The CLI validates loopback discovery, uses bearer authentication, disables
@@ -56,16 +188,36 @@ proxies and redirects, and does not replay requests. The server exposes:
 - `GET /plugins`: live manifest/function metadata and generation revision.
 - `GET /plugins/{id}/{revision}/assets/{name}`: declared UI files from the verified snapshot.
   Never arbitrary files, backend source, capability tokens or generated backend API.
-- `POST /plugins/{id}/reload`: validate and reload the configured installation
-  in capability-protected local mode.
+- `POST /plugins/{id}/reload`: validate and reload the configured installation.
+- `GET /plugins/available`, `POST /plugins/install`, `POST /plugins/remove`:
+  [manage release builds](#http-contract).
 
 ## Loading and reload contract
 
-Static validation resolves one version per ID, host API compatibility, required
-and present optional dependencies, conflicts and cycles **before evaluating any
-module**. Rust's maintained `semver` implements range semantics. A `depends`
-target must exist; an absent `optional` target is fine, but a present incompatible
-version is an error.
+Static validation checks the host API, dependencies, conflicts and cycles before
+evaluating modules. Rust's maintained `semver` implements range semantics.
+One bad child folder does not stop the scan or prevent other plugins from loading:
+
+- A project with `package.json` and no built manifest is reported by folder name
+  as not built. Invalid manifests and artifacts report the validation or read
+  error, using the plugin ID if it can be read, or the folder name otherwise.
+- The first valid build in sorted folder order wins a duplicate ID. Later copies
+  are reported by folder name, with ` (duplicate)` appended if the name is already
+  in use.
+- A missing required dependency reports `needs <dep>, which is not installed`.
+  If the dependency was skipped, the dependent reports
+  `needs <dep>, which was skipped`, including through chains of dependencies.
+  The built-in `auth` contract satisfies `auth: "*"`. Optional dependencies do
+  not cause a skip.
+- Incompatible required versions, dependencies on sign-in plugins instead of
+  `auth`, declared conflicts and dependency cycles report the resolver's error.
+  A plugin that fails to start reports its startup error.
+
+`GET /plugins` lists those reasons in `skipped` and their absolute paths in
+`skippedFolders`, using the same keys. `pluginsFolder` identifies the scanned
+directory, and each entry in `plugins` includes its absolute `folder` (the child
+folder, even when the build is in `dist`, or the root for a single build).
+An unreadable installation directory still fails the scan.
 
 The private server directory stores `plugin-install-order.json` as a list of
 plugin IDs in installation order. Plugins with no history are ordered after
@@ -74,10 +226,10 @@ next. Later scans preserve recorded order, remove absent plugins, and append
 new IDs. The catalog exposes each plugin's zero-based position as `installOrder`.
 The window uses it to stack layers on an element, with the first installed plugin outermost.
 
-The catalog reserves `tokamak.host` for core metadata and `auth` for caller
+The catalog reserves `tokamaq.host` for core metadata and `auth` for caller
 identity. A plugin manifest cannot use either ID.
 
-Tokamak has **no product limits**: installed plugins, dependencies, contributions,
+Tokamaq has **no product limits**: installed plugins, dependencies, contributions,
 capabilities, labels and artifact totals have no count or size quotas. Large
 catalogs are paged and large UI assets are streamed, rather than refused.
 
@@ -106,7 +258,10 @@ fixed heap quota; the former 64 MiB window ceiling does not limit UI bundles.
 
 Reload is serialized with admitted calls: old calls finish their commit/rollback
 first. The full candidate installation resolves and is inspected before one
-generation swap. Failed reload leaves old code, subscriptions and data usable.
+generation swap. Fix a skipped plugin's folder and reload its ID to retry it without restarting.
+A failed reload of a loaded plugin reports the error and keeps old code,
+subscriptions and data usable. During another plugin's reload, an unreadable
+build for an already loaded plugin keeps its last good snapshot.
 Successful reload dirties all subscriptions; removed or changed-kind queries
 produce explicit subscription errors. The named ID must be present in the old or
 new installation; dependent callers reload together. This is not stateful HMR.
@@ -179,7 +334,7 @@ trusted plugins and is not a realm-isolation security guarantee.
 Own-space data access is implicit. Foreign-space data access is denied; public
 plugin APIs are the mediation boundary. Interface/dependency declarations mediate
 calls. Declared capabilities are auto-granted and logged once per plugin version,
-with records in the reserved `tokamak.host` namespace. Changing permissions
+with records in the reserved `tokamaq.host` namespace. Changing permissions
 requires a version bump; the system does not silently extend an existing grant.
 Grant records use deterministic native record keys, so version lookup does not
 scan the ledger or execute SurrealQL predicates. The internal keyed CREATE is
@@ -194,6 +349,48 @@ could repeat during transaction retries. Reload cancels old-generation actions.
 An action result is one wire response under the same inclusive 1 MiB limit: an
 oversized result fails only that call. No Node/Bun runtime, plugin grant prompt,
 marketplace, signing, Wasm or untrusted sandbox ships here.
+
+### File storage
+
+Use a top-level `v.file({ accept?, maxSize? })` field for a file ID, for example
+`attachments: defineTable({ file: v.file({ accept: ["image/*"], maxSize: 20_000_000 }) })`.
+Omit `accept` to allow any type. The default `maxSize` is 100,000,000 bytes.
+The server resolves the calling plugin's rules when it opens an upload. POST
+the bytes to the returned URL; the response contains the file ID. A rejected
+type returns HTTP 415, and a file over the size limit returns HTTP 413.
+
+| Call                                                              | Where                   | Result                                                                  |
+| ----------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
+| `ctx.storage.upload("table.field", { path?, name? })`             | Mutation, action        | `{ url }` with a short-lived upload path                                |
+| `ctx.storage.get(id)`, `ctx.storage.byPath(path)`                 | Query, mutation, action | File record or `null`                                                   |
+| `ctx.storage.list({ prefix? })`                                   | Query, mutation, action | Files in path order, with unnamed files last when no prefix is supplied |
+| `ctx.storage.url(id)`                                             | Query, mutation, action | Download link or `null`                                                 |
+| `ctx.storage.delete(id)`                                          | Mutation                | Removes the file when the mutation commits                              |
+| `ctx.storage.bytes(id)`, `ctx.storage.text(id)`                   | Action                  | `Uint8Array` or UTF-8 string                                            |
+| `ctx.storage.store(data, "table.field", { path?, name?, type? })` | Action                  | Stores a `Uint8Array` or string and returns its file ID                 |
+
+Here, action means a server action or HTTP action. An action running on a
+Runner cannot use these content methods. `store` applies the field's size and
+type rules and refuses a path already taken by the plugin. It uses the
+declared `type` when it cannot identify the type from the bytes. `text` and
+`bytes` fail if the file does not exist in the calling plugin. All three
+content methods have a 32 MiB limit. Use the upload URL and download link for
+bigger files.
+
+```ts
+const id = await ctx.storage.store("month,total\n2026-11,42", "reports.file", {
+  path: "reports/2026-11.csv",
+  name: "2026-11.csv",
+  type: "text/csv",
+});
+const text = await ctx.storage.text(id);
+```
+
+Metadata is scoped to the calling plugin. Subscribed queries refresh when
+their file reads change. Rows store IDs, never URLs; the SDK checks that each
+ID exists and belongs to that field. Bytes never change. Anyone with the
+download link can read the file. The link uses the public server origin when
+known.
 
 ## Caller identity
 
@@ -236,6 +433,13 @@ active member. The server stores its SHA-256 digest and logs only the member
 and device IDs. The window sends keys in request headers, including the
 browser WebSocket handshake.
 
+On macOS and Linux, the desktop passes the active joined server's device key
+to its own Runner over a private pipe. The Runner opens an outbound machine
+socket for the same device. The server authenticates the key as usual and
+routes caller actions and hooks only for the matching member and device.
+Switching away from the server closes that socket; revoking the device key
+closes both the window and Runner sockets and prevents reconnection.
+
 On a shared server, **Settings → Members** follows `GET /members/live` for
 the active list and each member's role. Owners and admins can add accounts
 with `POST /members` and `{method, fields}`, reset a password with
@@ -252,6 +456,11 @@ keys and clears their `keep: "me"` state.
 Legacy owner-issued invite keys still work.
 
 ## Evidence
+
+`cargo test --locked -p server --test plugin_releases --jobs 4` builds real
+plugins and serves their archives from a loopback HTTP fixture. Debug builds
+accept `TOKAMAQ_PLUGIN_RELEASES_URL` for that fixture; release builds only
+download from GitHub and the allowed HTTPS redirect hosts.
 
 `cargo test --locked -p server --test plugins --jobs 2` builds real SDK plugins
 through the public artifact command. It tests nested calls with one engine slot, atomic
@@ -278,8 +487,7 @@ An installed plugin action can call `await ctx.env("NAME")` only with the exact
 `env:NAME` permission in its manifest. An undeclared read is refused; a declared
 but unset value returns `null`. Queries and mutations have no environment API.
 The host resolves its process environment first, then `.env.local` beside the
-installation directory (for the workspace `plugins/`, this is the workspace
-root). Local values are read without changing the process environment or adding
+installation directory (for a local app, this is its data folder by default). Local values are read without changing the process environment or adding
 secrets to catalog metadata. Malformed dotenv errors never include file contents.
 Changing permissions on an installed plugin requires a version bump as usual.
 
@@ -334,7 +542,7 @@ email field is used). A provider can also offer an internal `setupOwner`
 action with its own `setupOwnerForm`. Its result is an account ID and an
 optional display name. Only the core binds accounts to members and issues
 device keys. Plugins depend on `auth`, never on one of its providers. For a
-separate installation, set `TOKAMAK_PLUGIN_DIR` or Vite's `pluginCatalog`
+separate installation, set `TOKAMAQ_PLUGIN_DIR` or Vite's `pluginCatalog`
 option so the build can check provider manifests there.
 
 A provider can opt into Members through `createAccountForm` and the
@@ -360,7 +568,7 @@ without private action addresses. Public `POST /auth/sign-in` takes
 provider execution trigger bounded backoff by login and remote address; a
 throttled attempt returns `429` and `Retry-After`. The server uses the socket
 peer address by default. If your proxies append their direct peers to
-`X-Forwarded-For`, set `TOKAMAK_TRUSTED_PROXY` to their exact IP addresses,
+`X-Forwarded-For`, set `TOKAMAQ_TRUSTED_PROXY` to their exact IP addresses,
 separated by commas. The server checks forwarded hops from right to left and
 uses the first untrusted address. Sign-in allows one attempt at a time per
 IPv4 address or IPv6 /64, which also determines the address backoff bucket.

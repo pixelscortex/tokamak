@@ -101,7 +101,9 @@ impl Coordinator {
     ) -> Result<RequestCaller, String> {
         // A socket may already have admitted a write when its member
         // was revoked. It must not recreate rows after cleanup.
-        if name == window_state::WRITE && session.revoked.is_cancelled() {
+        if matches!(name, window_state::WRITE | "tokamaq:callerStorage")
+            && session.revoked.is_cancelled()
+        {
             return Err("Session has been revoked".into());
         }
         let auth = session.caller.read().expect("auth lock").clone();
@@ -164,7 +166,12 @@ impl Coordinator {
             placement,
         }: RequestCaller,
     ) {
-        if name == "tokamak:callerMachines" {
+        if name == "tokamaq:callerStorage" {
+            let result = Box::pin(self.caller_storage(&note, expected, &args)).await;
+            self.respond(session, id, result);
+            return;
+        }
+        if name == "tokamaq:callerMachines" {
             let result = match (
                 expected,
                 note.window_plugin.as_deref(),
@@ -187,7 +194,7 @@ impl Coordinator {
             self.respond(session, id, result);
             return;
         }
-        if name == "tokamak:whoami" {
+        if name == "tokamaq:whoami" {
             let result = if expected.is_none_or(|kind| kind == FunctionKind::Query)
                 && args == serde_json::json!({})
             {

@@ -6,14 +6,22 @@ description: Run the server and web UI in one container.
 Build and run locally:
 
 ```sh
-docker build -t tokamak .
+docker build -t tokamaq .
 # Generate a private token of at least 32 characters; don't commit it.
-export TOKAMAK_ACCESS_TOKEN="$(openssl rand -hex 32)"
-docker run --name tokamak -p 3000:3000 \
-  -v tokamak-data:/data \
-  -e TOKAMAK_ACCESS_TOKEN \
-  -e TOKAMAK_PUBLIC_URL=http://localhost:3000 tokamak
+export TOKAMAQ_ACCESS_TOKEN="$(openssl rand -hex 32)"
+docker run --name tokamaq -p 3000:3000 \
+  -v tokamaq-data:/data \
+  -v plugin-builds:/opt/tokamaq/plugins \
+  -e TOKAMAQ_ACCESS_TOKEN \
+  -e TOKAMAQ_PUBLIC_URL=http://localhost:3000 tokamaq
 ```
+
+## Ready-made image
+
+The manual **Server image** workflow builds this image for ARM and Intel on
+Depot and pushes it to GitHub's container registry as
+`ghcr.io/pixelscortex/tokamaq:dev` and `dev-<commit>`. Use it on a host too
+small to compile Rust: `docker pull ghcr.io/pixelscortex/tokamaq:dev`.
 
 ## Joining a server
 
@@ -41,18 +49,18 @@ Keep both credential headers and legacy token query strings out of proxy logs.
 
 ## Temporary members and invites
 
-The bootstrap `TOKAMAK_ACCESS_TOKEN` continues to identify the owner (`id: owner`).
-Set `TOKAMAK_OWNER_NAME` to the owner's initial name (default `Owner`). Existing
+The bootstrap `TOKAMAQ_ACCESS_TOKEN` continues to identify the owner (`id: owner`).
+Set `TOKAMAQ_OWNER_NAME` to the owner's initial name (default `Owner`). Existing
 saved connections keep working. Hosted mode still requires this bootstrap token.
 These temporary identities will be replaced by real accounts later.
 
 Run these commands on your computer; they call the server over HTTPS:
 
 ```sh
-export TOKAMAK_TOKEN='<owner token>'
-tokamak-server invite 'Alice' --server https://tokamak.example.app
-tokamak-server members --server https://tokamak.example.app
-tokamak-server revoke '<member id>' --server https://tokamak.example.app
+export TOKAMAQ_TOKEN='<owner token>'
+tokamaq-server invite 'Alice' --server https://tokamaq.example.app
+tokamaq-server members --server https://tokamaq.example.app
+tokamaq-server revoke '<member id>' --server https://tokamaq.example.app
 ```
 
 Alternatively pass `--token '<owner token>'` to each command. `invite` prints only
@@ -67,7 +75,7 @@ Members are stored in `members.json` beside the `--data` store directory: the
 image's `/data/store` uses `/data/members.json`. Each row contains
 `{ id, name, role, token_hash, created_at, revoked_at? }`. Only SHA-256 hashes are
 stored; the file is replaced atomically with private permissions. Keep it with
-your data volume. Owner renames persist; `TOKAMAK_OWNER_NAME` supplies the initial
+your data volume. Owner renames persist; `TOKAMAQ_OWNER_NAME` supplies the initial
 name when the owner row is first created.
 
 Built-in HTTP operations accept `Authorization: Bearer <token>`:
@@ -78,7 +86,7 @@ Built-in HTTP operations accept `Authorization: Bearer <token>`:
 - `POST /account` with `{"name":"Alice"}` changes your own name. Names must have
   1–100 characters and no control characters.
 
-Member management, plugin reload and shutdown are owner-only (403 for members).
+Plugin management and shutdown are owner-only (403 for members).
 For older clients, `/account`, `/ws`, and `/plugins` still accept `?token=`.
 The device list and device sign-out require the Authorization header.
 The existing connect form sends its saved display name after connecting when it
@@ -87,23 +95,67 @@ differs from the server's name. No new sign-in UI is required.
 Plugins receive the authenticated member and device as `ctx.auth.user` and
 `ctx.auth.device`, including in subscriptions and nested calls. The built-in
 `auth:caller` query returns that identity. A local server supplies the
-owner `local` (named `You`, or `TOKAMAK_OWNER_NAME`).
+owner `local` (named `You`, or `TOKAMAQ_OWNER_NAME`).
 
-The image includes only the chat plugin. Threads can be created and saved; the
-agent picker is empty until agents on users' machines are connected. No agent
-processes run in this image. JavaScript runs in the server's embedded QuickJS;
-chat needs no external Bun, Node, or agent runtime in the final image.
+## Installing plugins
+
+The image ships with an empty plugins folder. Mount a writable volume at
+`/opt/tokamaq/plugins` to keep installed builds across container replacements.
+Install from a public GitHub repository that publishes a `plugins.json` index
+and plugin archives. Send the request to your running Server with the owner key:
+
+```sh
+curl --fail-with-body --config - http://localhost:3000/plugins/install <<EOF
+header = "Authorization: Bearer ${TOKAMAQ_ACCESS_TOKEN}"
+header = "Content-Type: application/json"
+data = "{\"repo\":\"<owner>/<repo>\"}"
+EOF
+```
+
+Use HTTPS for a remote Server. This installs all plugins in the latest
+release. Add `"tag": "v1.0.0"` to choose a named release or
+`"plugins": ["example"]` to install selected plugins and their dependencies.
+`GET /plugins/available?repo=<owner>/<repo>` lists the release before you install.
+To remove builds, post `{"plugins":["example"]}` to `/plugins/remove`.
+The Server keeps the removed plugins' table rows. Plugin JavaScript runs in
+the Server’s embedded QuickJS.
+
+### Install and remove from the app
+
+Signed in as the owner, open **Settings → Plugins**:
+
+- **Install from GitHub**: type the repository as `owner/repo` (a GitHub link
+  works too) and, if you want a named release, its tag. **Load** lists what the
+  release offers, with each plugin's version and whether this server has it.
+  Pick the plugins and **Install**. Plugins they need are installed with them.
+  Each plugin shows its result, with the server's reason when it failed.
+- **Updates**: each repository your plugins came from has **Check for updates**,
+  which loads its latest release in the same list. Plugins with a newer version
+  start selected.
+- **Remove** on an installed plugin asks first. Its table data stays on the
+  server; its window state, stored files and plugin machines are cleared. The
+  server refuses to remove a plugin another installed plugin needs, and the
+  dialog shows why.
+
+Members see the same list without these actions.
+
+In the desktop app joined to another server, **On this machine** compares the
+server's plugins with the builds installed on your own machine. Agents run a
+plugin's actions with your machine's build, which is never downloaded on its
+own. **Install on this machine** installs the missing builds from the same
+repository and release the server used. Plugins the server's owner placed by
+hand have no recorded source; copy those builds yourself.
 
 | Setting                                 | Purpose                                                                                                                                                                                                                                                    |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TOKAMAK_ACCESS_TOKEN`                  | Required in hosted mode; at least 32 characters.                                                                                                                                                                                                           |
-| `TOKAMAK_WEB_DIR` / `--web <directory>` | Built web directory; flag overrides env. Enables hosted mode.                                                                                                                                                                                              |
-| `TOKAMAK_PUBLIC_URL`                    | Public HTTP(S) origin, e.g. `https://tokamak.example.app`. Automatically accepted by the WebSocket/plugin origin allowlist, including behind a TLS proxy. Direct HTTP also accepts the request host automatically; set this explicitly for an HTTPS proxy. |
-| `TOKAMAK_ALLOWED_ORIGINS`               | Optional comma-separated additional browser origins (replaces desktop/dev defaults). The public origin is always included.                                                                                                                                 |
+| `TOKAMAQ_ACCESS_TOKEN`                  | Required in hosted mode; at least 32 characters.                                                                                                                                                                                                           |
+| `TOKAMAQ_WEB_DIR` / `--web <directory>` | Built web directory; flag overrides env. Enables hosted mode.                                                                                                                                                                                              |
+| `TOKAMAQ_PUBLIC_URL`                    | Public HTTP(S) origin, e.g. `https://tokamaq.example.app`. Automatically accepted by the WebSocket/plugin origin allowlist, including behind a TLS proxy. Direct HTTP also accepts the request host automatically; set this explicitly for an HTTPS proxy. |
+| `TOKAMAQ_ALLOWED_ORIGINS`               | Optional comma-separated additional browser origins (replaces desktop/dev defaults). The public origin is always included.                                                                                                                                 |
 | `PORT`                                  | Without `--listen`, binds `0.0.0.0:$PORT`. Image default: `3000`.                                                                                                                                                                                          |
 | `--listen <address:port>`               | Overrides `PORT`. Outside hosted mode, only loopback is allowed.                                                                                                                                                                                           |
 | `--data <directory>`                    | Persistent store directory; image uses `/data/store`. Created on first start and reused on restart.                                                                                                                                                        |
-| `--plugins <directory>`                 | Plugin artifact root; image contains only `/opt/tokamak/plugins/chat`.                                                                                                                                                                                     |
+| `--plugins <directory>`                 | Plugin artifact root; image uses `/opt/tokamaq/plugins`.                                                                                                                                                                                                   |
 
 Mount a volume at `/data` and keep it across container replacements. The container
 runs as UID 10001; bind mounts must be writable by that user. The healthcheck uses
@@ -116,7 +168,7 @@ over client-side navigation fallback. Desktop `--local-dir` is separate and cann
 be combined with `--web`.
 
 For Railway: deploy using the root Dockerfile, attach a volume at `/data`, and set
-`TOKAMAK_ACCESS_TOKEN` and `TOKAMAK_PUBLIC_URL` to the service's public HTTPS origin.
+`TOKAMAQ_ACCESS_TOKEN` and `TOKAMAQ_PUBLIC_URL` to the service's public HTTPS origin.
 Railway supplies `PORT`. Termination signals close the store cleanly. Run one
 replica per volume; the embedded store owns an exclusive lock.
 

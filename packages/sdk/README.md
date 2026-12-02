@@ -1,4 +1,4 @@
-# @tokamak/sdk (POC)
+# @tokamaq/sdk (POC)
 
 The portable authoring/client layer between TypeScript features and the native
 host. `src/` uses ES2022 only. `tools/` runs on the pinned Bun 1.4.4 build machine,
@@ -12,7 +12,7 @@ schema for table, document and filter types:
 
 ```ts
 // schema.ts
-import { defineSchema, defineTable, v } from "@tokamak/sdk";
+import { defineSchema, defineTable, v } from "@tokamaq/sdk";
 export default defineSchema({
   notes: defineTable({ text: v.string(), done: v.boolean() }),
 });
@@ -20,7 +20,7 @@ export default defineSchema({
 
 ```ts
 // notes.ts
-import { createFunctions, v } from "@tokamak/sdk";
+import { createFunctions, v } from "@tokamaq/sdk";
 import schema from "./schema";
 const { query, mutation } = createFunctions(schema);
 
@@ -37,7 +37,7 @@ export const add = mutation({
 Direct `query` and `mutation` exports also work without schema-bound table
 checking. Validators infer handler/client argument types; arguments default to
 an empty, strict object. `v` supports string, finite number, boolean, null,
-literal, id, array, object, optional object fields, union, and any JSON value.
+literal, id, file, array, object, optional object fields, union, and any JSON value.
 Validation runs before the handler and names the failing argument path.
 
 Queries have a read-only `ctx.db` at both the type and runtime levels. Mutations
@@ -47,6 +47,86 @@ immutable, use repeated `.where(field, '=', value)` for equality AND, order by
 creation time with `.order('asc' | 'desc')` (default asc), and execute only with
 `take(n)`, `first()` or `collect()`. There is no SQL expression, pagination,
 or implicit thenable.
+
+### Store files
+
+Declare a top-level file field with `v.file({ accept?, maxSize? })`. It holds a
+file ID string. `accept` is a list of MIME patterns (for example `image/*` or
+`application/pdf`); omit it to accept any type. `maxSize` defaults to
+100,000,000 bytes.
+
+```ts
+const schema = defineSchema({
+  attachments: defineTable({ name: v.string(), file: v.file({ accept: ["image/*"] }) }),
+});
+const { mutation } = createFunctions(schema);
+export const openAvatarUpload = mutation({
+  handler: (ctx) => ctx.storage.upload("attachments.file", { path: "avatars/kira.png", name: "kira.png" }),
+});
+```
+
+In window code, use `sendFile` from `@tokamaq/sdk/client` to send a `File` or
+`Blob`. It resolves the relative upload URL against the connected server.
+
+```ts
+import { sendFile } from "@tokamaq/sdk/client";
+
+const { url } = await api.attachments.openUpload({ name: file.name });
+const { id } = await sendFile(url, file, { onProgress: (sent, total) => {}, signal });
+await api.attachments.add({ name: file.name, file: id });
+```
+
+The helper sends files up to 8 MiB in one request and splits larger files into
+parts. If the connection drops or the server returns a 5xx, it waits and asks
+the server how much it received before retrying, with up to five attempts per
+part. A 409 triggers one offset check per part. Progress counts bytes the server
+has confirmed, and aborting the signal stops the upload and rejects the promise.
+Other HTTP errors reject with an `UploadHttpError` carrying `status` and any
+message the server returned, for example 413 for size, 415 for type, or 410 for
+an expired upload. If the server finishes the file but its final response is
+lost, the upload URL can no longer recover the ID; open a new upload to retry.
+
+Pass `name: file.name` when opening the upload to preserve names with non-ASCII
+characters. The server uses that name before the encoded fallback header.
+
+Rows store IDs, never URLs. Insert, patch and replace refuse a missing file
+or one uploaded for a different field. A file's bytes never change. Anyone
+with the download link can read the file.
+
+| Call                                                  | Where                   | Result                                                                  |
+| ----------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
+| `upload("table.field", { path?, name? })`             | Mutation, action        | `{ url }` with a short-lived upload path                                |
+| `get(id)`, `byPath(path)`                             | Query, mutation, action | File record or `null`                                                   |
+| `list({ prefix? })`                                   | Query, mutation, action | Files in path order, with unnamed files last when no prefix is supplied |
+| `url(id)`                                             | Query, mutation, action | Download link or `null`                                                 |
+| `delete(id)`                                          | Mutation                | Removes the file when the mutation commits                              |
+| `bytes(id)`, `text(id)`                               | Action                  | `Uint8Array` or UTF-8 string                                            |
+| `store(data, "table.field", { path?, name?, type? })` | Action                  | Stores a `Uint8Array` or string and returns its file ID                 |
+
+Here, action means a server action or HTTP action. An action running on a
+Runner cannot use these content methods. `store` applies the field's size and
+type rules and refuses a path already taken by the plugin. It uses the
+declared `type` when it cannot identify the type from the bytes. `text` and
+`bytes` fail if the file does not exist in the calling plugin. All three
+content methods have a 32 MiB limit. Use the upload URL and download link for
+bigger files.
+
+```ts
+const id = await ctx.storage.store("month,total\n2026-11,42", "reports.file", {
+  path: "reports/2026-11.csv",
+  name: "2026-11.csv",
+  type: "text/csv",
+});
+const text = await ctx.storage.text(id);
+```
+
+A file record has `id`, `size`, `type`, `name`, `path`, `sha256`, `field`, and
+`createdAt`. Both `name` and `path` may be `null`. Reads see only the calling
+plugin's files, and subscribed queries update when their files change.
+The download link uses the public server origin when known, otherwise it starts
+with `/storage/files/`. The upload URL always starts with `/storage/uploads/`.
+
+### Indexes
 
 Declare indexes on tables before loading the plugin:
 
@@ -106,8 +186,8 @@ itself is never retried; external effects and earlier mutations remain after a
 later failure. Queries and mutations cannot call actions or fetch.
 
 ```ts
-import type {} from "@tokamak/sdk/web";
-import { action } from "@tokamak/sdk";
+import type {} from "@tokamaq/sdk/web";
+import { action } from "@tokamaq/sdk";
 import { api } from "./_generated/api";
 
 export const sync = action({
@@ -127,7 +207,7 @@ check declared dependencies and exports. Reload cancels old-generation actions, 
 server shutdown cancels busy JS, pending timers and HTTP I/O. Disconnect alone
 does not retract an accepted action; its outcome can be unknown.
 
-The optional **type-only** `@tokamak/sdk/web` entry supplies standard web
+The optional **type-only** `@tokamaq/sdk/web` entry supplies standard web
 authoring declarations for action code and browser-targeted dependencies. It
 installs no globals and does not alter the SDK's ES2022-only source checker.
 Only the runtime subset in [WEB_APIS.md](../engine/WEB_APIS.md) is implemented.
@@ -152,7 +232,7 @@ The Runner needs the matching plugin build installed. Use a literal
 imports. Queries and mutations still run on the workspace server.
 
 ```ts
-import { action, isFailure, v } from "@tokamak/sdk";
+import { action, isFailure, v } from "@tokamaq/sdk";
 import { api } from "./_generated/api";
 
 export const collect = action({
@@ -181,9 +261,13 @@ The workspace server chooses the destination. A direct client authenticated
 as a person on an embedded Runner's machine uses that Runner, including for
 nested actions. A [Runner connected to a shared server](../runner/README.md#connect-a-headless-runner-to-a-shared-server)
 receives `"caller"` actions for the exact device in the original call note,
-including nested actions from that device. A desktop without a connected Runner for
-its device can still forward work to its own local Runner. A browser without
-a Runner for its device gets `noMachine`.
+including nested actions from that device. The desktop app automatically
+connects its Runner using the window's device key on the active
+joined server. Caller actions wait briefly for the Runner to register before
+asking the user to retry, while server actions can proceed. A desktop without
+automatic attachment can still forward work to its local Runner through the
+public-only window route. A browser without a Runner for its device gets
+`noMachine`.
 
 Install the full Runner build of each served plugin in the remote Runner's
 `--plugins` directory after every update. Missing or mismatched builds return
@@ -192,7 +276,7 @@ action on a connected Runner, `ctx.env` comes from the Runner's environment.
 
 #### Run actions on a sandbox machine
 
-The machine management API is available under `@tokamak/sdk/unstable` and may
+The machine management API is available under `@tokamaq/sdk/unstable` and may
 change.
 
 Connect a sandbox Runner using
@@ -206,7 +290,7 @@ await ctx.runAction(api.jobs.collect, { cwd }, { on: machineId });
 await client.action(api.jobs.collect, { cwd }, { on: machineId });
 ```
 
-Set `TOKAMAK_PUBLIC_URL` on the server to its reachable HTTP(S) origin, for
+Set `TOKAMAQ_PUBLIC_URL` on the server to its reachable HTTP(S) origin, for
 example `https://workspace.example.com`. `ctx.server.url()` returns `null` if
 it is unset. Use HTTPS for a Runner outside loopback.
 
@@ -248,15 +332,16 @@ still running for that invocation. Use `node:fs/promises` for local files.
 **Await the programs you need finished before returning.** Any
 call (including a routed contract method) can return while its unawaited
 programs are still being reaped. These programs still count toward the host's
-256-program limit. Normal cleanup sends TERM and gives a live process group
-up to two seconds before sending KILL.
+256-program limit. On macOS and Linux, normal cleanup sends TERM and gives a
+live process group up to two seconds before sending KILL. On Windows, cleanup
+closes the program's job and stops its process tree immediately.
 
 Use `ctx.withPrograms(async (forceStop, scoped) => { … })` to group programs
 started through `scoped.proc` and providers selected with `scoped`. Calling
-`forceStop()` ends those process groups without cancelling the invocation
+`forceStop()` ends those process trees without cancelling the invocation
 or its other programs. `withPrograms` can return while the scope
-is still being reaped. Force stop sends KILL immediately, including to groups
-already in their TERM grace. Use `contract.list(ctx)` or `contract.get(id, ctx)` in
+is still being reaped. On macOS and Linux, force stop sends KILL immediately,
+including to groups already in their TERM grace. Use `contract.list(ctx)` or `contract.get(id, ctx)` in
 actions so the lookup follows the caller across awaits.
 Queries and mutations still use `contract.list()` and `contract.get(id)`.
 
@@ -274,12 +359,14 @@ calls and server contract discovery return `runnerCapabilityUnavailable`
 with `data` set to `"privateFunctions"` or `"serverContracts"`. Those operations
 are available to embedded and connected Runners. The window route cannot
 invoke private functions or server contracts from a caller action.
+On a joined desktop server, the connected Runner is what gives caller actions
+and their hook stages access to these operations.
 
 Runner actions use the Runner's program scope and lifetime rules, including
 no fixed deadline while the build is current. When the build is retired, the
 action has five seconds to settle. If it is still running, the Runner cancels
 it and `client.action` rejects. Use `isLocalReloadTimeout(error)` from
-`@tokamak/sdk` to detect this on either Runner route.
+`@tokamaq/sdk` to detect this on either Runner route.
 
 A Runner action resolves `ctx.env` grants from its installation on that machine.
 A call returns the typed failure `{ failed: true, kind: "noMachine", data: null }` when it needs a Runner
@@ -291,11 +378,11 @@ bindings inside the handler so the server bundle can load independently.
 ## HTTP actions
 
 Export an `httpAction` from the plugin's server part to answer requests from
-programs outside Tokamak. Its path is relative to `/plugins/<plugin-id>`.
+programs outside Tokamaq. Its path is relative to `/plugins/<plugin-id>`.
 
 ```ts
-import type {} from "@tokamak/sdk/web";
-import { httpAction } from "@tokamak/sdk";
+import type {} from "@tokamaq/sdk/web";
+import { httpAction } from "@tokamaq/sdk";
 
 export const proxy = httpAction({
   path: "/:profile/*",
@@ -323,7 +410,7 @@ that requires a signed-in member refuses the call as it would any anonymous call
 `OPTIONS` reaches the handler; the plugin is responsible for CORS answers.
 
 `ctx.serverUrl` is the bound loopback origin in the Runner. Set
-`TOKAMAK_PUBLIC_URL` to the CLI-reachable origin in the Server. If it is unset,
+`TOKAMAQ_PUBLIC_URL` to the CLI-reachable origin in the Server. If it is unset,
 the Server logs a startup warning and reading `ctx.serverUrl` throws.
 The request's Host header is never used to derive the origin.
 
@@ -354,11 +441,11 @@ TLS handshake. Return the upstream `Response` directly to stream its body
 with backpressure.
 
 HTTP actions run in a separate plugin host process per request on macOS and
-Linux. `TOKAMAK_HTTP_PLUGIN_SLOTS` (default 32) and
-`TOKAMAK_HTTP_TOTAL_SLOTS` (default 96) cap concurrent hosts. After reading the
+Linux. `TOKAMAQ_HTTP_PLUGIN_SLOTS` (default 32) and
+`TOKAMAQ_HTTP_TOTAL_SLOTS` (default 96) cap concurrent hosts. After reading the
 upload, the server waits up to 250 ms for a slot and replies with
 `503 Retry-After: 1` if none becomes available. The time to response headers
-is bounded by `TOKAMAK_HTTP_FIRST_HEADERS_MS` (default 300000); the normal action
+is bounded by `TOKAMAQ_HTTP_FIRST_HEADERS_MS` (default 300000); the normal action
 wall deadline does not apply to the response stream. On disconnect or server
 shutdown, the host aborts `request.signal` and has up to 500 ms for cleanup
 before it is killed. A disconnect does not roll back a mutation that already
@@ -374,7 +461,7 @@ Queries can run nested queries; mutations can run nested queries and mutations
 within the same transaction. Actions can also call `ctx.runAction`.
 
 ```ts
-import { action, fail, internalQuery, v } from "@tokamak/sdk";
+import { action, fail, internalQuery, v } from "@tokamaq/sdk";
 import { internal } from "./_generated/internal";
 
 export const checkTitle = internalQuery({
@@ -391,7 +478,7 @@ export const previewTitle = action({
 The action's caller receives the inferred result. For an object success like
 `{ title }`, `if (result.failed && result.kind === "TooLong")` narrows to the
 failure and makes `result.data.max` a number. Use `isFailure(result)` from
-`@tokamak/sdk` to distinguish failures from any success, including a string or
+`@tokamaq/sdk` to distinguish failures from any success, including a string or
 `null`. A mutation that returns `fail` rolls back its writes and still returns
 the typed failure. If a nested `ctx.runMutation` returns `fail`, only that
 callee's writes roll back. The caller can handle it and commit its own writes,
@@ -436,9 +523,9 @@ aliases, consumers of its generated API must share those compiler settings,
 because checking the references also checks the backend source types.
 
 ```ts
-import { TokamakClient } from "@tokamak/sdk";
+import { TokamaqClient } from "@tokamaq/sdk";
 import { api } from "./_generated/api";
-const client = new TokamakClient(transport); // see concrete transports below
+const client = new TokamaqClient(transport); // see concrete transports below
 const rows = await client.query(api.notes.list, { done: false });
 const id = await client.mutation(api.notes.add, { text: "Read this" });
 const stop = client.subscribe(api.notes.list, { done: false }, (event) => {
@@ -458,15 +545,15 @@ it has not returned a disposer. There is no reconnect/retry.
 ### Concrete transports (TKM-7)
 
 ```ts
-import { TokamakClient, InProcessTransport, WebSocketTransport } from "@tokamak/sdk";
+import { TokamaqClient, InProcessTransport, WebSocketTransport } from "@tokamaq/sdk";
 // Native host owns a server Session and implements MessageConnection: send a
 // generated Request through Tower, feed its ordered Event stream to listen,
 // and drop Session when close/dispose runs. No port is opened.
-const embedded = new TokamakClient(new InProcessTransport(nativeConnection));
+const embedded = new TokamaqClient(new InProcessTransport(nativeConnection));
 // Browser/Bun caller creates and awaits OPEN on a WebSocket itself. The SDK
 // receives this structural capability rather than importing environment globals.
 const remoteTransport = new WebSocketTransport(openSocket);
-const remote = new TokamakClient(remoteTransport);
+const remote = new TokamaqClient(remoteTransport);
 // All query/mutation/subscribe application code is identical for embedded/remote.
 remoteTransport.close();
 ```
@@ -576,10 +663,9 @@ SurrealDB integration remains for the host issues and their tests.
 
 ## Plugin process and action process
 
-On macOS and Linux, a plugin process runs caller actions.
-The action process runs server actions in `tokamak-plugin-host`. Queries and mutations run
-in the server's engine. On Windows, caller actions and server actions report
-“Plugin code is not supported on Windows yet.”
+On macOS, Linux and Windows, a plugin process runs caller actions.
+The action process runs server actions in `tokamaq-plugin-host`. Queries and mutations run
+in the server's engine.
 
 A caller action can import `node:path`, `node:os`, `node:crypto`,
 `node:url`, and `node:fs/promises`; an action sent to the server returns `noMachine` if it
@@ -590,7 +676,7 @@ such as `process.getBuiltinModule`, `import.meta.require`, `process.binding`,
 or `globalThis.Bun`, fail at runtime in QuickJS. Use `ctx.proc` in a caller
 action to run a separate program when needed.
 
-Caller actions get `process.platform` (`darwin` or `linux`), an
+Caller actions get `process.platform` (`darwin`, `linux` or `win32`), an
 empty `process.versions`, and a snapshot in `process.env`. Writing to that
 object does not change the environment of later programs. Pass `env` to
 `ctx.proc` instead. The local host supplies global timers and fetch. It caps
@@ -602,6 +688,29 @@ Root local calls also get `ctx.retiring`. It aborts when the window
 replaces the plugin's own build. The call can still use its context to settle
 work until the old connection closes. Routed provider calls do not
 receive this signal.
+
+### Moving files from the local part
+
+A caller action can move files between the Runner's disk and its plugin's
+server storage. Both local paths must be absolute.
+
+```ts
+const id = await ctx.storage.uploadFile("/repo/.sync/pack-1.pack", "packs.file", {
+  path: "threads/t1/pack-1.pack",
+});
+await ctx.storage.downloadTo(id, "/repo/.sync/pack-1.pack");
+```
+
+`uploadFile` enforces the file field's rules and uses the local base name unless
+you pass `name`. Both calls resume interrupted transfers with bounded retries.
+`downloadTo` writes to a temporary file in the destination's existing folder.
+It checks the byte count and SHA-256 against the server record, syncs the file
+to disk, and atomically renames it. If it fails, it removes the temporary file
+and leaves the destination unchanged.
+
+The local part also has `ctx.storage.get`, `byPath`, `list`, `url`, and `upload`,
+scoped to the calling plugin. `uploadFile` and `downloadTo` are available only
+in caller actions.
 
 ### Server actions
 
@@ -643,13 +752,13 @@ for deadlines, limits, and recovery.
 
 ## Web client entries
 
-`@tokamak/sdk` keeps the portable transport, function references, and plugin API.
-`@tokamak/sdk/solid` supplies `useQuery`, `ClientContext`, and `useClient` for
+`@tokamaq/sdk` keeps the portable transport, function references, and plugin API.
+`@tokamaq/sdk/solid` supplies `useQuery`, `ClientContext`, and `useClient` for
 Solid 2. Provide the connected client with `<ClientContext value={client}>`.
 Reactive query argument changes unsubscribe the old query; owner disposal
 unsubscribes the current query.
 
-`@tokamak/sdk/client` supplies components and their extension actions, window
+`@tokamaq/sdk/client` supplies components and their extension actions, window
 state, and shortcut and region helpers.
 These entries use Solid 2.0.0 and `@solidjs/web` 2.0.0. They do not mount the app,
 open sockets, or implement plugin module loading.
@@ -666,7 +775,7 @@ The builder generates a typed `find` function for each plugin's public
 client entry. In the add-on, import the owner and export a placement:
 
 ```tsx
-import { after } from "@tokamak/sdk/client";
+import { after } from "@tokamaq/sdk/client";
 import * as chat from "plugin:chat/client";
 
 export const Cost = after(chat.find("box"), (props) => <small>{props.draft.length} characters</small>);
@@ -676,7 +785,7 @@ Use `before` and `after` for siblings, `prepend` and `append` for children, and
 `hide` to remove an element.
 
 ```tsx
-import { layer } from "@tokamak/sdk/client";
+import { layer } from "@tokamaq/sdk/client";
 import * as chat from "plugin:chat/client";
 
 export const Heading = layer(chat.find("heading"), (_, Original) => (
@@ -690,7 +799,10 @@ at the bottom. Pass children to change the contents without changing the
 element or its attributes. Put `<Original.Children />` inside `<Original>` to
 draw the contents that would appear without this layer: the children supplied
 by an outer layer, or the owner's contents with other plugins' `prepend` and
-`append`. Draw `Original` and `Original.Children` at most once per layer.
+`append`. Draw `Original` and `Original.Children` once at a time. A layer may have two
+uses of `Original` in two branches and switch between them: the element is
+handed over and stays mounted. If both are drawn at once, only the last one
+shows, with a warning.
 If no layer draws `Original`, the owner's element is unloaded. While a layer
 supplies the contents, the owner's plain tags inside keep their DOM nodes,
 but components inside mount again each time the contents change hands, so
@@ -699,6 +811,33 @@ false `when` passes through.
 Layers run outermost first by plugin install order, then `order` (default
 0), plugin ID, and export name. `before` and `after` stay outside all layers;
 `hide` also removes those sibling additions.
+
+Use `attrs(target, (props, current) => values, options?)` to change HTML
+attributes on a plain element or props on a component. The callback and
+`when` are live and receive the owning render function's props. `current`
+contains the owner's values plus earlier actions, sorted by install order,
+then `order`, plugin ID, and export name. Class strings are added to existing
+classes, including the owner's Solid class objects and arrays. For other
+keys, a defined value overrides `current`; omit the key or return `undefined`
+to leave it alone. If another add-on already set a key, read `current` for
+that key to combine the values and avoid an overwrite warning.
+
+```tsx
+import { attrs } from "@tokamaq/sdk/client";
+import * as chat from "plugin:chat/client";
+
+export const Busy = attrs(chat.find("article", { in: "Message" }), (props) => ({
+  "aria-busy": props.message.status === "streaming",
+}));
+```
+
+Give `Original` attributes with the same rules: `<Original class="dim" />`
+adds a class after `attrs` has run. These attributes only apply if the layers
+below draw the owner's element. You can't change identifiers (`id`,
+`data-part`, `data-part-ignore`), refs, content as an attribute, event
+handlers, or function props. Pass JSX children to `Original` to replace
+its contents. Rebuild the owner to publish the attribute types for its
+elements.
 
 A placement and its optional live `when` function
 receive the owning render function's props, plus `$row.item` and
@@ -713,6 +852,38 @@ owner to add `data-part`. The window keeps the original match on owner updates w
 match that has moved. It skips missing or ambiguous targets, and an `nth`
 target whose position another element took. See the [builder guide](../build/README.md#extending-a-screen)
 for the naming rules.
+
+Use `attach(owner.find("Composer"), TrackComposer, { when })` to run a
+component for each mounted instance of the owner's named render function.
+It receives live props and can use effects, cleanup, context, and shell
+regions such as `Region.Panel`. Returned JSX is evaluated without drawing in
+place. Hiding or layering an element inside the function leaves the attachment
+running. An attachment stops and cleans up when its instance leaves, `when`
+becomes false, or it throws. Failures are warned once per plugin and export.
+
+For `attach`, `find` searches only render functions; placements search only
+elements. Use `in` for an enclosing render function and `nth` to pick a
+position; attribute filters apply to elements. Attachments start in plugin
+install order, then `order`, plugin ID, and export name. Owner updates
+recheck the match and warn when an attachment can no longer resolve.
+
+### Plugin alerts
+
+The active view's **Plugin alerts** list reports:
+
+- A search that no longer matches its intended element or render function.
+- A layer that omits `Original` and covers another plugin's lower layer,
+  inside placement, attributes, or action on a descendant.
+- A `hide` that removes another plugin's action on the element or a descendant.
+- An addition, layer, attribute callback, attachment, or `when` that throws.
+  The alert names the plugin and export; the owner can still render.
+- Attribute problems: overwriting another plugin's value without reading
+  `current`, setting a forbidden attribute, or targeting an old owner that
+  must be rebuilt.
+
+Cover and hide alerts name both plugins and clear when the action no longer
+causes the loss. Multiple mounted instances share a single alert. Failures
+stay in the list until the failing plugin is removed or reloaded.
 
 ## Caller identity
 
@@ -729,7 +900,7 @@ with `id`, `name`, `role`, and `device`. Read the fields in reactive code so the
 update in place. The fields suspend until identity loads.
 
 ```tsx
-import { auth } from "@tokamak/sdk/client";
+import { auth } from "@tokamaq/sdk/client";
 import { Loading } from "@solidjs/web";
 
 function AccountName() {
@@ -778,7 +949,7 @@ Plugins with `depends: ["auth"]` can export a server hook to react when a
 shared server adds or removes a member:
 
 ```ts
-import { onMember } from "@tokamak/sdk";
+import { onMember } from "@tokamaq/sdk";
 import * as auth from "plugin:auth/contracts";
 
 export const cleanup = onMember(auth.memberRemoved, async (ctx, member) => {
@@ -810,21 +981,21 @@ its tab and the window title while the view is mounted.
 ### Quitting with work in progress
 
 When the person quits the desktop app, it asks every check registered with
-`onQuit` from `@tokamak/sdk/client`. A check that answers a blocker makes the
+`onQuit` from `@tokamaq/sdk/client`. A check that answers a blocker makes the
 app ask first ("Claude is still working in 1 thread · Stop and quit ·
 Cancel"); Stop and quit runs each blocker's `stop` before the app closes. A
 check that throws or takes over 2 seconds blocks nothing. The app reads the
 answers with `quitBlockers()`.
 
 ```ts
-import { onQuit } from "@tokamak/sdk/client";
+import { onQuit } from "@tokamaq/sdk/client";
 const remove = onQuit(async () => {
   const turns = await running();
   return turns.length ? { message: "Claude is still working in 1 thread", stop: stopAll } : undefined;
 });
 ```
 
-`within(promise, ms)` from `@tokamak/sdk` waits at most `ms` and resolves
+`within(promise, ms)` from `@tokamaq/sdk` waits at most `ms` and resolves
 `TIMED_OUT` when the time is up (window and local code; server functions have no timers).
 
 ### Typed references to another plugin's rows
@@ -833,7 +1004,7 @@ Declare the owner in `depends` in `plugin.ts`. Import its table handles from
 `plugin:<id>/tables` and use `v.ref` on a top-level field in your own schema:
 
 ```ts
-import { defineSchema, defineTable, v } from "@tokamak/sdk";
+import { defineSchema, defineTable, v } from "@tokamaq/sdk";
 import * as chat from "plugin:chat/tables";
 
 export default defineSchema({
@@ -845,7 +1016,7 @@ export default defineSchema({
 ```
 
 The field has type `Id<"chat.threads">`. The builder copies the owner's table
-types into `.tokamak/types/` and refreshes the copy each time you build.
+types into `.tokamaq/types/` and refreshes the copy each time you build.
 Use `TableDocument<typeof chat.tables.threads>` for the owner's document type.
 You can use the same validator for function arguments. The ref works with an
 index like any other field and may be optional with `v.optional`.
@@ -867,7 +1038,7 @@ Define a contract in `src/contracts.ts`. The defining plugin can discover and
 choose providers without depending on them:
 
 ```ts
-import { contract } from "@tokamak/sdk";
+import { contract } from "@tokamaq/sdk";
 
 export const agent = contract<{
   id: string;
@@ -880,7 +1051,7 @@ A provider declares the defining plugin in `depends` or `optional` in
 `plugin.ts`. Export the registration from any function source file:
 
 ```ts
-import { provide } from "@tokamak/sdk";
+import { provide } from "@tokamaq/sdk";
 import { agent } from "plugin:ai/contracts";
 
 export default provide(agent, {
@@ -949,7 +1120,7 @@ do not implement the message transport.
 optional OpenAI-compatible Responses provider (`{ baseUrl, keyEnv, key }`) for
 that start. Only one hook may supply the provider. Its values stay in the
 caller; don't log or report them. The
-caller-only `withAgentLaunch` helper from `@tokamak/sdk/agent-launch` gives
+caller-only `withAgentLaunch` helper from `@tokamaq/sdk/agent-launch` gives
 Claude or Codex a private CLI home under the Runner's data folder. It is
 shared only by turns of the same thread, agent, and set of contributing
 plugins, even when the hook values change. The Runner that deletes the thread
@@ -958,7 +1129,7 @@ variables before adding the hook's variables. Providers still load project
 settings, check the CLI version in the isolated environment, and wait for it
 to finish writing its session. Claude requires an explicit Anthropic key or
 token; Codex uses file storage for credentials. Hook arguments come before
-Tokamak's flags and cannot override them. AI redacts launch values from errors.
+Tokamaq's flags and cannot override them. AI redacts launch values from errors.
 
 The adapter in `packages/sdk/worker/contracts.ts` special-cases
 `owner === "ai" && name === "agent" && method === "start"` to build that
@@ -1023,7 +1194,7 @@ the function. The reference does not let other plugins call it or make it
 visible to the window. You cannot hook an `httpAction`.
 
 ```ts
-import { createHook, fail } from "@tokamak/sdk";
+import { createHook, fail } from "@tokamaq/sdk";
 import * as team from "plugin:team/server";
 import schema from "./schema";
 
@@ -1099,7 +1270,7 @@ plugin still loads; the server skips that hook and logs a warning.
 ### Hook a named point inside a function
 
 A query, mutation, or action can expose a named spot in its handler with
-`point(ctx, name, value)` from `@tokamak/sdk`. Use a unique, nonempty string literal
+`point(ctx, name, value)` from `@tokamaq/sdk`. Use a unique, nonempty string literal
 without `#`. A helper in the same module can take `ctx` and call a point if the
 compiler can trace it to exactly one exported handler. Pass that handler’s
 context, or the inner context from its `withPrograms` callback: a point runs
@@ -1107,7 +1278,7 @@ for the call whose context it is given, and fails once that call has ended.
 Points are not allowed in triggers or hook stages.
 
 ```ts
-import { point } from "@tokamak/sdk";
+import { point } from "@tokamaq/sdk";
 
 const launch = await point(ctx, "launch", { env: {} as Record<string, string>, args: [] as string[] });
 
@@ -1131,7 +1302,7 @@ a plugin that depends on `ai` could hook a point named `launch` on its exported
 `turn` action:
 
 ```ts
-import { hook } from "@tokamak/sdk";
+import { hook } from "@tokamaq/sdk";
 import { api } from "plugin:ai/server";
 
 export const setProxy = hook(api.turn.points.launch, {
@@ -1174,7 +1345,7 @@ Export a trigger from your plugin's server part. The owner doesn't need to
 register the trigger or call it from its mutations.
 
 ```ts
-import { createTrigger } from "@tokamak/sdk";
+import { createTrigger } from "@tokamaq/sdk";
 import * as chat from "plugin:chat/tables";
 import schema from "./schema";
 

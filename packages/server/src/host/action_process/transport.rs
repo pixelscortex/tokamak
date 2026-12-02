@@ -18,7 +18,7 @@ type OpResult = (
 
 pub(super) fn start(runtime: &Handle, host: &Path, timing: Timing) -> Result<Arc<Running>, String> {
     let _entered = runtime.enter();
-    let mut child = tokamak_worker::Process::launch_actions(host)
+    let mut child = tokamaq_worker::Process::launch_actions(host)
         .map_err(|error| format!("Action process could not start: {error}"))?;
     let (input, output, stderr) = child.pipes()?;
     let (commands, receive) = mpsc::unbounded_channel();
@@ -199,7 +199,7 @@ impl Broker<'_> {
             Some("op") => self.operation(slot, message).await,
             Some("log") => {
                 if let Some(plugin) = self.plugins.get(&slot) {
-                    tokamak_worker::log(format!(
+                    tokamaq_worker::log(format!(
                         "Plugin {plugin} [{}]: {}",
                         message["level"].as_str().unwrap_or("info"),
                         message["text"].as_str().unwrap_or("")
@@ -231,7 +231,7 @@ impl Broker<'_> {
                 let mut error = error.to_owned();
                 if let Some(stack) = message["stack"].as_str().filter(|stack| !stack.is_empty()) {
                     error.push('\n');
-                    error.push_str(&call.source.bundle.remap_stack(stack, "tokamak-action.js"));
+                    error.push_str(&call.source.bundle.remap_stack(stack, "tokamaq-action.js"));
                 }
                 Err(error.into())
             } else {
@@ -344,7 +344,7 @@ async fn drain_stderr(mut stderr: tokio::process::ChildStderr) {
             break;
         }
         for line in String::from_utf8_lossy(&chunk[..n]).lines() {
-            tokamak_worker::log(format!("action process: {line}"));
+            tokamaq_worker::log(format!("action process: {line}"));
         }
     }
 }

@@ -1,0 +1,5 @@
+{
+  "name": "fixture-windows-runtime",
+  "private": true,
+  "type": "module"
+}

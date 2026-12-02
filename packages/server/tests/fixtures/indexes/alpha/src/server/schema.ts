@@ -1,7 +1,7 @@
 // Base schema for the schema_indexes.rs regressions. The tests derive changed
 // generations by replacing exact lines of this file in a private build copy,
 // so keep each declaration on its own line.
-import { defineSchema, defineTable, v } from "@tokamak/sdk";
+import { defineSchema, defineTable, v } from "@tokamaq/sdk";
 
 export default defineSchema({
   todos: defineTable({ owner: v.string(), text: v.string(), done: v.boolean(), created: v.number() })

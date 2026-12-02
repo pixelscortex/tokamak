@@ -4,7 +4,7 @@ The window's shell owns the route tree and history. A plugin adds a page by
 exporting a view with a literal route from its window API:
 
 ```tsx
-import { view } from "@tokamak/sdk/client";
+import { view } from "@tokamaq/sdk/client";
 
 export const Notes = view({ route: "/", title: "Notes" }, () => <main>Notes</main>);
 ```

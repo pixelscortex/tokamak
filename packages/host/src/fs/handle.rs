@@ -1,10 +1,19 @@
 use std::{
     fs::File,
     io::{self, Read, Write},
-    os::fd::AsRawFd,
-    os::unix::fs::{FileExt, PermissionsExt},
     path::PathBuf,
     sync::{Arc, Mutex},
+};
+
+#[cfg(unix)]
+use std::os::{
+    fd::AsRawFd,
+    unix::fs::{FileExt, PermissionsExt},
+};
+#[cfg(windows)]
+use std::{
+    io::{Seek, SeekFrom},
+    os::windows::fs::FileExt,
 };
 
 use rquickjs::{Ctx, Object, Result, TypedArray};
@@ -32,6 +41,9 @@ impl FileHandle {
 
     #[qjs(get)]
     pub fn fd(&self) -> i32 {
+        #[cfg(windows)]
+        return -1;
+        #[cfg(unix)]
         self.file
             .lock()
             .ok()
@@ -82,7 +94,7 @@ impl FileHandle {
             .with_file(&ctx, move |file| {
                 let mut data = vec![0; length];
                 let size = match position {
-                    Some(position) => file.read_at(&mut data, position)?,
+                    Some(position) => read_at(file, &mut data, position)?,
                     None => file.read(&mut data)?,
                 };
                 data.truncate(size);
@@ -100,7 +112,7 @@ impl FileHandle {
     ) -> Result<usize> {
         let data = owned_bytes(&ctx, &data)?;
         self.with_file(&ctx, move |file| match position {
-            Some(position) => file.write_at(&data, position),
+            Some(position) => write_at(file, &data, position),
             None => file.write(&data),
         })
         .await
@@ -108,12 +120,29 @@ impl FileHandle {
 
     pub async fn chmod(&self, ctx: Ctx<'_>, mode: u32) -> Result<()> {
         self.with_file(&ctx, move |file| {
-            file.set_permissions(std::fs::Permissions::from_mode(mode))
+            #[cfg(unix)]
+            let permissions = std::fs::Permissions::from_mode(mode);
+            #[cfg(windows)]
+            let permissions = {
+                let mut permissions = file.metadata()?.permissions();
+                permissions.set_readonly(mode & 0o200 == 0);
+                permissions
+            };
+            file.set_permissions(permissions)
         })
         .await
     }
 
     pub async fn chown(&self, ctx: Ctx<'_>, uid: u32, gid: u32) -> Result<()> {
+        #[cfg(windows)]
+        {
+            let _ = (uid, gid);
+            return Err(
+                super::FsError::new("ENOSYS", "Changing file ownership is unsupported")
+                    .throw(&ctx, &self.path, None),
+            );
+        }
+        #[cfg(unix)]
         self.with_file(&ctx, move |file| {
             // SAFETY: The open file owns the descriptor for the duration of this call.
             if unsafe { libc::fchown(file.as_raw_fd(), uid, gid) } == 0 {
@@ -149,11 +178,38 @@ impl FileHandle {
             let mut file = file
                 .lock()
                 .map_err(|_| io::Error::other("File handle lock poisoned"))?;
-            let file = file
-                .as_mut()
-                .ok_or_else(|| io::Error::from_raw_os_error(libc::EBADF))?;
+            let file = file.as_mut().ok_or_else(|| {
+                #[cfg(unix)]
+                let code = libc::EBADF;
+                #[cfg(windows)]
+                let code = windows_sys::Win32::Foundation::ERROR_INVALID_HANDLE as i32;
+                io::Error::from_raw_os_error(code)
+            })?;
             Ok(operation(file)?)
         })
         .await
     }
+}
+
+fn read_at(file: &mut File, buffer: &mut [u8], position: u64) -> io::Result<usize> {
+    #[cfg(unix)]
+    return file.read_at(buffer, position);
+    #[cfg(windows)]
+    positioned(file, |file| file.seek_read(buffer, position))
+}
+
+fn write_at(file: &mut File, buffer: &[u8], position: u64) -> io::Result<usize> {
+    #[cfg(unix)]
+    return file.write_at(buffer, position);
+    #[cfg(windows)]
+    positioned(file, |file| file.seek_write(buffer, position))
+}
+
+#[cfg(windows)]
+fn positioned<T>(file: &mut File, io: impl FnOnce(&File) -> io::Result<T>) -> io::Result<T> {
+    // Windows positional I/O also moves the cursor on a synchronous handle.
+    let original = file.stream_position()?;
+    let result = io(file);
+    let restored = file.seek(SeekFrom::Start(original));
+    result.and_then(|value| restored.map(|_| value))
 }

@@ -1,0 +1,59 @@
+name: Server image
+
+# Manual only: builds the hosted Server image and pushes it to GitHub's
+# container registry, so a small host pulls it and does not compile Rust.
+# Each architecture builds on its own runner (no emulation), then one tag
+# joins the two.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: server-image
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ${{ vars.RUNNER_LINUX || 'depot-ubuntu-24.04' }}
+          - arch: arm64
+            runner: ${{ vars.RUNNER_LINUX_ARM || 'depot-ubuntu-24.04-arm' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
+      - name: Build and push the ${{ matrix.arch }} image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --tag "$IMAGE:dev-${GITHUB_SHA::12}-$ARCH" \
+            .
+          docker push "$IMAGE:dev-${GITHUB_SHA::12}-$ARCH"
+
+  image:
+    needs: build
+    runs-on: ${{ vars.RUNNER_LINUX || 'depot-ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - name: Join both architectures under one tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          tag="$IMAGE:dev-${GITHUB_SHA::12}"
+          docker buildx imagetools create --tag "$tag" --tag "$IMAGE:dev" "$tag-amd64" "$tag-arm64"
+          docker buildx imagetools inspect "$tag"

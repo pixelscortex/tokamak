@@ -3,20 +3,28 @@
 The app frame every plugin appears in (`app/src/shell`): top strip with tabs,
 the rail, the sidebar, the stage with its header and footer, and the panel.
 It also owns a few pages of its own: welcome, add a server, members, devices,
-and the sign-in and quit dialogs.
+plugins, and the sign-in and quit dialogs.
 Paper page: `App 1:1 · Shell`.
 
 ## Screens
 
-| Screen                                                             | Source                                                               | Paper artboard         |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------------- |
-| The frame with every region filled (sidebar, header, panel)        | `app/src/shell/frame.tsx`, `top-strip.tsx`, `rail.tsx`               | `Shell · frame`        |
-| Welcome: "This Mac is ready", open Chat, join a friend's server    | `welcome.tsx`                                                        | `Shell · welcome`      |
-| Add a server, step 1 of 4: the address                             | `connect/flow.tsx`, `connect/steps.tsx`, `connect/parts.tsx`         | `Shell · add a server` |
-| Sign-in dialog over the "needs you to sign in" band                | `sign-in.tsx`, `credential-fields.tsx`, `states.tsx` (`Unreachable`) | `Shell · sign-in`      |
-| Members on a shared server                                         | `members.tsx`                                                        | `Shell · members`      |
-| Devices on a shared server: people's devices, then plugin machines | `devices.tsx`                                                        | `Shell · devices`      |
-| `/kit`: Input and Switch in every state (dark column)              | `packages/ui/src/kit/inputs.tsx`                                     | `Kit · Input, Switch`  |
+| Screen                                                              | Source                                                               | Paper artboard                  |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------- |
+| The frame with every region filled (sidebar, header, panel)         | `app/src/shell/frame.tsx`, `top-strip.tsx`, `rail.tsx`               | `Shell · frame`                 |
+| Welcome: "This Mac is ready", open Chat, join a friend's server     | `welcome.tsx`                                                        | `Shell · welcome`               |
+| Add a server, step 1 of 4: the address                              | `connect/flow.tsx`, `connect/steps.tsx`, `connect/parts.tsx`         | `Shell · add a server`          |
+| Sign-in dialog over the "needs you to sign in" band                 | `sign-in.tsx`, `credential-fields.tsx`, `states.tsx` (`Unreachable`) | `Shell · sign-in`               |
+| Members on a shared server                                          | `members.tsx`                                                        | `Shell · members`               |
+| Devices on a shared server: people's devices, then plugin machines  | `devices.tsx`                                                        | `Shell · devices`               |
+| Plugins (desktop): the plugins folder and one loaded plugin         | `plugins.tsx`                                                        | `Shell · plugins`               |
+| Plugins: one loaded, one failed with its reason                     | `plugins.tsx`                                                        | `Shell · plugins, one failed`   |
+| Plugins: an empty plugins folder                                    | `plugins.tsx`                                                        | `Shell · plugins, empty`        |
+| Plugins, owner: Remove, Updates and Install from GitHub with a list | `plugins.tsx`, `plugin-install.tsx`, `plugin-outcome.tsx`            | `Shell · plugins, install`      |
+| Plugins, desktop on another server: On this machine                 | `plugins.tsx`, `this-machine.tsx`                                    | `Shell · plugins, this machine` |
+| `/kit`: Input and Switch in every state (dark column)               | `packages/ui/src/kit/inputs.tsx`                                     | `Kit · Input, Switch`           |
+
+The welcome copy names Tokamaq, and the add-a-server address field uses
+`tokamaq.example.app` as its placeholder.
 
 The kit artboard copies only the Input and Switch section of `/kit` (Controls
 tab, dark column), the first primitives with a Paper copy; the rest of the kit is
@@ -24,7 +32,10 @@ not drawn. Focus rings are drawn as the same 2 px gap and 2 px ring in a shadow.
 
 Not drawn yet: devices on This Mac ("Devices are managed on a shared server."), devices loading or reconnecting, members on This Mac ("Members are managed on a shared server."), the server menu, the settings menu, the search palette, connecting, can't reach a server (without the dialog), no
 plugins, nothing here, the quit dialog, the add-member and rename dialogs,
-connect steps 2 to 4, the frame without the rail or with the sidebar hidden.
+connect steps 2 to 4, the frame without the rail or with the sidebar hidden,
+the plugins page in the browser build (no "Reveal in Finder"), the remove
+dialog, install results, loading or with
+a failed read.
 
 ### Devices
 
@@ -48,9 +59,97 @@ connect steps 2 to 4, the frame without the rail or with the sidebar hidden.
   devices); no error shows. A failed stream retries quietly every second.
 - Can't reach the server: the page's `Unreachable` band covers both lists.
 
+### Plugins
+
+`plugins.tsx`, at `/settings/plugins`, opened from the Settings menu ("Plugins",
+shown on every server, under Members and Devices) and from the "No plugins
+installed" notice's "Open Settings → Plugins" button. It belongs to the shell,
+so it works when every plugin has failed. Everyone sees the list; only the
+server's owner (`GET /account` role `owner`) sees Remove, Updates and Install
+from GitHub. The page never names an install script or a repository of its
+own: a repository is typed by the owner or comes from a plugin's recorded
+`source`.
+
+- It reads `GET /plugins` (`pluginsFolder`, each plugin's `folder` and
+  `source`, `skipped` and `skippedFolders`, see `packages/server/PLUGINS.md`)
+  and reads it again whenever the window's plugin catalog changes (the
+  plugin-changed event after a reload), and right after an install or remove.
+- Layout: the Devices column (`max-w-read`, `px-6 py-8`), an intro line, then
+  groups under `text-label text-ink-3` labels: **Plugins folder** (the path
+  in `text-data`, ink), **Installed**, then for the owner **Updates** and
+  **Install from GitHub**, then **On this machine** (below).
+- "Reveal in Finder" (ghost button) sits after the path only in the desktop app
+  on This Mac; it calls `reveal_plugins_folder`, which opens the Runner's
+  plugins folder (it takes no path). In the browser build, or for another
+  server, the path is plain text.
+- Rows: no hairline, `py-3`, a 16 px lead (plug icon in `ink-3`; the failed
+  icon in `removed` for a skipped folder), the name (`text-row` medium; the id
+  when the plugin has no name), then id and version in `text-data ink-3`
+  (the id only when the name differs), the reason (`text-row ink-2`) for a
+  failed one, the folder (`text-data ink-3`), and "From <repo> <release>"
+  (`text-data ink-3`) when it was installed from a release. The trailing status is a
+  quiet `text-label`: "Loaded" in `ink-3`, "Failed" in `removed`; for the owner a
+  small ghost "Remove" follows it on loaded rows. Loaded
+  plugins come first in catalog order, then skipped ones by key.
+- Remove opens the standard dialog: "Remove <name>", the line "<name> stops
+  loading and its build leaves the plugins folder. Its table data stays on this
+  server; its window state, stored files and plugin machines are cleared.",
+  ghost Cancel and a destructive Remove. A refusal (another plugin needs it)
+  shows the server's reason in red inside the dialog.
+- **Updates**: one row per source repository, the repository and its
+  release(s) in `text-data`, the plugin names in `text-row ink-3`, and a ghost
+  "Check for updates", which loads that repository's latest release into the
+  install list below.
+- **Install from GitHub**: two `Input`s in a row (mono; "owner/repo", and
+  "Latest release" for the optional tag) and an outline "Load". The release
+  then shows as "<repo> <tag>" with ghost sm "Select all" / "Select none", and
+  one row per plugin: a `Switch` ("Select <name>") as the lead, name, id and
+  version, description (`ink-2`), "Needs …" (`text-data ink-3`), and the state
+  as a trailing label: "Not installed", "Installed", "Installed <version>" or
+  "Installed from <release>". Not installed and changed plugins start
+  selected. Under the list: "Plugins they need are installed with them." and
+  the primary "Install N plugins". Results follow as compact rows: name,
+  version, the server's reason (`ink-2`) and a trailing "Installed",
+  "Unchanged" or "Failed" (in `removed`).
+- **On this machine** (desktop app on another server only): a line saying
+  agents run plugin actions with this machine's builds, one row per server
+  plugin with a source (name, "<repo> <release>", and "Same build", "Not
+  installed" or "Other build"), an outline "Install on this machine" that
+  installs the missing or different ones on the desktop's own Runner from the
+  same repository and release, and a count of plugins placed on the server
+  by hand.
+- Empty: the folder, then "Plugin builds placed in this folder are loaded."
+- States: "Connecting…", "Loading plugins…", "Loading…" / "Installing…" /
+  "Removing…" on the busy button, "Reading this machine…", the `Unreachable`
+  band, and a red line for any failed read, install, remove or reveal,
+  in the server's words when it sent some.
+
+### Plugin change notices
+
+The shell mounts one `Toast.Region` beside its dialogs so notices are available on
+every page, and plugins can use the same region through `@tokamaq/ui`. Up to
+three stage panels stack at the bottom right, above the window edge. They use
+the dialog radius and quiet edge, row text and ink tokens. Each panel has a
+dismiss button. Announcements do not move focus; F6 reaches the notices.
+Ordinary notices stay for six seconds, pausing while hovered or focused.
+
+After the first catalog for a connection, each reload groups additions,
+updates and removals by kind. One plugin is named in the title; several get a
+count in the title and their names underneath. Settings shows its own results,
+so changes confirmed as this window's edits do not get a second notice.
+
+When a changed caller-action build does not match the desktop Runner's copy,
+the notice stays until dismissed and offers **Open Plugins**. A reported
+incompatible artifact format or host API says to update Tokamaq; a missing
+or different build says "Install this server's build in Plugins settings."
+The desktop app also makes this check once on connecting to another server,
+because signing in installs nothing on the machine. There is one such notice
+per kind of problem: a later one replaces it. The notice sits over the stage
+or panel and does not change their layout.
+
 ## Parts it offers
 
-Plugins place content with regions from `@tokamak/sdk/client`, inside a `view`:
+Plugins place content with regions from `@tokamaq/sdk/client`, inside a `view`:
 
 | Region           | Where it shows                                                                                                | Filled by today                        |
 | ---------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -104,7 +203,12 @@ edges (4 px when the panel is open).
   sidebar moves them.
 - Footer (`h-8`, connection, unsaved line): every page's bottom spacing,
   including chat's composer (`pb-4`).
-- `Unreachable` (a band, not a wall): Members and Devices reuse it.
+- `Unreachable` (a band, not a wall): Members, Devices and Plugins reuse it.
+- The catalog fields the Plugins page reads (`pluginsFolder`, `folder`,
+  `skipped`, `skippedFolders`): `readInstalled` in `plugins.tsx` and
+  `app/tests/plugins-page.test.ts`.
+- `NoPlugins` in `states.tsx`: its button opens the Plugins page;
+  `e2e/browser/plugins-page.spec.ts` follows it.
 - Device rows in `devices.tsx` (icon, name, label line, `LastSeen`): the plugin
   machines group uses the same row and the same `LastSeen`, so change both
   together.
@@ -117,10 +221,19 @@ edges (4 px when the panel is open).
 `Avatar`, `Button` (`quiet` on the unreachable band, `bare` for a tab's close
 mark), `Dialog`, `Icon`, `icons`, `Kbd`, `Menu`, `Resizable`, `Row` (button
 form: the tabs as `variant="tab"`, the welcome choices, recent servers),
-`ScrollArea`, `StatusIcon`, `Tooltip`; its own `Control` (32 px ghost icon
+`ScrollArea`, `StatusIcon`, `Toast`, `Tooltip`; its own `Control` (32 px ghost icon
 button with a tooltip and keys) and `Notice`.
 
 ## Open questions
+
+- The three `Shell · plugins` artboards are copies of the browser test run
+  (`plugins page screens` in `e2e/browser/plugins-page.spec.ts`), so their
+  paths are the run's temporary folders, not `~/Library/Application Support/…`.
+- The rows break the System · rules row rule "no status words in rows": the
+  ticket asks for "Loaded" and "Failed" as words. The icon carries the state
+  too, so the word could go later.
+- "Reveal in Finder" is the macOS wording; the command also opens the folder on
+  Linux and Windows.
 
 - `Shell · devices` was not taken from the screens run (that needs a Rust
   build); it is `Shell · members` copied and edited to match `devices.tsx`,
@@ -136,7 +249,7 @@ button with a tooltip and keys) and `Notice`.
   app centres it.
 - The Members page's tab reads "New thread" (with the person icon) instead of
   "Members"; `Shell · members` copies that too.
-- With `ai-profiles` installed (it is in the starter set) the rail has a
+- With the external `ai-profiles` plugin installed the rail has a
   second mark, Profiles, under chat's. `Shell · frame` was copied before it
   existed and shows the rail without it; `App 1:1 · AI profiles plugin` shows
   it.
@@ -146,3 +259,9 @@ button with a tooltip and keys) and `Notice`.
   companies' sign-in hosts?
 - The top strip keeps 76 px (a 64 px spacer and 12 px) for the macOS window
   buttons only in the desktop app; the screenshots come from a browser, so the Paper copy has no gap there.
+- The Windows app has no system title bar or menu bar (`decorations: false` in
+  `tauri.windows.conf.json`). The top strip is the title bar: no spacer on the
+  left, and Minimize, Maximize and Close ghost buttons after the settings
+  button. They exist only in the Windows desktop app, so the Paper copy does
+  not draw them. Change the window in `tauri.conf.json` and the Windows file
+  together: the Windows file replaces the whole window entry.

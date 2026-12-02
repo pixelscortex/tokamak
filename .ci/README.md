@@ -1,42 +1,46 @@
 # CI and unsigned release
 
-All CI runs in GitHub Actions, on Depot's runners. `.github/workflows/ci.yml` runs
+All CI runs in GitHub Actions, on Depot's runners by default. To move a platform to
+other runners without a code change, set the repository variable `RUNNER_LINUX`,
+`RUNNER_LINUX_ARM`, `RUNNER_MAC` or `RUNNER_WINDOWS` to a runner label (for example
+`ubuntu-24.04`); delete the variable to return to Depot. `.github/workflows/ci.yml` runs
 two fast jobs on every PR, `lint` and `typescript`. The `rust` job is started by hand only for now
 (Actions → CI → Run workflow). `.ci/check.sh` holds their commands:
 
 - `lint`: formatting and lint for TypeScript and both Rust builds (Clippy, warnings denied),
-  plus a byte-for-byte comparison of copied contract declarations against their owners.
-- `typescript`: type checks, plugin build tests, window component tests, and the web build.
+  plus a privacy scan of repository text files.
+- `typescript`: type checks, compiler and fixture tests, window component tests, and the web build.
 - `rust`: Builds the Runner in `target` and the cloud Server in `target/cloud`.
   They share only Cargo's intermediate cache. CI checks that each forbidden
   symbol pattern finds a match in the Runner build and none in the cloud
   build, then runs the [test matrix](../packages/server/tests/README.md).
-  The turn replays run fake agents against the Runner and check the stored turns.
 
 Playwright runs locally. To run the full Rust workspace, headless end-to-end tests,
 or the browser suite:
 `cargo test --workspace`, `proto run bun -- e2e/run.ts`, and
-`proto run bun -- run e2e:browser` (see `e2e/README.md`). Real agent turns
-are local only.
+`proto run bun -- run e2e:browser` (see `e2e/README.md`).
 
-Pull requests and pushes to `main` or `dev` run only the cheap Linux jobs: lint
-and TypeScript. Run the Rust stage locally with `moon run workspace:ci-rust` before changing Rust code. Draft pull requests are skipped; the jobs start when a pull
-request is marked ready for review. `dev` is the integration branch: feature pull requests target
-it, and `main` is updated from it. The `desktop-mac` and `desktop-windows` jobs build the
-unsigned apps only when the workflow is started by hand (Actions → CI → Run
-workflow), because desktop runners cost more (macOS 20×, Windows 2× Linux). They build
-and upload the bundle (`desktop-mac-<arch>`,
-`desktop-windows-x64`); they run no test suites. Download caches cover pinned
-tools, Bun and Cargo; sccache covers Rust compilation on Linux and macOS.
+Ready pull requests and pushes to `main` run lint and TypeScript checks on Linux.
+Pushes to `dev` also build the Windows x64 installer and Apple silicon app,
+and run the Windows Runner smoke tests. Once both builds, lint and TypeScript
+pass, CI publishes both downloads together as an unsigned GitHub pre-release:
+`desktop-v0.1.0-dev.N`, using the next free number. A newer dev push can
+supersede an unfinished build. No other branch publishes a desktop release.
+
+For manual builds use **Actions → CI → Run workflow**. Leave the number blank for
+workflow artifacts, or choose an unused `desktop_dev_number` on `dev` to publish.
+Select `windows_runtime_only` to run just the Windows build and tests.
+The separate Windows live check against the team server stays manual.
+Run `moon run workspace:ci-rust` locally before changing Rust code.
 
 Run `bash .ci/release-macos.sh` on macOS arm64 for a manual local release, or
 manually dispatch the **Unsigned macOS release** workflow. The Tauri hook builds
-the Runner and starter resources before bundling. The script then builds the
+the Runner and plugin host before bundling. The script then builds the
 cloud Server and actions-only host for the standalone archive. Outputs are
-`.ci-results/macos-arm64/Tokamak.app`, `Tokamak-macos-arm64.zip`, the standalone
+`.ci-results/macos-arm64/Tokamaq.app`, `Tokamaq-macos-arm64.zip`, the standalone
 `server-macos-arm64.tar.gz`, and `SHA256SUMS.txt`. The zip preserves macOS bundle
 metadata. Actions artifacts wrap the directory for download; use the inner zip
-to distribute the app. Nothing is signed, notarized or published.
+to distribute the app. This separate workflow does not publish a release.
 
 `MACOS_SIGNING_IDENTITY` and `MACOS_NOTARIZATION_PROFILE` (also named workflow
 inputs) reserve the future signing identity/keychain profile configuration.
@@ -48,16 +52,21 @@ release consumers, but these workflows do not invoke it.
 
 ## Windows desktop
 
-The Windows job runs on pushes to `main` and when the workflow is started by hand. It is
-skipped on pull requests.
+`desktop-windows` builds an unsigned x64 NSIS installer on `RUNNER_WINDOWS`
+(default `depot-windows-2025`). It bundles the Runner and plugin host, and verifies
+that Windows stops the complete process tree on cancellation. The integration
+test attaches a desktop Runner to a shared Server, checks and starts a fake
+agent installed as an npm-style shim under a disposable `%APPDATA%\npm`, checks
+argument forwarding through a plain batch file, copies and updates a Git
+checkout, and cancels a caller action with a live descendant. The job uploads
+the installer. It uses the runner's logical CPU
+count for `CARGO_BUILD_JOBS` and `RAYON_NUM_THREADS`. Depot documents this runner
+as 2 CPUs and 8 GB of memory.
 
-`desktop-windows` builds an unsigned x64 NSIS installer on Depot's documented
-`depot-windows-2025` runner. It is temporarily
-`continue-on-error: true`; remove that once builds and installed-app smoke checks
-are reliable. It builds and bundles the app, runs the server's `--build-id` smoke
-check, and uploads the installer. The job reads the runner's logical CPU count
-and uses it for `CARGO_BUILD_JOBS` and `RAYON_NUM_THREADS`; Depot documents this
-runner as 2 CPUs and 8 GB of memory.
+On Windows, install agents with their usual installers or with `npm install -g`.
+The Runner combines its inherited PATH with current machine and user PATH
+entries from the registry and checks `%APPDATA%\npm` as a fallback. The same
+lookup finds agents for the picker and for turns, and runs npm installs in place.
 
 Tool and dependency downloads use Actions caches. A separate Windows-only
 Actions cache stores `target/release`, excluding installer bundles and incremental
@@ -65,8 +74,9 @@ files. This reuses compiled dependencies, build scripts, proc macros and linking
 outputs; Cargo still checks whether inputs changed. The key includes the x64
 MSVC target, architecture, pinned toolchain files, Cargo lockfile/manifests and
 Cargo configuration, with a commit suffix. A matching prefix restores the latest
-compatible build after a source change; successful builds save a new entry after
-the smoke check. Exact hits do not upload again. Depot backs these Actions caches
+compatible build after a source change. CI saves the compiled output before
+the integration test, even if a binary fails to build. Exact hits do not upload
+again. Depot backs these Actions caches
 and controls their retention and storage limits at the organization level.
 
 The cache also records hashes and timestamps for tracked inputs. Before building,
@@ -92,16 +102,81 @@ Runner and cache documentation: [Windows runner sizes](https://depot.dev/docs/gi
 
 Download **desktop-windows-x64** from the CI run's Artifacts section (or use
 `gh run download <run-id> -n desktop-windows-x64`). Extract the artifact and run
-`Tokamak_0.1.0_x64-setup.exe` on Windows x64. The artifact expires after seven days.
+`Tokamaq_0.1.0_x64-setup.exe` on Windows x64. The artifact expires after seven days.
 The installer is unsigned; Windows may require accepting its unknown-publisher
 prompt. No signing secrets are required.
 
-Caller actions and server actions are unavailable on Windows until TKM-234.
-Calls return `Plugin code is not supported on Windows yet.` Windows CI checks the
-build and server identity only. It does not launch the installer or desktop UI.
+The `desktop-windows` job exercises the Windows binaries directly. It does not
+install the app or open the desktop UI.
+
+**Windows install check** (Actions → Windows install check → Run workflow) does
+that for a published pre-release. Enter its tag, for example
+`desktop-v0.1.0-dev.4`, or the number of a CI run in `run_id` to install that
+run's `desktop-windows-x64` artifact before it is released.
+`.ci/windows-install-check.ps1` installs the app
+silently, opens it, and checks that the window appears, the app starts its
+Runner without a console window, and the Runner publishes `runner.json`. It
+presses Maximize, Minimize and Close in the top strip and checks the window
+follows and Close quits. It then opens the app again, ends only the app, checks
+that the Runner stops with it, and uninstalls. A
+screenshot of the desktop is uploaded as `windows-install-evidence`. The check
+is manual only and takes a few minutes; it builds nothing. The `runner` input
+takes any Windows runner label.
 
 On a Windows PC, install and open the bundle, then switch servers. No terminal
 should appear. Check local server authentication, persistence and upgrade
 behavior. The app contains its Runner in a Job Object. The host uses graceful
 HTTP server shutdown; its Unix SIGTERM fallback is not available on Windows.
 Token files rely on inherited Windows profile ACLs rather than Unix mode bits.
+
+## npm development releases
+
+In Actions, run **Publish npm development packages**. It packs `sdk`, `ui`,
+`build` and `runtime` at one shared version, one more than the version npm
+serves under the `dev` tag (`0.1.0-dev.1` at first), and checks each tarball
+with publint. With **dry_run** on, it stops there and uploads the tarballs.
+With it off, it publishes them under the `dev` tag and creates a GitHub
+prerelease `v<version>`.
+
+If a release stops halfway, run it again. The next run publishes a complete
+new version, and the half-published one stays unused.
+
+The owner must publish each package once by hand. Enable two-factor sign-in on
+your npm account and run `npm login`. From a dry-run download, run
+`npm publish <tarball> --tag dev --access public` for sdk, ui, build, then runtime.
+
+On npmjs.com, set up a trusted publisher on each package. Select GitHub Actions,
+organisation `pixelscortex`, repository `tokamaq`, workflow file
+`publish-dev.yml`, and allow `npm publish`. Publish the next development
+version from Actions within two days, or the trusted publisher expires.
+
+## Windows live check
+
+Dispatch **Windows live check** with the Windows and Apple silicon macOS runner
+labels and a desktop release tag (default `desktop-v0.1.0-dev.4`). It uses the
+published Runner and plugin host. To test a Windows fix before a release, enter
+the run ID of a manual **CI** run with `windows_runtime_only` selected. That
+run supplies the Windows installer; macOS still uses the release tag. The
+workflow installs the team server's matching plugin builds on each local Runner.
+Windows runs Codex through member A's ChatGPT subscription profile. macOS creates member B's copy at the starting
+commit, applies the version from the Windows turn, and verifies the edited file.
+
+Set `TOKAMAQ_LIVE_ORIGIN`, `TOKAMAQ_LIVE_MEMBER_A`, `TOKAMAQ_LIVE_MEMBER_B`,
+and `TOKAMAQ_LIVE_PASSWORD` as repository secrets. Both test members use the
+same password. Member A must already have an enabled ChatGPT subscription
+profile selected. If the stored `TOKAMAQ_LIVE_MEMBER_B` secret is the
+profile holder, select `swap_member_secrets` to run that member on Windows.
+Each job signs in once. The check deletes its thread and revokes its test
+devices on exit when the server is available.
+
+The Git remote only supplies the starting commit. A separate job pushes an
+orphan commit with one fixture file to `live-check/<run>-<attempt>` using the
+short-lived Actions token. The live jobs need no Git write access. Code sync
+sends the edit through Tokamaq, and an exit job deletes the starting ref. If a
+run is force-cancelled, check for leftover items named for its run. Start a
+fresh dispatch for another attempt so it gets a new fixture and test devices.
+
+The published Windows installer from `desktop-v0.1.0-dev.4` rejects
+`basic-auth` because its built-in declaration was hashed with CRLF line endings.
+That tag requires a CI installer run with the LF fix. A later Windows release
+can run without the CI artifact.

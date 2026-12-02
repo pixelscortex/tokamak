@@ -78,7 +78,7 @@ export async function syncContent(sourceRoot = repoRoot, output = generatedDocs)
 /** @returns {import('vite').Plugin} */
 export function sourceContent() {
   return {
-    name: "tokamak:source-content",
+    name: "tokamaq:source-content",
     // Also support invoking the Fumapress CLI directly.
     async config() {
       await syncContent();

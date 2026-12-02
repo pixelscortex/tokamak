@@ -10,7 +10,7 @@
       );
   };
   const unsupported = (name) => {
-    throw new TypeError(`${name} is not supported by Tokamak web APIs`);
+    throw new TypeError(`${name} is not supported by Tokamaq web APIs`);
   };
 
   class DOMException extends Error {

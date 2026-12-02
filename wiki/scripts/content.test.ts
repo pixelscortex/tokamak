@@ -9,7 +9,7 @@ import { generatedDocs, syncContent } from "./sync-content.mjs";
 import { remarkSourceLinks } from "../src/lib/remark-source-links";
 
 test("sources update without drifting copies; optional pages appear and disappear", async () => {
-  const root = await mkdtemp(join(tmpdir(), "tokamak-wiki-content-"));
+  const root = await mkdtemp(join(tmpdir(), "tokamaq-wiki-content-"));
   const output = join(root, "output");
   const writeSource = async (source: string, text: string) => {
     const file = join(root, source);
@@ -22,7 +22,7 @@ test("sources update without drifting copies; optional pages appear and disappea
     }
     await syncContent(root, output);
     const overview = join(output, "how-it-works.md");
-    assert.ok((await readFile(overview, "utf8")).includes('title: "How Tokamak works"'));
+    assert.ok((await readFile(overview, "utf8")).includes('title: "How Tokamaq works"'));
     const initial = await stat(overview);
     await syncContent(root, output);
     assert.equal((await stat(overview)).mtimeMs, initial.mtimeMs);
@@ -71,7 +71,7 @@ test("links resolve from the source path, preserve anchors, and leave code and e
     { type: "link", url: "https://example.com/docs.md" },
     { type: "code", url: "./PLUGINS.md" },
   ];
-  remarkSourceLinks("example/tokamak")(
+  remarkSourceLinks("example/tokamaq")(
     { type: "root", children: nodes },
     { path: join(generatedDocs, "server/index.md") },
   );
@@ -80,7 +80,7 @@ test("links resolve from the source path, preserve anchors, and leave code and e
     [
       "/docs/server/plugins#build-and-run",
       "/docs/runtime/routing?view=all#evidence",
-      "https://github.com/example/tokamak/blob/dev/packages/server/tests/README.md",
+      "https://github.com/example/tokamaq/blob/dev/packages/server/tests/README.md",
       "#local",
       "https://example.com/docs.md",
       "./PLUGINS.md",

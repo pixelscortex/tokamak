@@ -3,7 +3,7 @@ export const contentSources = [
   {
     source: "packages/server/HOW_IT_WORKS.md",
     page: "how-it-works.md",
-    title: "How Tokamak works",
+    title: "How Tokamaq works",
     description: "From a desktop click to the database and back: runtime, plugins and live queries.",
   },
   {
@@ -28,7 +28,7 @@ export const contentSources = [
     source: "packages/runtime/ROUTING.md",
     page: "runtime/routing.md",
     title: "Routing",
-    description: "Window routing and the memory router in @tokamak/runtime/router.",
+    description: "Window routing and the memory router in @tokamaq/runtime/router.",
   },
   {
     source: "packages/runtime/PLUGINS.md",

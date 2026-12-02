@@ -4,7 +4,7 @@
 mod scaffold;
 
 use engine::{Bundle, PoolConfig};
-use server::{Backend, BackendConfig, data::Storage, local_endpoint, websocket};
+use server::{Backend, BackendConfig, data::Storage, local_endpoint, storage, websocket};
 use sha2::{Digest, Sha256};
 use std::{
     fs::File,
@@ -45,10 +45,14 @@ fn local_ownership(directory: &Path) -> Result<File, Box<dyn std::error::Error>>
 }
 
 fn local_directory() -> Result<PathBuf, Box<dyn std::error::Error>> {
-    Ok(std::env::var_os("TOKAMAK_SERVER_DIR")
+    application_directory("Tokamaq")
+}
+
+fn application_directory(name: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    Ok(std::env::var_os("TOKAMAQ_SERVER_DIR")
         .map(PathBuf::from)
         .or_else(|| {
-            directories::ProjectDirs::from("com", "pixelscortex", "Tokamak")
+            directories::ProjectDirs::from("com", "pixelscortex", name)
                 .map(|p| p.data_local_dir().to_owned())
         })
         .ok_or("Cannot locate application data directory")?)
@@ -64,13 +68,38 @@ async fn plugin_command(args: Vec<String>) -> Result<(), Box<dyn std::error::Err
     let path = match args.as_slice() {
         [command, path] if command == "create" => return scaffold::create(Path::new(path)),
         [command] if command == "list" => "/plugins".to_owned(),
+        [command, repo, rest @ ..] if command == "install" => {
+            let (tag, ids) = match rest {
+                [flag, tag, ids @ ..] if flag == "--tag" => (Some(tag), ids),
+                [flag] if flag == "--tag" => {
+                    return Err("Expected a release tag after --tag".into());
+                }
+                ids => (None, ids),
+            };
+            for id in ids {
+                server::data::DataSpace::plugin(id)?;
+            }
+            let mut body = serde_json::json!({"repo": repo, "plugins": ids});
+            if let Some(tag) = tag {
+                body["tag"] = serde_json::json!(tag);
+            }
+            return print_plugin_results(local_request("/plugins/install", Some(body)).await?);
+        }
+        [command, ids @ ..] if command == "remove" && !ids.is_empty() => {
+            for id in ids {
+                server::data::DataSpace::plugin(id)?;
+            }
+            let body = serde_json::json!({"plugins": ids});
+            return print_plugin_results(local_request("/plugins/remove", Some(body)).await?);
+        }
         [command, id] if command == "reload" => {
             server::data::DataSpace::plugin(id)?;
             format!("/plugins/{id}/reload")
         }
         _ => {
             return Err(
-                "Expected: tokamak-server plugin create <folder> | tokamak-server plugin list | tokamak-server plugin reload <id>".into(),
+                "Expected: tokamaq-server plugin create|list|reload|install|remove (see --help)"
+                    .into(),
             );
         }
     };
@@ -80,6 +109,89 @@ async fn plugin_command(args: Vec<String>) -> Result<(), Box<dyn std::error::Err
         Some(serde_json::json!({}))
     };
     println!("{}", local_request(&path, body).await?);
+    Ok(())
+}
+
+fn print_plugin_results(result: serde_json::Value) -> Result<(), Box<dyn std::error::Error>> {
+    let rows = result["results"]
+        .as_array()
+        .ok_or("Invalid plugin results")?;
+    let mut failed = false;
+    for row in rows {
+        let id = row["id"].as_str().ok_or("Missing plugin ID")?;
+        let status = row["status"].as_str().ok_or("Missing plugin status")?;
+        failed |= status == "failed";
+        let version = row["version"]
+            .as_str()
+            .map_or_else(String::new, |v| format!(" {v}"));
+        let reason = row["reason"].as_str().map_or_else(String::new, |reason| {
+            format!(": {}", reason.replace(['\n', '\r'], " "))
+        });
+        println!("{id}{version}: {status}{reason}");
+    }
+    if let Some(note) = result["note"].as_str() {
+        eprintln!("{note}");
+    }
+    if failed {
+        return Err("Plugin command failed".into());
+    }
+    Ok(())
+}
+
+async fn storage_command(
+    args: Vec<String>,
+    data: Option<PathBuf>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let remove = match args.as_slice() {
+        [command] if command == "uploads" => false,
+        [command, flag] if command == "uploads" && flag == "--remove" => true,
+        _ => {
+            return Err(
+                "Expected: tokamaq-server [--data <path>] storage uploads [--remove]".into(),
+            );
+        }
+    };
+    let result = if let Some(path) = data {
+        storage::offline_uploads(path, remove).await?
+    } else {
+        let directory = local_directory()?;
+        if directory
+            .join(local_endpoint::RUNNER_DISCOVERY)
+            .try_exists()?
+            || directory
+                .join(local_endpoint::LEGACY_DISCOVERY)
+                .try_exists()?
+        {
+            let body = remove.then(|| serde_json::json!({}));
+            local_request("/storage/control/uploads", body).await?
+        } else {
+            storage::offline_uploads(directory.join("store"), remove).await?
+        }
+    };
+    if remove {
+        println!(
+            "Removed {} unfinished uploads",
+            result["removed"].as_u64().ok_or("Invalid removal count")?
+        );
+    } else {
+        for upload in serde_json::from_value::<Vec<storage::UploadStatus>>(result)? {
+            println!(
+                "{:?}\t{:?}\t{}\t{}\t{}\t{}\t{}",
+                upload.plugin,
+                upload.field,
+                upload
+                    .path
+                    .as_ref()
+                    .map_or_else(|| "-".into(), |path| format!("{path:?}")),
+                upload.received,
+                upload
+                    .length
+                    .map_or_else(|| "-".into(), |length| length.to_string()),
+                upload.opened_at,
+                upload.state,
+            );
+        }
+    }
     Ok(())
 }
 
@@ -101,7 +213,12 @@ async fn local_request(
     let mut url =
         local_endpoint::http_url(identity["url"].as_str().ok_or("Invalid local discovery")?)?;
     url.set_path(path);
-    let client = local_endpoint::client(Duration::from_secs(30))?;
+    let timeout = if path == "/plugins/install" {
+        600
+    } else {
+        30
+    };
+    let client = local_endpoint::client(Duration::from_secs(timeout))?;
     let request = if let Some(body) = body {
         client
             .post(url)
@@ -117,6 +234,18 @@ async fn local_request(
     let status = response.status();
     let body = response.text().await?;
     if !status.is_success() {
+        if matches!(path, "/plugins/install" | "/plugins/remove")
+            && let Ok(value) = serde_json::from_str::<serde_json::Value>(&body)
+            && value["results"].as_array().is_some_and(|rows| {
+                !rows.is_empty()
+                    && rows
+                        .iter()
+                        .all(|row| row["status"] == "failed" || row["status"] == "unchanged")
+                    && rows.iter().any(|row| row["status"] == "failed")
+            })
+        {
+            return Ok(value);
+        }
         return Err(format!("Local command refused ({status}): {body}").into());
     }
     Ok(serde_json::from_str(&body)?)
@@ -132,10 +261,12 @@ struct Configuration {
     web: Option<PathBuf>,
 }
 
+const USAGE: &str = "tokamaq-server (--plugins <directory> | --bundle <legacy feature.mjs>) [--local-dir <private directory>] [--local-path | --dev-local-path] [--build-id] [--data <path>] [--listen <127.0.0.1:3000>] [--web <directory>] [--workers <n>] [--queue <n>] [--heap-bytes <n>] [--call-ms <n>] [--load-ms <n>]\nMembers: tokamaq-server members | revoke <id> --server <https://address> [--token <owner key>] (or TOKAMAQ_TOKEN)\nControl: tokamaq-server plugin create <folder> | tokamaq-server plugin list | tokamaq-server plugin reload <id> | tokamaq-server plugin install <owner/repo> [--tag <tag>] [id...] | tokamaq-server plugin remove <id> [id...] (TOKAMAQ_SERVER_DIR selects local server)\nStorage: tokamaq-server [--data <path>] storage uploads [--remove]";
+
 async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Error>> {
-    let mut data = PathBuf::from("tokamak.db");
+    let mut data = None;
     let mut listen = None;
-    let mut web = std::env::var_os("TOKAMAK_WEB_DIR").map(PathBuf::from);
+    let mut web = std::env::var_os("TOKAMAQ_WEB_DIR").map(PathBuf::from);
     let mut bundle = None;
     let mut plugins = None;
     let mut local = None;
@@ -150,25 +281,32 @@ async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Er
             plugin_command(args.collect()).await?;
             return Ok(None);
         }
+        if flag == "storage" {
+            storage_command(args.collect(), data).await?;
+            return Ok(None);
+        }
         if flag == "--build-id" {
             println!("{}", build_id()?);
             return Ok(None);
         }
-        if flag == "--local-path" {
-            println!("{}", local_directory()?.display());
+        if flag == "--local-path" || flag == "--dev-local-path" {
+            let path = if flag == "--dev-local-path" {
+                application_directory("Tokamaq.dev")?
+            } else {
+                local_directory()?
+            };
+            println!("{}", path.display());
             return Ok(None);
         }
         if flag == "--help" {
-            println!(
-                "tokamak-server (--plugins <directory> | --bundle <legacy feature.mjs>) [--local-dir <private directory>] [--local-path] [--build-id] [--data <path>] [--listen <127.0.0.1:3000>] [--web <directory>] [--workers <n>] [--queue <n>] [--heap-bytes <n>] [--call-ms <n>] [--load-ms <n>]\nMembers: tokamak-server members | revoke <id> --server <https://address> [--token <owner key>] (or TOKAMAK_TOKEN)\nControl: tokamak-server plugin create <folder> | tokamak-server plugin list | tokamak-server plugin reload <id> (TOKAMAK_SERVER_DIR selects local server)"
-            );
+            println!("{USAGE}");
             return Ok(None);
         }
         let value = args
             .next()
             .ok_or_else(|| format!("missing value for {flag}"))?;
         match flag.as_str() {
-            "--data" => data = value.into(),
+            "--data" => data = Some(value.into()),
             "--listen" => listen = Some(value.parse::<SocketAddr>()?),
             "--web" => web = Some(PathBuf::from(value)),
             "--bundle" => bundle = Some(PathBuf::from(value)),
@@ -197,7 +335,7 @@ async fn configuration() -> Result<Option<Configuration>, Box<dyn std::error::Er
         "127.0.0.1:3000".parse()?
     };
     Ok(Some(Configuration {
-        data,
+        data: data.unwrap_or_else(|| PathBuf::from("tokamaq.db")),
         listen,
         bundle,
         plugins,
@@ -278,17 +416,17 @@ fn hosted_token(hosted: bool) -> Result<Option<String>, Box<dyn std::error::Erro
     if !hosted {
         return Ok(None);
     }
-    let token = std::env::var("TOKAMAK_ACCESS_TOKEN")
-        .map_err(|_| "Hosted mode requires TOKAMAK_ACCESS_TOKEN (at least 32 characters)")?;
+    let token = std::env::var("TOKAMAQ_ACCESS_TOKEN")
+        .map_err(|_| "Hosted mode requires TOKAMAQ_ACCESS_TOKEN (at least 32 characters)")?;
     if token.chars().count() < 32 {
-        return Err("TOKAMAK_ACCESS_TOKEN must contain at least 32 characters".into());
+        return Err("TOKAMAQ_ACCESS_TOKEN must contain at least 32 characters".into());
     }
     Ok(Some(token))
 }
 
 fn log_listening(address: SocketAddr, authenticated: bool, hosted: bool) {
     println!(
-        "Tokamak listening on ws://{}/ws ({}, no TLS)",
+        "Tokamaq listening on ws://{}/ws ({}, no TLS)",
         address,
         if authenticated {
             if hosted {
@@ -319,7 +457,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let hosted = web.is_some();
     let hosted_token = hosted_token(hosted)?;
     if !listen.ip().is_loopback() && !hosted {
-        return Err("Non-loopback listeners require --web and TOKAMAK_ACCESS_TOKEN".into());
+        return Err("Non-loopback listeners require --web and TOKAMAQ_ACCESS_TOKEN".into());
     }
     let web = websocket::HostedWeb::configure(web, listen)?;
     if bundle.is_some() == plugins.is_some() {

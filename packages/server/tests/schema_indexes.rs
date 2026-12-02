@@ -7,7 +7,7 @@
 //! runs the public builder, so changed generations are real artifacts rather
 //! than hand-edited metadata. Expected query results are computed in Rust from
 //! the rows the test inserted, never from another index read.
-use engine::{Bundle, Pool, PoolConfig};
+use engine::{Pool, PoolConfig};
 use serde_json::{Value, json};
 use server::{
     Event, Server, Session,
@@ -140,10 +140,10 @@ fn artifact(variant: &Variant) -> PathBuf {
         .join(format!("{}-{}", std::process::id(), variant.key));
     let _ = std::fs::remove_dir_all(&target);
     std::fs::create_dir_all(target.join("src/server")).unwrap();
-    std::fs::create_dir_all(target.join("node_modules/@tokamak")).unwrap();
+    std::fs::create_dir_all(target.join("node_modules/@tokamaq")).unwrap();
     std::os::unix::fs::symlink(
         root.join("packages/sdk"),
-        target.join("node_modules/@tokamak/sdk"),
+        target.join("node_modules/@tokamaq/sdk"),
     )
     .unwrap();
     for entry in std::fs::read_dir(source.join("src/server")).unwrap() {
@@ -178,7 +178,7 @@ fn artifact(variant: &Variant) -> PathBuf {
     std::fs::write(
         target.join("vite.config.ts"),
         format!(
-            "import {{tokamak}} from {}; export default {{plugins:[tokamak({})]}};",
+            "import {{tokamaq}} from {}; export default {{plugins:[tokamaq({})]}};",
             json!(root.join("packages/build/src/vite.ts")),
             json!({"ui":false,"plugin":{"id":variant.id,"version":variant.version}})
         ),
@@ -799,7 +799,7 @@ async fn assert_base_generation_intact(client: &mut Client, rows: &Value) {
 }
 
 async fn grant_exists(database: &Database, key: &str) -> bool {
-    let table = DataSpace::plugin("tokamak.host")
+    let table = DataSpace::plugin("tokamaq.host")
         .unwrap()
         .table(&Table::new("grants").unwrap())
         .unwrap();
@@ -1214,8 +1214,8 @@ fn startup_skips_required_dependents_before_applying_their_schemas_and_grants() 
         let log = local_startup_log(&installation).await;
         for line in [
             "Skipping plugin alpha:",
-            "Skipping plugin beta: requires alpha, which did not load",
-            "Skipping plugin delta: requires beta, which did not load",
+            "Skipping plugin beta: needs alpha, which was skipped",
+            "Skipping plugin delta: needs beta, which was skipped",
         ] {
             assert!(log.contains(line), "{log}");
         }
@@ -1277,7 +1277,7 @@ fn reload_isolates_skipped_plugins_and_recovers_them_after_row_repair() {
         );
         assert_eq!(
             catalog["skipped"]["dependent"],
-            "requires alpha, which did not load"
+            "needs alpha, which was skipped"
         );
 
         repair
@@ -1498,7 +1498,7 @@ async fn local_startup_log(installation: &Installation) -> String {
     let token = "a".repeat(64);
     std::fs::write(&token_path, &token).unwrap();
     std::fs::set_permissions(&token_path, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_tokamak-server"))
+    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_tokamaq-server"))
         .arg("--local-dir")
         .arg(&installation.root)
         .arg("--plugins")
@@ -1548,85 +1548,6 @@ async fn local_startup_log(installation: &Installation) -> String {
             .success()
     );
     log
-}
-
-#[test]
-fn chat_starts_with_current_schema_and_keeps_legacy_messages() {
-    let output = std::process::Command::new("proto")
-        .args([
-            "run",
-            "bun",
-            "--",
-            "-e",
-            r#"
-            import { schemaMetadata } from './packages/sdk/src/index';
-            import previous from './plugins/chat/tests/fixtures/schema-before-local-turns';
-            import current from './plugins/chat/src/server/schema';
-            console.log(JSON.stringify([schemaMetadata(previous), schemaMetadata(current)]));
-        "#,
-        ])
-        .current_dir(workspace())
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let [previous, current]: [Value; 2] = serde_json::from_slice(&output.stdout).unwrap();
-
-    run(async {
-        let installation = Installation::new(true);
-        let space = DataSpace::plugin("chat").unwrap();
-        let messages = space.table(&Table::new("messages").unwrap()).unwrap();
-        start_chat_schema(&installation, &space, previous).await;
-
-        let mut database = Database::open(installation.storage()).await.unwrap();
-        let mut tx = database.begin().await.unwrap();
-        tx.insert(
-            &messages,
-            json_object(&json!({
-                "threadId": "chat/threads:legacy", "role":"assistant", "createdAt":1,
-                "status":"complete","parts":[{"type":"text","text":"Earlier reply"}],
-            }))
-            .unwrap(),
-        )
-        .await
-        .unwrap();
-        tx.commit().await.unwrap();
-        database.close().await.unwrap();
-
-        start_chat_schema(&installation, &space, current).await;
-        let mut database = Database::open(installation.storage()).await.unwrap();
-        let mut tx = database.read_only().await.unwrap();
-        let rows = tx.query(&messages).collect().await.unwrap();
-        assert_eq!(rows.len(), 1);
-        assert_eq!(
-            rows[0].fields.get("role"),
-            Some(&server::data::Value::String("assistant".into()))
-        );
-        assert_eq!(
-            rows[0].fields.get("parts"),
-            json_object(&json!({ "parts": [{"type":"text","text":"Earlier reply"}] }))
-                .unwrap()
-                .get("parts")
-        );
-        tx.commit().await.unwrap();
-        database.close().await.unwrap();
-    });
-}
-
-async fn start_chat_schema(installation: &Installation, space: &DataSpace, schema: Value) {
-    let source =
-        format!("export function describe() {{ return {{ schema: {schema}, functions: [] }}; }}");
-    let bundle = || Bundle::new(source.clone(), None).unwrap();
-    let bundle = Arc::new(bundle().with_transactions(bundle()));
-    let database = Database::open(installation.storage()).await.unwrap();
-    let pool = Arc::new(Pool::new(PoolConfig::default()).unwrap());
-    let server = Server::load_in_space(database, pool, bundle, space.clone())
-        .await
-        .unwrap();
-    server.close().await.unwrap();
 }
 
 // ---------------------------------------------------------------------------

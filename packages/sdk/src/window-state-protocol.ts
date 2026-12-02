@@ -1,6 +1,6 @@
-export const windowStateModule = "tokamak:window-state";
-export const readWindowState = "tokamak:readWindowState";
-export const writeWindowState = "tokamak:writeWindowState";
+export const windowStateModule = "tokamaq:window-state";
+export const readWindowState = "tokamaq:readWindowState";
+export const writeWindowState = "tokamaq:writeWindowState";
 
 export function isWindowStateFunction(name: string): boolean {
   return name === readWindowState || name === writeWindowState;

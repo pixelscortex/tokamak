@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import { Button, Input, Switch, icons } from "@tokamak/ui";
+import { Button, Input, Switch, icons } from "@tokamaq/ui";
 import type { JSX } from "@solidjs/web";
 import { Caption, Section } from "./frame.tsx";
 

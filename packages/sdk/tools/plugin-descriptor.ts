@@ -14,7 +14,7 @@ export function readDescriptor(root: string): PluginDefinition | undefined {
   const helper = source.statements.flatMap((statement) =>
     ts.isImportDeclaration(statement) &&
     ts.isStringLiteral(statement.moduleSpecifier) &&
-    statement.moduleSpecifier.text === "@tokamak/sdk" &&
+    statement.moduleSpecifier.text === "@tokamaq/sdk" &&
     statement.importClause?.namedBindings &&
     ts.isNamedImports(statement.importClause.namedBindings)
       ? statement.importClause.namedBindings.elements

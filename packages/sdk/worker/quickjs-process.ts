@@ -15,7 +15,7 @@ export type NativeSpawn = (
   call: number,
   argv: readonly string[],
   options: LocalProcessOptions,
-) => Program | { error: string };
+) => Program | { error: string; code?: string };
 
 async function* lines(read: () => Promise<string[]>) {
   for (;;) {
@@ -30,10 +30,12 @@ export function quickJsPrograms(spawn: NativeSpawn, call: number): SpawnProgram 
   return (argv, options) => {
     const program = spawn(call, argv, options ?? {});
     if ("error" in program) {
+      const error = new Error(program.error);
+      if (program.code) Object.assign(error, { code: program.code });
       return {
         stdout: lines(async () => []),
         stderr: lines(async () => []),
-        exited: Promise.reject(new Error(program.error)),
+        exited: Promise.reject(error),
         write() {},
         closeInput() {},
         stop: async () => {},

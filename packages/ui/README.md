@@ -1,15 +1,15 @@
-# @tokamak/ui
+# @tokamaq/ui
 
-Tokamak's Solid 2 primitives and Tailwind tokens. The rules are in the wiki's
+Tokamaq's Solid 2 primitives and Tailwind tokens. The rules are in the wiki's
 design page (`wiki/content/docs/design/index.mdx`).
 
-- `@tokamak/ui`: the primitives. Each source file starts with a comment that
+- `@tokamaq/ui`: the primitives. Each source file starts with a comment that
   shows how to use it.
-- `@tokamak/ui/theme.css`: the tokens (colours, type sizes, radii) as a
+- `@tokamaq/ui/theme.css`: the tokens (colours, type sizes, radii) as a
   Tailwind `@theme`.
-- `@tokamak/ui/kit`: the app's `/kit` page, which draws every token and
+- `@tokamaq/ui/kit`: the app's `/kit` page, which draws every token and
   primitive in every state, in both themes.
-- `@tokamak/ui/lint`: the lint rules that keep plugins on the primitives.
+- `@tokamaq/ui/lint`: the lint rules that keep plugins on the primitives.
 
 Primitives are built on `@ui-sdk/solid`. Single elements:
 
@@ -21,4 +21,7 @@ Primitives are built on `@ui-sdk/solid`. Single elements:
 - `Switch`: 28 × 16, on or off; toggles with click, Space and Enter
 
 Namespaces (several parts): `Collapsible`, `Command`, `Dialog`, `Menu`,
-`Resizable`, `RowList`, `Select`, `Tabs`, `Tooltip`.
+`Resizable`, `RowList`, `Select`, `Tabs`, `Toast`, `Tooltip`.
+
+Use `Toast.toast("Changes saved")` from a plugin view. The shell mounts the
+shared `Toast.Region`; a standalone window can mount its own.

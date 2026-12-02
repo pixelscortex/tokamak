@@ -5,14 +5,14 @@ use std::{
     sync::OnceLock,
     time::Duration,
 };
-use tokamak_worker::runner::Runner;
+use tokamaq_worker::runner::{Folders, Runner};
 use tokio::{io::AsyncBufReadExt, net::TcpStream, process::Command, time::timeout};
 use tokio_tungstenite::{
     MaybeTlsStream, WebSocketStream, connect_async,
     tungstenite::{Error, Message, client::IntoClientRequest},
 };
 
-const BINARY: &str = env!("CARGO_BIN_EXE_tokamak-runner");
+const BINARY: &str = env!("CARGO_BIN_EXE_tokamaq-runner");
 const SECRET: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const DEADLINE: Duration = Duration::from_secs(15);
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
@@ -20,7 +20,7 @@ type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 fn fixture() -> &'static Path {
     static INHERITED: OnceLock<Option<PathBuf>> = OnceLock::new();
     if let Some(path) =
-        INHERITED.get_or_init(|| std::env::var_os("TOKAMAK_TEST_FIXTURE").map(PathBuf::from))
+        INHERITED.get_or_init(|| std::env::var_os("TOKAMAQ_TEST_FIXTURE").map(PathBuf::from))
     {
         return path;
     }
@@ -80,7 +80,7 @@ async fn socket_from(address: &str, token: Option<&str>, origin: &str) -> Result
     if let Some(token) = token {
         request.headers_mut().insert(
             "sec-websocket-protocol",
-            format!("tokamak, tokamak.bearer.{token}").parse().unwrap(),
+            format!("tokamaq, tokamaq.bearer.{token}").parse().unwrap(),
         );
     }
     timeout(DEADLINE, connect_async(request))
@@ -178,7 +178,7 @@ async fn runner_rejects_an_actions_only_host_before_listening() {
     let output = timeout(
         DEADLINE,
         quickjs_runner(dir.path(), dir.path())
-            .env("TOKAMAK_PLUGIN_HOST", &host)
+            .env("TOKAMAQ_PLUGIN_HOST", &host)
             .output(),
     )
     .await
@@ -202,7 +202,7 @@ async fn runner_rejects_an_actions_only_host_before_listening() {
 async fn plugin_start_failure_includes_the_hosts_stderr() {
     let dir = tempfile::tempdir().unwrap();
     let mut child = quickjs_runner(dir.path(), fixture())
-        .env("TOKAMAK_PLUGIN_HOST_HEAP_MIB", "invalid")
+        .env("TOKAMAQ_PLUGIN_HOST_HEAP_MIB", "invalid")
         .spawn()
         .unwrap();
     let mut output = tokio::io::BufReader::new(child.stdout.take().unwrap());
@@ -211,7 +211,7 @@ async fn plugin_start_failure_includes_the_hosts_stderr() {
         .await
         .unwrap()
         .unwrap();
-    let address = line.trim().strip_prefix("Tokamak listening on ").unwrap();
+    let address = line.trim().strip_prefix("Tokamaq listening on ").unwrap();
     let mut worker = open_worker(address, SECRET).await;
     send(
         &mut worker,
@@ -222,7 +222,7 @@ async fn plugin_start_failure_includes_the_hosts_stderr() {
     let error = failed["message"]["error"].as_str().unwrap();
     assert!(error.contains("Plugin runner-fixture"), "{failed}");
     assert!(
-        error.contains("TOKAMAK_PLUGIN_HOST_HEAP_MIB must be a positive integer in MiB"),
+        error.contains("TOKAMAQ_PLUGIN_HOST_HEAP_MIB must be a positive integer in MiB"),
         "{failed}"
     );
     signal(child.id().unwrap(), libc::SIGTERM);
@@ -274,6 +274,75 @@ async fn desktop_runner_starts_one_workspace_and_closes_it_on_shutdown() {
     timeout(DEADLINE, runner.shutdown()).await.unwrap();
     assert!(socket(&endpoint.ws, Some(&endpoint.token)).await.is_err());
     assert!(runner.endpoint().await.is_err());
+}
+
+#[tokio::test]
+async fn desktop_release_folders_load_only_installed_plugins() {
+    let temp = tempfile::tempdir().unwrap();
+    let Folders { data, plugins } =
+        Folders::resolve(false, None, None, |name| Some(temp.path().join(name))).unwrap();
+    assert_eq!(data, temp.path().join("Tokamaq"));
+    assert_eq!(plugins, data.join("plugins"));
+    assert!(plugins.is_dir());
+
+    // Verify the supervisor secures even a data directory that already exists.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    for installed in [false, true] {
+        if installed {
+            let plugin = plugins.join("runner-fixture");
+            std::fs::create_dir(&plugin).unwrap();
+            copy_fixture(&plugin);
+        }
+
+        let runner = Runner::start(BINARY.into(), data.clone(), plugins.clone());
+        let endpoint = timeout(DEADLINE, runner.endpoint()).await.unwrap().unwrap();
+        let response = request(&endpoint, "GET", "/plugins", Some(&endpoint.token)).await;
+        assert_eq!(response.status(), 200);
+        let catalog = response.json::<Value>().await.unwrap();
+        let entries = catalog["plugins"].as_array().unwrap();
+        assert_eq!(entries.len(), usize::from(installed));
+        if installed {
+            assert_eq!(entries[0]["plugin"]["id"], "runner-fixture");
+        }
+        timeout(DEADLINE, runner.shutdown()).await.unwrap();
+    }
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(data.metadata().unwrap().permissions().mode() & 0o777, 0o700);
+    }
+}
+
+#[test]
+fn desktop_debug_folders_respect_data_and_plugin_overrides() {
+    let temp = tempfile::tempdir().unwrap();
+    let debug = Folders::resolve(true, None, None, |name| Some(temp.path().join(name))).unwrap();
+    assert_eq!(debug.data, temp.path().join("Tokamaq.dev"));
+    assert_eq!(debug.plugins, debug.data.join("plugins"));
+
+    let server = temp.path().join("custom-data");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::create_dir(&server).unwrap();
+        std::fs::set_permissions(&server, std::fs::Permissions::from_mode(0o500)).unwrap();
+    }
+    let folders = Folders::resolve(true, Some(server.clone()), None, |_| None).unwrap();
+    assert_eq!(folders.data, server);
+    assert_eq!(folders.plugins, server.join("plugins"));
+    assert!(folders.plugins.is_dir());
+
+    let plugins = temp.path().join("custom-plugins");
+    let folders =
+        Folders::resolve(true, Some(server.clone()), Some(plugins.clone()), |_| None).unwrap();
+    assert_eq!(folders.data, server);
+    assert_eq!(folders.plugins, plugins);
+    assert!(plugins.is_dir());
 }
 
 #[tokio::test]
@@ -337,7 +406,7 @@ async fn workspace_and_local_worker_refuse_missing_or_wrong_secret() {
     assert!(!discovery_file.exists());
 }
 
-async fn assert_http_authorization(endpoint: &tokamak_worker::runner::Endpoint, control: &str) {
+async fn assert_http_authorization(endpoint: &tokamaq_worker::runner::Endpoint, control: &str) {
     let routes = [
         ("GET", "/health"),
         ("GET", "/account"),
@@ -392,7 +461,7 @@ fn copy_fixture(install: &Path) -> PathBuf {
 }
 
 async fn reload_fixture(
-    endpoint: &tokamak_worker::runner::Endpoint,
+    endpoint: &tokamaq_worker::runner::Endpoint,
     control: &str,
     manifest: &Path,
 ) {
@@ -417,7 +486,7 @@ async fn reload_fixture(
 }
 
 async fn request(
-    endpoint: &tokamak_worker::runner::Endpoint,
+    endpoint: &tokamaq_worker::runner::Endpoint,
     method: &str,
     path: &str,
     token: Option<&str>,
@@ -452,7 +521,7 @@ async fn store_conflict_names_the_owner_and_does_not_retry_after_release() {
         .unwrap();
     assert!(
         error.contains(&format!(
-            "Store is in use by tokamak-runner (PID {expected_pid})"
+            "Store is in use by tokamaq-runner (PID {expected_pid})"
         )),
         "{error}"
     );
@@ -591,7 +660,7 @@ async fn a_runner_started_by_hand_leaves_the_server_that_holds_the_store_running
     let error = String::from_utf8_lossy(&output.stderr);
     assert!(
         error.contains(&format!(
-            "Store is in use by tokamak-server (PID {})",
+            "Store is in use by tokamaq-server (PID {})",
             std::process::id()
         )),
         "{error}"
@@ -638,7 +707,7 @@ async fn standalone_runner_serves_a_workspace_and_runs_a_caller_action() {
         .await
         .unwrap()
         .unwrap();
-    let address = line.trim().strip_prefix("Tokamak listening on ").unwrap();
+    let address = line.trim().strip_prefix("Tokamaq listening on ").unwrap();
     let mut server = socket(address, Some(SECRET)).await.unwrap();
     action(&mut server).await;
     let mut worker = open_worker(address, SECRET).await;
@@ -669,7 +738,7 @@ fn signal(pid: u32, signal: libc::c_int) {
 }
 
 #[cfg(unix)]
-async fn runner_pid(endpoint: &tokamak_worker::runner::Endpoint) -> u32 {
+async fn runner_pid(endpoint: &tokamaq_worker::runner::Endpoint) -> u32 {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let address = endpoint.http.strip_prefix("http://").unwrap();
     let mut socket = TcpStream::connect(address).await.unwrap();
@@ -734,7 +803,7 @@ async fn a_killed_runner_disconnects_and_is_restarted_with_a_new_secret() {
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[tokio::test]
 async fn force_killing_the_supervisor_leaves_no_runner_plugin_or_program() {
-    let parent_directory = std::env::var_os("TOKAMAK_TEST_SUPERVISOR");
+    let parent_directory = std::env::var_os("TOKAMAQ_TEST_SUPERVISOR");
     if let Some(directory) = parent_directory {
         // This subprocess uses the actual desktop supervisor and publishes
         // readiness only once the server, workers and program are live.
@@ -753,8 +822,8 @@ async fn assert_no_orphans() {
             "--exact",
             "force_killing_the_supervisor_leaves_no_runner_plugin_or_program",
         ])
-        .env("TOKAMAK_TEST_SUPERVISOR", temp.path())
-        .env("TOKAMAK_TEST_FIXTURE", fixture())
+        .env("TOKAMAQ_TEST_SUPERVISOR", temp.path())
+        .env("TOKAMAQ_TEST_FIXTURE", fixture())
         .kill_on_drop(true)
         .spawn()
         .unwrap();
@@ -849,7 +918,7 @@ async fn process_tree(runner: &Runner, directory: &Path) -> (Vec<u32>, Vec<Socke
     let children = child_commands(pid);
     let host = |line: &str| {
         line.split_whitespace()
-            .any(|part| part.ends_with("/tokamak-plugin-host"))
+            .any(|part| part.ends_with("/tokamaq-plugin-host"))
     };
     let action = before_local
         .iter()
@@ -916,12 +985,6 @@ fn alive(pid: u32) -> bool {
 #[test]
 fn plain_contracts_route_between_persistent_plugin_processes() {
     routing_test("local-routing.mjs");
-}
-
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-#[test]
-fn production_agent_turns_use_dedicated_hosts_and_survive_other_agent_changes() {
-    routing_test("agent-routing.mjs");
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]

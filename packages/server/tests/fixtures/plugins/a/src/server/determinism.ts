@@ -6,7 +6,7 @@ import {
   type JsonObject,
   type MutationContext,
   type QueryContext,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 import { sample } from "./_sample";
 import { api as b } from "plugin:b/server";
 async function snapshot(

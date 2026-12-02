@@ -72,7 +72,7 @@ export function transactionSources({
 
 export async function buildLocalBundle({ root, sdkRoot, pluginRoot, source, plugins, actionModules }) {
   const result = await Bun.build({
-    entrypoints: ["tokamak-worker:entry"],
+    entrypoints: ["tokamaq-worker:entry"],
     target: "node",
     format: "esm",
     packages: "bundle",
@@ -87,13 +87,13 @@ export async function buildLocalBundle({ root, sdkRoot, pluginRoot, source, plug
       {
         name: "worker-sdk",
         setup(build) {
-          build.onResolve({ filter: /^@tokamak\/sdk$/ }, () => ({ path: join(sdkRoot, "src/index.ts") }));
+          build.onResolve({ filter: /^@tokamaq\/sdk$/ }, () => ({ path: join(sdkRoot, "src/index.ts") }));
         },
       },
       {
         name: "worker-source",
         setup(build) {
-          build.onResolve({ filter: /^tokamak-worker:entry$/ }, () => ({
+          build.onResolve({ filter: /^tokamaq-worker:entry$/ }, () => ({
             path: "entry",
             namespace: "worker",
           }));

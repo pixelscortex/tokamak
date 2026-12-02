@@ -1,5 +1,5 @@
 // Every line marked reject must produce its own compiler diagnostic on that line.
-import { createFunctions, defineSchema, defineTable, v } from '@tokamak/sdk';
+import { createFunctions, defineSchema, defineTable, v } from '@tokamaq/sdk';
 const schema = defineSchema({
   todos: defineTable({ owner: v.string(), text: v.string(), done: v.boolean(), created: v.number() })
     .index('by_owner_created', ['owner', 'created'])

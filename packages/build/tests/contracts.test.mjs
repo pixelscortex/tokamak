@@ -14,7 +14,7 @@ async function fixture(run) {
     await writeFile(
       join(owner, "src/contracts.ts"),
       `
-      import { contract } from "@tokamak/sdk";
+      import { contract } from "@tokamaq/sdk";
       export const service = contract<{ read: (input: { text: string }) => string }>("service");
       export const line = contract<{ id: string; read: (input: string) => string }>("line", { on: "caller", dataMethods: true });
     `,
@@ -28,12 +28,12 @@ async function fixture(run) {
 }
 
 function descriptor(id, extra = "") {
-  return `import { definePlugin } from "@tokamak/sdk"; export default definePlugin({ id: "${id}", version: "1.0.0", ${extra} });`;
+  return `import { definePlugin } from "@tokamaq/sdk"; export default definePlugin({ id: "${id}", version: "1.0.0", ${extra} });`;
 }
 
 function providerSource(expression) {
   return `
-    import { provide } from "@tokamak/sdk";
+    import { provide } from "@tokamaq/sdk";
     import { line } from "plugin:line-owner/contracts";
     import { basename } from "node:path";
     export default provide(line, { id: "path", read: (input) => ${expression} });
@@ -101,7 +101,7 @@ test("a caller contract must declare every method as plain data", async () => {
 
 function serverProviderSource(read) {
   return `
-    import { internalQuery, action, provide, v } from "@tokamak/sdk";
+    import { internalQuery, action, provide, v } from "@tokamaq/sdk";
     import * as owner from "plugin:line-owner/contracts";
     const read = ${read};
     export default provide(owner.service, { read });
@@ -137,16 +137,6 @@ test("a server provider must declare its contract owner as a dependency", async 
   });
 }, 30_000);
 
-test("the plugin build points dependencies on basic-auth to auth", async () => {
-  await fixture(async (_owner, provider, implementation) => {
-    await writeFile(join(provider, "plugin.ts"), descriptor("line-provider", 'depends: ["basic-auth"],'));
-    await writeFile(implementation, "export {};");
-    const result = build(provider);
-    assert.notEqual(result.status, 0);
-    assert.match(result.stdout + result.stderr, /basic-auth.*depend on auth instead/i);
-  });
-}, 30_000);
-
 test("the plugin build recognizes an unbuilt sign-in plugin", async () => {
   await fixture(async (owner, consumer, implementation) => {
     await writeSignInProvider(owner, "line-owner");
@@ -162,7 +152,7 @@ async function writeSignInProvider(folder, id) {
   await writeFile(
     join(folder, "src/provider.ts"),
     `
-    import { internalAction, provide } from "@tokamak/sdk";
+    import { internalAction, provide } from "@tokamaq/sdk";
     import * as auth from "plugin:auth/contracts";
     const signIn = internalAction({ handler: () => ({ accountId: "test" }) });
     export default provide(auth.method, { id: "custom", name: "Custom", form: {}, signIn });
@@ -179,7 +169,7 @@ test("the build rejects an auth provider found by ID in an external artifact cat
     built(authProvider);
     await writeFile(join(consumer, "plugin.ts"), descriptor("line-provider", 'optional: ["custom-login"],'));
     await writeFile(implementation, "export {};");
-    const result = build(consumer, { ...process.env, TOKAMAK_PLUGIN_DIR: catalog });
+    const result = build(consumer, { ...process.env, TOKAMAQ_PLUGIN_DIR: catalog });
     assert.notEqual(result.status, 0);
     assert.match(result.stdout + result.stderr, /custom-login.*depend on auth instead/i);
   });

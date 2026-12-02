@@ -1,6 +1,6 @@
 use std::io;
 
-use tokamak_worker::WORKER_FRAME_BYTES;
+use tokamaq_worker::WORKER_FRAME_BYTES;
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 pub struct Lines<R> {

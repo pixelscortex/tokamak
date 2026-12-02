@@ -110,6 +110,10 @@ impl Server {
         root: &std::path::Path,
         policy: StartupPolicy,
     ) -> Result<Self, Error> {
+        if let Err(error) = crate::plugins::install::recover(root, database.directory()) {
+            let error = Error::Invalid(format!("Recover plugin folders: {error}"));
+            return Err(startup_error(&mut database, error).await);
+        }
         let loaded = match crate::plugins::Catalog::read_at_startup(root, database.directory()) {
             Ok(catalog) => crate::plugins::Loaded::load(catalog, &pool, policy).await,
             Err(error) => Err(error),
@@ -166,25 +170,11 @@ impl Server {
             plugins,
             plugin_root,
         } = startup;
-        let state = async {
-            Box::pin(window_state::initialize(&database, plugins.is_some()))
-                .await
-                .map_err(Error::Invalid)?;
-            if let Some(loaded) = &plugins {
-                Box::pin(window_state::remove_plugins(
-                    &database,
-                    &loaded.catalog.removed_plugins,
-                ))
-                .await
-                .map_err(Error::Invalid)?;
-                loaded.catalog.persist_install_order(database.directory())?;
-            }
-            Ok(())
-        }
-        .await;
-        if let Err(error) = state {
-            return Err(startup_error(&mut database, error).await);
-        }
+        let storage = Box::pin(initialize_host_state(&database, plugins.as_deref())).await;
+        let (storage_folder, storage_records) = match storage {
+            Ok(storage) => storage,
+            Err(error) => return Err(startup_error(&mut database, error).await),
+        };
         let action_process = match action_startup() {
             Ok(process) => process,
             Err(error) => return Err(startup_error(&mut database, error).await),
@@ -204,6 +194,9 @@ impl Server {
             .update_plugins(plugins.clone())
             .map_err(|error| Error::Invalid(error.to_string()))?;
         let actor = Coordinator {
+            storage_folder: storage_folder.clone(),
+            storage_records,
+            storage_unlinks: Default::default(),
             database,
             pool,
             bundle,
@@ -230,6 +223,7 @@ impl Server {
         tokio::spawn(actor.run(receiver, close_receiver));
 
         Ok(Self {
+            storage_folder,
             commands,
             closing,
             descriptor,
@@ -238,6 +232,41 @@ impl Server {
             closed,
         })
     }
+}
+
+async fn initialize_host_state(
+    database: &Database,
+    plugins: Option<&crate::plugins::Loaded>,
+) -> Result<(Arc<crate::storage::Folder>, crate::storage::Records), Error> {
+    let storage_error = |error: crate::storage::Error| Error::Invalid(error.to_string());
+    let folder = Arc::new(
+        crate::storage::Folder::open(database.directory())
+            .await
+            .map_err(|error| Error::Invalid(error.to_string()))?,
+    );
+    let mut records = Box::pin(crate::storage::Records::initialize(
+        database,
+        plugins.is_some(),
+    ))
+    .await
+    .map_err(storage_error)?;
+    Box::pin(window_state::initialize(database, plugins.is_some()))
+        .await
+        .map_err(Error::Invalid)?;
+    if let Some(loaded) = plugins {
+        let plugins = &loaded.catalog.removed_plugins;
+        Box::pin(window_state::remove_plugins(database, plugins))
+            .await
+            .map_err(Error::Invalid)?;
+        let removed = Box::pin(records.remove_plugins(database, plugins))
+            .await
+            .map_err(storage_error)?;
+        // Metadata is committed; an unlink failure is logged by storage.
+        let _ = removed.unlink(&folder).await;
+        loaded.catalog.persist_install_order(database.directory())?;
+        crate::plugins::install::persist_sources(database.directory(), &loaded.catalog.sources)?;
+    }
+    Ok((folder, records))
 }
 
 #[derive(Clone)]
@@ -356,11 +385,11 @@ async fn initialize_standalone_schema(
 }
 
 fn action_startup() -> Result<Option<Arc<crate::host::action_process::Supervisor>>, Error> {
-    if tokamak_worker::require_plugin_platform(std::env::consts::OS).is_err() {
+    if tokamaq_worker::require_plugin_platform(std::env::consts::OS).is_err() {
         return Ok(None);
     }
-    let host = tokamak_worker::Process::action_host_path().map_err(Error::Invalid)?;
-    let heap = tokamak_worker::configured_action_heap_bytes().map_err(Error::Invalid)?;
+    let host = tokamaq_worker::Process::action_host_path().map_err(Error::Invalid)?;
+    let heap = tokamaq_worker::configured_action_heap_bytes().map_err(Error::Invalid)?;
     Ok(Some(crate::host::action_process::Supervisor::new(
         host, heap,
     )))

@@ -1,14 +1,61 @@
 {
-  "name": "@tokamak/ui",
-  "version": "0.1.0",
-  "private": true,
+  "name": "@tokamaq/ui",
+  "version": "0.1.0-dev.1",
+  "description": "Solid components and theme for Tokamaq plugin windows.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pixelscortex/tokamaq.git",
+    "directory": "packages/ui"
+  },
+  "files": [
+    "lint/index.js",
+    "lint/oxlint.json",
+    "lint/plugin.js",
+    "src/avatar.tsx",
+    "src/button.tsx",
+    "src/chip.tsx",
+    "src/cn.ts",
+    "src/code-block.tsx",
+    "src/collapsible.tsx",
+    "src/command.tsx",
+    "src/dialog.tsx",
+    "src/file-name.tsx",
+    "src/fonts",
+    "src/fonts.css",
+    "src/icon.tsx",
+    "src/icons.ts",
+    "src/index.ts",
+    "src/input.tsx",
+    "src/kbd.tsx",
+    "src/kit",
+    "src/menu.tsx",
+    "src/resizable.tsx",
+    "src/row-list.tsx",
+    "src/row.tsx",
+    "src/scroll-area.tsx",
+    "src/select.tsx",
+    "src/status-icon.tsx",
+    "src/switch.tsx",
+    "src/tabs.tsx",
+    "src/textarea.tsx",
+    "src/theme.css",
+    "src/toast.tsx",
+    "src/tooltip.tsx",
+    "tests/setup.ts"
+  ],
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./test-setup": "./tests/setup.ts",
     "./theme.css": "./src/theme.css",
     "./kit": "./src/kit/kit.tsx",
     "./lint": "./lint/index.js",
     "./lint/oxlint.json": "./lint/oxlint.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "dev"
   },
   "dependencies": {
     "@shadcn/lint": "0.2.5",
@@ -26,5 +73,13 @@
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
     "vitest": "5.1.0"
+  },
+  "peerDependencies": {
+    "vitest": "5.1.0"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
   }
 }

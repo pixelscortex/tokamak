@@ -1,4 +1,4 @@
-import { Button } from "@tokamak/ui";
+import { Button } from "@tokamaq/ui";
 
 export const Corrected = () => (
   <div class="flex flex-col gap-3">

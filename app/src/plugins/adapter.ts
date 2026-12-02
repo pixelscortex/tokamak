@@ -1,5 +1,5 @@
 import { bearerHeaders } from "../host/auth";
-import type { JsonValue } from "@tokamak/sdk";
+import type { JsonValue } from "@tokamaq/sdk";
 import type { Endpoint as ServerEndpoint } from "../host/endpoint";
 export type { Endpoint as ServerEndpoint } from "../host/endpoint";
 import type { PluginAssets, PluginCatalog, PluginManifest } from "../../../packages/runtime/js/plugins";
@@ -22,6 +22,7 @@ export function adaptCatalog(value: JsonValue): PluginCatalog {
     throw new Error("Invalid plugin catalog");
   return {
     revision: raw.revision,
+    ...(raw.skipped && { skipped: raw.skipped }),
     plugins: raw.plugins.map((item) => {
       const p = item as PluginManifest & {
         id?: string;
@@ -44,7 +45,7 @@ export function adaptCatalog(value: JsonValue): PluginCatalog {
       return {
         ...p,
         plugin,
-        entries: { ui: entry ? { code: path(entry.code), css: path(entry.css) } : undefined },
+        entries: { ...p.entries, ui: entry ? { code: path(entry.code), css: path(entry.css) } : undefined },
         hashes: p.hashes ?? {},
       };
     }),

@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
     time::Duration,
 };
-use tokamak_worker::runner::new_secret;
+use tokamaq_worker::runner::new_secret;
 use tokio_util::sync::CancellationToken;
 
 pub struct Owner {
@@ -68,7 +68,7 @@ impl Owner {
                 let holder = fs::read_to_string(store.join("runner.pid"))
                     .ok()
                     .and_then(|value| value.parse().ok());
-                return Ok(Claim::Busy(holder.map(|pid| (pid, "tokamak-runner"))));
+                return Ok(Claim::Busy(holder.map(|pid| (pid, "tokamaq-runner"))));
             }
             Err(TryLockError::Error(error)) => return Err(error.into()),
         }
@@ -78,7 +78,7 @@ impl Owner {
             match claim_legacy(directory, replace, stop).await? {
                 LegacyClaim::Owned(lock) => Some(lock),
                 LegacyClaim::Busy(pid) => {
-                    return Ok(Claim::Busy(pid.map(|pid| (pid, "tokamak-server"))));
+                    return Ok(Claim::Busy(pid.map(|pid| (pid, "tokamaq-server"))));
                 }
                 LegacyClaim::Stopped => return Ok(Claim::Stopped),
             }

@@ -1,12 +1,12 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isTauri } from "@tauri-apps/api/core";
-import { Icon, Row } from "@tokamak/ui";
+import { Icon, Row } from "@tokamaq/ui";
 import { useShell, type ShellState } from "./context";
 import { shellIcons } from "./icons";
 import { hrefOf } from "./views";
 
-const welcomedKey = "tokamak.welcomed";
+const welcomedKey = "tokamaq.welcomed";
 
 /** The desktop app's first start on This Mac opens the welcome page once. */
 export function welcomeDue(shell: ShellState): boolean {
@@ -28,7 +28,7 @@ export function Welcome(): JSX.Element {
         <div class="flex flex-col gap-2">
           <h2 class="text-read font-semibold text-ink">{shell.servers.current().name} is ready</h2>
           <p class="text-read text-pretty text-ink-2">
-            Tokamak runs on this computer. Work with your agents here; nothing leaves this Mac until you join
+            Tokamaq runs on this computer. Work with your agents here; nothing leaves this Mac until you join
             a server.
           </p>
         </div>

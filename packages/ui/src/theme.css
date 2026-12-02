@@ -1,9 +1,9 @@
 /*
-  Tokamak tokens and helpers. Import after Tailwind:
+  Tokamaq tokens and helpers. Import after Tailwind:
 
     @layer ui-sdk;
     @import "tailwindcss";
-    @import "@tokamak/ui/theme.css";
+    @import "@tokamaq/ui/theme.css";
 
   Dark is the default; data-theme="light" on any element swaps every colour
   inside it. Default scales are cleared, so off-scale classes do not exist.
@@ -394,4 +394,13 @@
   :focus:not(:focus-visible) {
     outline: none;
   }
+}
+
+@utility toast-position {
+  width: calc(100% - 2 * var(--spacing-4));
+  bottom: calc(var(--spacing-4) + var(--keyboard-inset, 0px));
+}
+
+@utility toast-swipe {
+  translate: var(--toast-swipe-x, 0px) var(--toast-swipe-y, 0px);
 }

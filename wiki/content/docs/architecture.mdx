@@ -15,7 +15,7 @@ SDK WebSocket transport          embedded SurrealDB / SurrealKV
 
 ## Server
 
-Server plugins use the portable `@tokamak/sdk` API. Queries read snapshots;
+Server plugins use the portable `@tokamaq/sdk` API. Queries read snapshots;
 mutations share a transaction across nested calls. Committed footprints drive
 live query invalidation. Actions perform external effects through host
 capabilities in the QuickJS action process. Queries and mutations run in the
@@ -28,7 +28,7 @@ snapshots. A failed reload preserves the previous generation.
 
 ## Client
 
-`@tokamak/app` is a client-rendered Solid 2 web app. It uses TanStack Router,
+`@tokamaq/app` is a client-rendered Solid 2 web app. It uses TanStack Router,
 Tailwind 4, and ui-sdk controls. There is no SSR or meta-framework. Tauri supplies
 the native window and a drag capability. The current development helper starts
 the existing server separately with a disposable loopback store.

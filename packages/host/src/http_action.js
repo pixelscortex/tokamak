@@ -9,7 +9,7 @@ export async function serve(handlers, head, bytes, writeHead, writeChunk, waitFo
   if (context.serverUrl === null) {
     Object.defineProperty(context, "serverUrl", {
       get() {
-        throw new Error("Set TOKAMAK_PUBLIC_URL to read ctx.serverUrl on a hosted Server");
+        throw new Error("Set TOKAMAQ_PUBLIC_URL to read ctx.serverUrl on a hosted Server");
       },
     });
   }

@@ -7,9 +7,9 @@ fn main() {
     } else {
         ""
     };
-    let sidecar = format!("dist/tokamak-runner-{target}{suffix}");
-    let plugin_host = format!("dist/tokamak-plugin-host-{target}");
-    let host_required = matches!(target_os.as_str(), "macos" | "linux");
+    let sidecar = format!("dist/tokamaq-runner-{target}{suffix}");
+    let plugin_host = format!("dist/tokamaq-plugin-host-{target}{suffix}");
+    let host_required = matches!(target_os.as_str(), "macos" | "linux" | "windows");
     let has_runner = std::path::Path::new(&sidecar).is_file();
     if host_required && (has_runner || !tauri_build::is_dev()) {
         for artifact in [&sidecar, &plugin_host] {
@@ -26,7 +26,6 @@ fn main() {
             serde_json::from_str(&std::env::var("TAURI_CONFIG").unwrap_or_else(|_| "{}".into()))
                 .expect("Tauri configuration");
         config["bundle"]["externalBin"] = serde_json::json!([]);
-        config["bundle"]["resources"] = serde_json::json!([]);
         unsafe { std::env::set_var("TAURI_CONFIG", config.to_string()) };
     }
     tauri_build::build()

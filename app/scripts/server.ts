@@ -1,24 +1,24 @@
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { installStarterPlugins } from "./starter-plugins";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const parent = fileURLToPath(new URL("../.dev/", import.meta.url));
 await mkdir(parent, { recursive: true });
 const directory = await mkdtemp(`${parent}server-`);
 try {
-  if (!process.env.TOKAMAK_PLUGIN_DIR) await installStarterPlugins(`${directory}/plugins`);
+  const plugins = process.env.TOKAMAQ_PLUGIN_DIR ?? `${directory}/plugins`;
+  if (process.env.TOKAMAQ_PLUGIN_DIR === undefined) await mkdir(plugins);
   const child = spawn(
-    `${root}target/debug/tokamak-server`,
+    `${root}target/debug/tokamaq-server`,
     [
       // --local-dir resets the listener, so the explicit port must follow it.
-      ...(process.env.TOKAMAK_SERVER_DIR ? ["--local-dir", process.env.TOKAMAK_SERVER_DIR] : []),
+      ...(process.env.TOKAMAQ_SERVER_DIR ? ["--local-dir", process.env.TOKAMAQ_SERVER_DIR] : []),
       "--data",
       `${directory}/store`,
       "--listen",
       "127.0.0.1:43123",
       "--plugins",
-      process.env.TOKAMAK_PLUGIN_DIR ?? `${directory}/plugins`,
+      plugins,
     ],
     { stdio: "inherit", windowsHide: process.platform === "win32" },
   );

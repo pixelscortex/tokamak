@@ -15,7 +15,7 @@ fn actions_run_on_the_selected_machine_with_the_original_call_note() {
             "--",
             "packages/server/tests/action-placement.mjs",
         ])
-        .arg(env!("CARGO_BIN_EXE_tokamak-server"))
+        .arg(env!("CARGO_BIN_EXE_tokamaq-server"))
         .arg(local_runtime::runner())
         .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
 

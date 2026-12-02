@@ -1,4 +1,4 @@
-import { Button } from "@tokamak/ui";
+import { Button } from "@tokamaq/ui";
 import { cn, tv } from "../../src/cn";
 
 export const ClassExpressions = (props: { expanded: boolean }) => (

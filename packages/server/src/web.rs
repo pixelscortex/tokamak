@@ -43,7 +43,7 @@ impl HostedWeb {
 }
 
 pub(crate) fn configured_public_url() -> std::io::Result<Option<String>> {
-    let public = match std::env::var("TOKAMAK_PUBLIC_URL") {
+    let public = match std::env::var("TOKAMAQ_PUBLIC_URL") {
         Ok(value) => value,
         Err(std::env::VarError::NotPresent) => return Ok(None),
         Err(error) => return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, error)),
@@ -55,7 +55,7 @@ fn parse_public_url(public: &str) -> std::io::Result<String> {
     let invalid = || {
         std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
-            "TOKAMAK_PUBLIC_URL must be an http(s) origin without a path or credentials",
+            "TOKAMAQ_PUBLIC_URL must be an http(s) origin without a path or credentials",
         )
     };
     let url = reqwest::Url::parse(public).map_err(|_| invalid())?;
@@ -84,7 +84,7 @@ pub(crate) async fn shell(State(web): State<HostedWeb>, uri: Uri) -> Response {
         return StatusCode::NOT_FOUND.into_response();
     }
     // Reserve API namespaces even when their exact route does not exist.
-    if matches!(relative.components().next(), Some(Component::Normal(name)) if matches!(name.to_str(), Some("ws" | "plugins" | "health" | "shutdown" | "members" | "account" | "devices")))
+    if matches!(relative.components().next(), Some(Component::Normal(name)) if matches!(name.to_str(), Some("ws" | "plugins" | "health" | "shutdown" | "members" | "account" | "devices" | "storage")))
     {
         return StatusCode::NOT_FOUND.into_response();
     }

@@ -16,6 +16,6 @@ export function bindMachineScope<T extends object>(ctx: T, scope: MachineScope):
 
 export function machineScopeOf(ctx: object): MachineScope {
   const scope = scopes.get(ctx);
-  if (!scope) throw new TypeError("machines(ctx) needs the ctx of a Tokamak function");
+  if (!scope) throw new TypeError("machines(ctx) needs the ctx of a Tokamaq function");
   return scope;
 }

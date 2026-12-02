@@ -1,7 +1,7 @@
 /** Manifest-first loading and generation retirement. No UI asset is requested
  * until load() is called by a contribution or a cross-plugin import. */
 import { createMemo, createSignal } from "solid-js";
-import type { JsonValue } from "@tokamak/sdk";
+import type { JsonValue } from "@tokamaq/sdk";
 type ContributionKind = "component-action" | "view";
 export type ModuleExports = Readonly<Record<string, unknown>>;
 export interface PluginModuleHost {
@@ -22,17 +22,21 @@ export interface PluginManifest {
   plugin: {
     id: string;
     version: string;
+    name?: string | null;
     depends?: Readonly<Record<string, string>>;
     contributes?: Partial<
       Record<ContributionKind, readonly { id: string; [key: string]: string | number }[]>
     >;
   };
-  entries: { ui?: { code: string; css: string } };
+  entries: { ui?: { code: string; css: string }; local?: { entry: string; code: string } };
+  source?: { repo: string; release: string };
   hashes: Readonly<Record<string, string>>;
 }
 export interface PluginCatalog {
   revision: string;
   plugins: readonly PluginManifest[];
+  skipped?: Readonly<Record<string, string>>;
+  changedPlugins?: readonly string[];
 }
 export interface PluginAssets {
   plugins(): Promise<JsonValue>;
@@ -68,6 +72,7 @@ export function createPluginLoader(registry: PluginModuleHost, assets: PluginAss
   let disposed = false;
   let changes = 0;
   const invalidations = new Set<string>();
+  const reportedChanges = new Set<string>();
   const version = (id: string) => versions()[id] ?? 0;
   const manifests = createMemo(() => new Map(metadata().plugins.map((p) => [p.plugin.id, p])));
   const manifest = (id: string) => manifests().get(id);
@@ -152,7 +157,10 @@ export function createPluginLoader(registry: PluginModuleHost, assets: PluginAss
   registry.setLoader((name) => load(name.slice(9, -3)));
   const stop = assets.onPluginsChanged((event) => {
     changes++;
-    for (const id of event.plugins) invalidations.add(id);
+    for (const id of event.plugins) {
+      invalidations.add(id);
+      reportedChanges.add(id);
+    }
     const publish = (next: JsonValue) => {
       const parsed = catalog(next);
       const nextManifests = new Map(parsed.plugins.map((p) => [p.plugin.id, p]));
@@ -163,8 +171,9 @@ export function createPluginLoader(registry: PluginModuleHost, assets: PluginAss
         if (JSON.stringify(previous) !== JSON.stringify(nextManifests.get(id))) invalidations.add(id);
       }
       for (const id of nextManifests.keys()) if (!manifests().has(id)) invalidations.add(id);
-      invalidate([...invalidations], parsed);
+      invalidate([...invalidations], { ...parsed, changedPlugins: [...reportedChanges] });
       invalidations.clear();
+      reportedChanges.clear();
     };
     const value = event.catalog as unknown as { paged?: boolean };
     if (value.paged) {

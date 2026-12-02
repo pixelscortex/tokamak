@@ -1,6 +1,6 @@
-# Tokamak
+# Tokamaq
 
-Tokamak is an app for working alone or with others in a workspace shaped by plugins.
+Tokamaq is an app for working alone or with others in a workspace shaped by plugins.
 
 ## Language
 
@@ -90,6 +90,26 @@ _Avoid_: Session, chat (when one conversation is meant).
 One message sent to an agent and the work and reply it produces in the thread.
 _Avoid_: Job, request, session.
 
+**Queue**:
+Messages waiting for a thread's running turn to end, in the order they were sent, from any member who has a copy. Each becomes the next turn and starts by itself on its sender's device. Its author can edit or cancel it while it waits. "Stop and send" puts a message at the front.
+_Avoid_: Backlog, pending list.
+
+**Steer**:
+A follow-up sent into your own running turn, which the agent gets while it works. Only the turn's sender can steer, from the window running the turn. Anyone else's message is queued.
+_Avoid_: Interrupt, inject.
+
+**Copy**:
+One member's own folder with a thread's code, on one device. The creator's thread folder is their copy; another member gets theirs with "Get the code", cloned from the project's Git remote.
+_Avoid_: Replica, checkout, workspace.
+
+**Version**:
+The code of a thread as one turn left it, published when the turn ends. Every copy is brought to the newest version.
+_Avoid_: Revision, commit (when the shared state of a thread is meant), sync point.
+
+**Set-aside edit**:
+A hand edit that clashed with an incoming version. The version wins in the folder, the edit is kept in a hidden snapshot, and the member's next turn asks the agent to combine them.
+_Avoid_: Conflict, stash.
+
 **Reply**:
 The agent's answer to a message, shown in the thread as it arrives.
 _Avoid_: Completion, response (when the thread item is meant).
@@ -113,6 +133,24 @@ _Avoid_: Checkpoint, backup, diff.
 **Turn hooks**:
 The points before and after agent work at which other plugins can act on a turn. They run in the provider’s plugin process; cancellation is delivered to the hook’s own signal.
 _Avoid_: Interceptors, middleware, callbacks (when referring to the extension points).
+
+### Files
+
+**File**:
+Bytes a plugin stored on the server, known by a server-issued id. The bytes never change.
+_Avoid_: Blob, object, attachment (when the stored bytes are meant).
+
+**File record**:
+The row the server keeps for a file: id, size, type, name, path and SHA-256.
+_Avoid_: Metadata, file row, storage entry.
+
+**Upload**:
+One transfer of bytes to the server that ends in a file. It can stop and continue.
+_Avoid_: Multipart upload, transfer, session.
+
+**Storage folder**:
+The folder beside the database where the server keeps file bytes.
+_Avoid_: Bucket, volume, blob store.
 
 ### Plugins
 
@@ -148,8 +186,19 @@ A value held by the window, optionally kept per device or per member.
 _Avoid_: Database row, settings (when referring to state as a whole).
 
 **Starter set**:
-The plugins shipped together so a fresh local server can run threads, agents, code review, and sign-in.
+The optional collection of plugins in the separate `tokamaq-plugins` repository for threads, agents, code review and sign-in.
 _Avoid_: Built-ins, core plugins, defaults.
+
+**Plugins folder**:
+The one folder the app loads plugin builds from, `plugins` in its data folder, with one child folder per plugin named by its id. The app ships with no plugins and creates the folder when missing.
+_Avoid_: Plugin directory, install location, bundle.
+
+Settings → Plugins shows loaded and failed plugins. The same catalog is available
+through `GET /plugins` and `tokamaq-server plugin list`.
+
+**Install**:
+Place a plugin's build in the plugins folder as `<plugins folder>/<id>`, replacing the build that was there. A running app picks it up on reload.
+_Avoid_: Deploy, add, enable.
 
 **Reload**:
 Rebuild a plugin and swap it into the running workspace when ready.

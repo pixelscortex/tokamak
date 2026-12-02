@@ -24,7 +24,7 @@ httpAction({
     await ctx.runQuery(queryRef, { key: 1 });
     // @ts-expect-error Use a mutation to write; HTTP has no direct database context.
     const database = ctx.db;
-    // @ts-expect-error An inbound request does not authenticate a Tokamak member.
+    // @ts-expect-error An inbound request does not authenticate a Tokamaq member.
     const auth = ctx.auth;
     void [database, auth];
 

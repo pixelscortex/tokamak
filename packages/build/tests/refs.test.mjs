@@ -14,7 +14,7 @@ test("ref types are inferred and refreshed from the owner's schema on every buil
   built(owner);
   built(dependent);
 
-  const copy = join(dependent, ".tokamak/types/owner/tables.d.ts");
+  const copy = join(dependent, ".tokamaq/types/owner/tables.d.ts");
   const before = await readFile(copy, "utf8");
   assert.match(before, /TableReference<"owner.items".*"label": string/);
   assert.match(before, /"parent"\?: Id<"owner.folders">/);
@@ -43,7 +43,7 @@ test("defineTable rejects refs nested in arrays, objects and unions", async () =
   await writeFile(
     join(dependent, "src/schema.ts"),
     `
-    import { defineTable, defineSchema, v } from "@tokamak/sdk";
+    import { defineTable, defineSchema, v } from "@tokamaq/sdk";
     import { tables } from "plugin:owner/tables";
     const ref = v.ref(tables.items);
     export default defineSchema({ links: defineTable({
@@ -66,8 +66,8 @@ test("Vite's plugin option supplies dependencies for table imports", async () =>
   await unlink(join(dependent, "plugin.ts"));
   await writeFile(
     join(dependent, "vite.config.ts"),
-    `import { tokamak } from ${JSON.stringify(join(workspace, "packages/build/src/vite.ts"))};
-     export default { plugins: [tokamak({
+    `import { tokamaq } from ${JSON.stringify(join(workspace, "packages/build/src/vite.ts"))};
+     export default { plugins: [tokamaq({
        plugin: { id: "dependent", version: "1.0.0", depends: { owner: "*" } },
      })] };`,
   );

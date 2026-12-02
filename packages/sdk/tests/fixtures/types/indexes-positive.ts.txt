@@ -1,5 +1,5 @@
 // Every valid indexed query shape must compile, and results keep document types.
-import { createFunctions, defineSchema, defineTable, v, type Doc, type ModelFromSchema } from '@tokamak/sdk';
+import { createFunctions, defineSchema, defineTable, v, type Doc, type ModelFromSchema } from '@tokamaq/sdk';
 const schema = defineSchema({
   todos: defineTable({ owner: v.string(), text: v.string(), done: v.boolean(), created: v.number() })
     .index('by_owner_created', ['owner', 'created'])

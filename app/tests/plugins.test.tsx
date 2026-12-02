@@ -11,9 +11,9 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/solid-router";
-import { view } from "@tokamak/sdk/client";
-import { useClient, useQuery } from "@tokamak/sdk/solid";
-import type { JsonValue, TokamakClient } from "@tokamak/sdk";
+import { view } from "@tokamaq/sdk/client";
+import { useClient, useQuery } from "@tokamaq/sdk/solid";
+import type { JsonValue, TokamaqClient } from "@tokamaq/sdk";
 import {
   createPluginLoader,
   type PluginAssets,
@@ -177,7 +177,7 @@ test("runtime routes mount, retire query owners, swap revision, contain throws, 
       next({ value: "query" });
       return stopQuery;
     }),
-  } as unknown as TokamakClient;
+  } as unknown as TokamaqClient;
   const root = createRootRoute({ component: Outlet });
   const home = createRoute({ getParentRoute: () => root, path: "/", component: () => <p>Host survived</p> });
   const router: AnyRouter = createRouter({

@@ -1,4 +1,4 @@
-# How Tokamak works, end to end
+# How Tokamaq works, end to end
 
 This file explains the runtime and "sync" in plain terms. It shows how a click in the desktop window turns into data in the database and back into pixels. Read this first. The detailed docs it links to come next.
 
@@ -9,7 +9,7 @@ Each part below is marked as **built** (on `dev`), **on a branch** (built, not m
 The server stores workspace data in SurrealDB, runs plugin functions and sends live query updates.
 The client has a window that draws the interface and a local part that handles files and programs.
 
-It's the same idea as Convex: Convex is "their database + a V8 runtime + live sync". Tokamak is "SurrealDB + a QuickJS runtime + live sync", in one ~40 MB binary you run yourself.
+It's the same idea as Convex: Convex is "their database + a V8 runtime + live sync". Tokamaq is "SurrealDB + a QuickJS runtime + live sync", in one ~40 MB binary you run yourself.
 
 ## The pieces and who owns what
 
@@ -22,7 +22,7 @@ It's the same idea as Convex: Convex is "their database + a V8 runtime + live sy
 └───────────────────────────────┬───────────────────────────────────────┘
                                 │ WebSocket (local, token-protected)
 ┌───────────────────────────────▼───────────────────────────────────────┐
-│ server (tokamak-server, ~40 MB)   ← the owner of everything below     │
+│ server (tokamaq-server, ~40 MB)   ← the owner of everything below     │
 │                                                                       │
 │  websocket.rs    receives requests, sends responses + live updates    │
 │  service.rs      the Coordinator: runs queries/mutations ONE AT A     │
@@ -97,6 +97,28 @@ action: summarize
 
 Actions run on their **own lane**, so a 2-minute AI call never blocks your notes. They never hold a database transaction open.
 
+## Flow 4: a file (built)
+
+```
+UI:  const { url } = await openUpload({ name })     // a plugin mutation
+     const { id } = await sendFile(url, file)
+     await addAttachment({ name, file: id })
+
+1  mutation           ctx.storage.upload("attachments.file") writes an upload
+                      record and returns a short-lived upload URL
+2  window → server    the bytes, over HTTP on the same port (never the
+                      WebSocket); a broken upload continues from where it stopped
+3  server             streams to the storage folder, checks size and type,
+                      computes SHA-256, writes the FILE RECORD, answers the id
+4  mutation           saves the id in a row
+5  any window         a query reads the row and ctx.storage.url(id); the window
+                      fetches the bytes by that link
+```
+
+The bytes sit in the storage folder beside the database; the database holds only the file record. Bytes never change: a new upload is a new id. File records are live like rows, so a screen updates when a file is added or deleted. Anyone who has a link can read the file.
+
+The local part moves files on a person's disk with `ctx.storage.uploadFile` and `ctx.storage.downloadTo`; the Runner streams them natively and checks the SHA-256 on download.
+
 ## Plugins calling plugins
 
 Plugin A can call plugin B only through the functions B lists in its `exports` file. The call joins A's transaction, so if A fails afterwards, B's writes are undone too. Plugins never read each other's tables.
@@ -134,3 +156,4 @@ We're building **our own runtime that sits on the database**: SurrealDB stores, 
 - `packages/runtime/ROUTING.md`: window routing.
 - `packages/runtime/PLUGINS.md`: the desktop plugin loader (paged catalog, lazy UI, hot reload).
 - `packages/engine/WEB_APIS.md`: the web APIs that actions get.
+- [File storage](src/storage/README.md): upload and download routes, file records, and disk layout.

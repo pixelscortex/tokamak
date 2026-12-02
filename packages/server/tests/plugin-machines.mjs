@@ -9,7 +9,7 @@ import { build, connect, watchQuery, within, workspace } from "../../../e2e/fake
 import { authCaller, WebSocketTransport } from "../../sdk/src/index.ts";
 
 const [server, runner] = process.argv.slice(2);
-const scratch = await mkdtemp(join(tmpdir(), "tokamak-plugin-machines-"));
+const scratch = await mkdtemp(join(tmpdir(), "tokamaq-plugin-machines-"));
 const plugins = join(scratch, "plugins");
 const ownerKey = "plugin-machine-test-owner-bootstrap-key";
 const aliceKey = randomBytes(32).toString("hex");
@@ -61,8 +61,8 @@ function startMachine(http, keyFile) {
     {
       env: {
         ...process.env,
-        ...(process.env.TOKAMAK_TEST_RUNNER_HOST && {
-          TOKAMAK_PLUGIN_HOST: process.env.TOKAMAK_TEST_RUNNER_HOST,
+        ...(process.env.TOKAMAQ_TEST_RUNNER_HOST && {
+          TOKAMAQ_PLUGIN_HOST: process.env.TOKAMAQ_TEST_RUNNER_HOST,
         }),
       },
       stdout: "pipe",
@@ -78,7 +78,7 @@ async function startServer(dir, source = ["--plugins", plugins]) {
   serverProcess = Bun.spawn(
     [server, ...source, "--data", join(dir, "store"), "--listen", "127.0.0.1:0", "--web", dir],
     {
-      env: { ...process.env, TOKAMAK_ACCESS_TOKEN: ownerKey, TOKAMAK_PUBLIC_URL: publicUrl },
+      env: { ...process.env, TOKAMAQ_ACCESS_TOKEN: ownerKey, TOKAMAQ_PUBLIC_URL: publicUrl },
       stdout: "pipe",
       stderr: "pipe",
     },
@@ -250,7 +250,7 @@ try {
     });
   }
 
-  const socket = new WebSocket(address, ["tokamak", `tokamak.bearer.${ownerDeviceKey}`]);
+  const socket = new WebSocket(address, ["tokamaq", `tokamaq.bearer.${ownerDeviceKey}`]);
   await within(
     new Promise((resolve, reject) => {
       socket.addEventListener("open", resolve, { once: true });
@@ -263,7 +263,7 @@ try {
   const local = await bridge.dispatchWindowAction("sandbox-test/work:interrupted", {});
   assert.equal(local.destination, "callerWindowRunner");
   const localList = (plugin) =>
-    bridge.continueLocalCall("query", "tokamak:callerMachines", { plugin }, local.note);
+    bridge.continueLocalCall("query", "tokamaq:callerMachines", { plugin }, local.note);
   assert.ok((await localList("sandbox-test")).some((entry) => entry.id === id));
   await assert.rejects(localList("machine-outsider"), /matching window action continuation/);
   bridge.finishWindowAction(local.requestId);

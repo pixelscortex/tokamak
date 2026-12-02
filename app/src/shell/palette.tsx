@@ -1,7 +1,6 @@
 import { For, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/solid/dialog";
-import { Command, Dialog, Icon, Kbd } from "@tokamak/ui";
+import { Command, Dialog, Icon, Kbd } from "@tokamaq/ui";
 import { keys, useShell } from "./context";
 import type { ThemeChoice } from "./theme";
 
@@ -49,13 +48,13 @@ export function Palette(): JSX.Element {
       open={shell.paletteOpen()}
       onOpenChange={(open: boolean) => shell.setPaletteOpen(open)}
     >
-      <DialogBackdrop class="fixed inset-0 bg-window/70 transition duration-150 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0" />
-      <DialogContent
+      <Dialog.Backdrop class="data-ending-style:pointer-events-none" />
+      <Dialog.Content
         ref={(element: HTMLElement) => (content = element)}
         finalFocus={finalFocus}
-        class="fixed inset-x-0 top-16 bottom-auto mx-auto flex max-h-3/4 w-full max-w-dialog flex-col overflow-hidden rounded-md border-0 surface-card p-1 inset-ring inset-ring-edge backdrop:bg-transparent transition duration-150 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0"
+        variant="palette"
       >
-        <DialogTitle class="sr-only">Search</DialogTitle>
+        <Dialog.Title class="sr-only">Search</Dialog.Title>
         <Command.Root onAction={run}>
           <Command.Search label="Search views and commands" placeholder="Search views and commands" />
           <Command.Empty>Nothing matches.</Command.Empty>
@@ -85,7 +84,7 @@ export function Palette(): JSX.Element {
             </Command.Group>
           </Command.List>
         </Command.Root>
-      </DialogContent>
+      </Dialog.Content>
     </Dialog.Root>
   );
 }

@@ -7,8 +7,8 @@ use serde::Deserialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-pub(super) const READ: &str = "tokamak:readWindowState";
-pub(super) const WRITE: &str = "tokamak:writeWindowState";
+pub(super) const READ: &str = "tokamaq:readWindowState";
+pub(super) const WRITE: &str = "tokamaq:writeWindowState";
 const BY_USER_PLUGIN_KEY: &str = "by_user_plugin_key";
 const BY_PLUGIN: &str = "by_plugin";
 
@@ -163,11 +163,11 @@ async fn finish_write(tx: Transaction, result: data::Result<()>) -> Result<(), S
 }
 
 fn table() -> data::Result<Table> {
-    DataSpace::plugin("tokamak.host")?.table(&Table::new("window_state")?)
+    DataSpace::plugin("tokamaq.host")?.table(&Table::new("window_state")?)
 }
 
 fn migration_id() -> data::Result<Id> {
-    let meta = DataSpace::plugin("tokamak.host")?.table(&Table::new("window_state_meta")?)?;
+    let meta = DataSpace::plugin("tokamaq.host")?.table(&Table::new("window_state_meta")?)?;
     Id::new(meta, "owned_rows")
 }
 

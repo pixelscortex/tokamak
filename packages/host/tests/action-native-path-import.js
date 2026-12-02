@@ -1,4 +1,4 @@
 import "node:path";
-import "tokamak:path";
+import "tokamaq:path";
 
 export const functions = {};

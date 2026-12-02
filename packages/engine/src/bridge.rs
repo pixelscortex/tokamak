@@ -613,7 +613,7 @@ async fn invoke_module<'js>(
     }
 
     let number = lease.sequence.fetch_add(1, Ordering::Relaxed);
-    let name = format!("tokamak-module-{number}.js");
+    let name = format!("tokamaq-module-{number}.js");
     lease.depth += 1;
     lease.determinism = lease.determinism.map(|inputs| inputs.child(number));
     let result = async {

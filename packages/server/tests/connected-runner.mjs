@@ -14,7 +14,7 @@ import {
 import { authCaller, WebSocketTransport } from "../../sdk/src/index.ts";
 
 const [server, runner] = process.argv.slice(2);
-const scratch = await mkdtemp(join(tmpdir(), "tokamak-connected-runner-"));
+const scratch = await mkdtemp(join(tmpdir(), "tokamaq-connected-runner-"));
 const cleanup = [];
 const servers = [];
 const runners = [];
@@ -22,8 +22,8 @@ const serverStdout = [];
 let serverStderr;
 const ownerKey = "connected-runner-test-owner-bootstrap-key";
 const heartbeat = {
-  TOKAMAK_MACHINE_HEARTBEAT_INTERVAL_MS: "200",
-  TOKAMAK_MACHINE_HEARTBEAT_LIMIT_MS: "3000",
+  TOKAMAQ_MACHINE_HEARTBEAT_INTERVAL_MS: "200",
+  TOKAMAQ_MACHINE_HEARTBEAT_LIMIT_MS: "3000",
 };
 const noMachine = { failed: true, kind: "noMachine", data: null };
 const machineLost = { failed: true, kind: "machineLost", data: null };
@@ -61,7 +61,7 @@ try {
   );
   await writeFile(
     join(hookSource, "plugin.ts"),
-    `import { definePlugin } from "@tokamak/sdk";
+    `import { definePlugin } from "@tokamaq/sdk";
      export default definePlugin({
        id: "connected-hooks", version: "1.0.0", depends: ["ai"],
        permissions: ["env:FIXTURE_CONNECTED_HOOK"],
@@ -69,7 +69,7 @@ try {
   );
   await writeFile(
     join(hookSource, "src/policy.ts"),
-    `import { hook } from "@tokamak/sdk";
+    `import { hook } from "@tokamaq/sdk";
      import { callerPoint, pointLoop } from "plugin:ai/server";
      export const action = hook(callerPoint, {
        async after(ctx, result) {
@@ -174,8 +174,8 @@ try {
           ...heartbeat,
           FIXTURE_ACTION_PLACEMENT: "on this machine",
           FIXTURE_CONNECTED_HOOK: "connected",
-          ...(process.env.TOKAMAK_TEST_RUNNER_HOST && {
-            TOKAMAK_PLUGIN_HOST: process.env.TOKAMAK_TEST_RUNNER_HOST,
+          ...(process.env.TOKAMAQ_TEST_RUNNER_HOST && {
+            TOKAMAQ_PLUGIN_HOST: process.env.TOKAMAQ_TEST_RUNNER_HOST,
           }),
         },
         stdout: "pipe",
@@ -226,7 +226,7 @@ try {
   }
 
   const browser = await connect(address, { token: browserKey, cleanup });
-  const untrustedSocket = new WebSocket(address, ["tokamak", `tokamak.bearer.${browserKey}`]);
+  const untrustedSocket = new WebSocket(address, ["tokamaq", `tokamaq.bearer.${browserKey}`]);
   await within(
     new Promise((resolve, reject) => {
       untrustedSocket.addEventListener("open", resolve, { once: true });
@@ -324,7 +324,7 @@ try {
   // A connected Runner that did not advertise plans must not receive hooked work.
   const { device: oldDevice, key: oldKey } = await issue("Runner without hook and point plans");
   const oldMachine = new WebSocket(new URL("/machine", address).href, {
-    protocols: ["tokamak"],
+    protocols: ["tokamaq"],
     headers: auth(oldKey),
   });
   cleanup.push(() => oldMachine.close());

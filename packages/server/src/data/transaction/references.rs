@@ -148,7 +148,7 @@ impl Reference {
 
 /// Sits outside the datastore's catalog and record keyspaces.
 fn ref_guard(id: &Id) -> String {
-    format!("tokamak/ref-guard/v1\0{id}")
+    format!("tokamaq/ref-guard/v1\0{id}")
 }
 
 #[cfg(test)]

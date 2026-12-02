@@ -3,6 +3,7 @@ import { Visibility } from "../src/visibility.ts";
 // Bun's parser scans module exports without executing feature code on the build
 // machine. Namespace registration at runtime and mapped TS types use the same
 // definition brand, so aliases/reexports/wrapped builders need no AST heuristics.
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, realpath, rm, stat } from "node:fs/promises";
 import { basename, join, resolve, relative, dirname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +12,12 @@ import { httpActionEntry } from "./http-actions.mjs";
 import { buildLocalBundle, transactionSources } from "./worker.mjs";
 import { bunPluginBoundary, checkPluginImports, featurePluginRoot } from "./plugin-boundary.mjs";
 import ts from "typescript";
-import { definitionInfo, pluginCompilerOptions, runtimeExportNames } from "./plugin-compiler.mjs";
+import {
+  definitionInfo,
+  pluginCompilerOptions,
+  runtimeExportNames,
+  serverConfigPath,
+} from "./plugin-compiler.mjs";
 
 import { isServerRoot, isServerModule } from "./server-files.mjs";
 import {
@@ -68,7 +74,7 @@ function apiType(modules, typeAt) {
 
 function discoverReferences(root, pluginRoot, sources, virtual) {
   const config = ts.getParsedCommandLineOfConfigFile(
-    ts.findConfigFile(root, ts.sys.fileExists) ?? join(sdkRoot, "../..", "tsconfig.json"),
+    serverConfigPath(root, pluginRoot),
     {},
     { ...ts.sys, onUnRecoverableConfigFileDiagnostic() {} },
   );
@@ -118,7 +124,7 @@ async function generateReferences(root, pluginRoot, files, modules, namespace, p
     const list = names?.length ? `[\n${names.map((name) => "  " + quote(name) + ",").join("\n")}\n]` : "[]";
     return (
       header +
-      `import { createApi${mapping ? ", type " + mapping : ""} } from "@tokamak/sdk";\n` +
+      `import { createApi${mapping ? ", type " + mapping : ""} } from "@tokamaq/sdk";\n` +
       aliases.join("") +
       `type References = ${type};\n` +
       `export const ${name}: References = createApi(${quote(namespace) ?? "undefined"}${names ? ", " + list : ""}${points && Object.keys(points).length ? `, ${quote(kinds)}, ${quote(points)}` : ""});\n`
@@ -281,7 +287,7 @@ export async function bundleFeature(folder, namespace, splitActions = namespace 
     }
     async function buildServer(naming, contents, plugins) {
       const built = await Bun.build({
-        entrypoints: ["tokamak-feature:entry"],
+        entrypoints: ["tokamaq-feature:entry"],
         target: "browser",
         format: "esm",
         splitting: false,
@@ -297,11 +303,11 @@ export async function bundleFeature(folder, namespace, splitActions = namespace 
           {
             name: "stable-feature-entry",
             setup(build) {
-              build.onResolve({ filter: /^tokamak-feature:entry$/ }, () => ({
+              build.onResolve({ filter: /^tokamaq-feature:entry$/ }, () => ({
                 path: "entry",
-                namespace: "tokamak-feature",
+                namespace: "tokamaq-feature",
               }));
-              build.onLoad({ filter: /.*/, namespace: "tokamak-feature" }, () => ({
+              build.onLoad({ filter: /.*/, namespace: "tokamaq-feature" }, () => ({
                 contents,
                 loader: "ts",
                 resolveDir: root,
@@ -311,7 +317,7 @@ export async function bundleFeature(folder, namespace, splitActions = namespace 
           {
             name: "portable-sdk",
             setup(build) {
-              build.onResolve({ filter: /^@tokamak\/sdk$/ }, () => ({
+              build.onResolve({ filter: /^@tokamaq\/sdk$/ }, () => ({
                 path: join(sdkRoot, "src/index.ts"),
               }));
             },
@@ -395,9 +401,9 @@ if (import.meta.main) {
   ) {
     throw new Error("sdk:bundle expects a feature folder and optional --plugin <id> [--depends <json>]");
   }
-  // Moon runs the task in packages/sdk/. Arguments are workspace-relative for stable use
-  // from either the repository root or the feature's own moon configuration.
-  const feature = resolve(sdkRoot, "../..", folder);
+  // Moon runs in packages/sdk/ and also accepts workspace-relative arguments.
+  const fromCwd = resolve(folder);
+  const feature = existsSync(fromCwd) ? fromCwd : resolve(sdkRoot, "../..", folder);
   // Bun's generated module comments/debug IDs must not depend on caller cwd.
   process.chdir(feature);
   await bundleFeature(feature, namespace, true, depends && JSON.parse(depends));
@@ -426,9 +432,7 @@ async function checkFeature(root, pluginRoot, temporary, generated, files, entry
   // Inherit resolution options unchanged, including paths relative to the
   // config that declared them. A build-only SDK alias or TS-extension opt-in
   // would accept code that generated-reference consumers cannot type-check.
-  const parentConfig = (await Bun.file(join(root, "tsconfig.json")).exists())
-    ? join(root, "tsconfig.json")
-    : join(sdkRoot, "../..", "tsconfig.json");
+  const parentConfig = serverConfigPath(root, pluginRoot);
   const inherited = ts.getParsedCommandLineOfConfigFile(
     parentConfig,
     {},
@@ -468,9 +472,9 @@ async function checkFeature(root, pluginRoot, temporary, generated, files, entry
   if (check.exitCode !== 0) {
     const diagnostics = (stdout + stderr).replace(/\x1b\[[0-9;]*m/g, "");
     const advice = [];
-    if (/Property 'local' does not exist on type .*TokamakClient/.test(diagnostics))
+    if (/Property 'local' does not exist on type .*TokamaqClient/.test(diagnostics))
       advice.push("Use client.action(...)");
-    if (/Property 'hasLocal' does not exist on type .*TokamakClient/.test(diagnostics))
+    if (/Property 'hasLocal' does not exist on type .*TokamaqClient/.test(diagnostics))
       advice.push("Call the action and handle the noMachine failure");
     if (
       /Property 'proc' does not exist on type .*?(?:Query|Mutation|Action)Context/.test(diagnostics) ||

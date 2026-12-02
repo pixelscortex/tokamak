@@ -9,7 +9,7 @@ import {
   RouterProvider,
   Outlet,
 } from "@tanstack/solid-router";
-import { TokamakClient, type ClientTransport, type JsonValue } from "@tokamak/sdk";
+import { TokamaqClient, type ClientTransport, type JsonValue } from "@tokamaq/sdk";
 import { createPluginShell } from "../../src/plugins/views";
 
 const result = document.getElementById("result")!;
@@ -57,7 +57,7 @@ async function run() {
   let current = catalog();
   let notify!: (event: { plugins: string[]; catalog: JsonValue }) => void;
   let stopped = 0;
-  const client = new TokamakClient({
+  const client = new TokamaqClient({
     subscribe(_name, _args, next) {
       next({ value: "query" });
       return () => {

@@ -1,7 +1,6 @@
 use std::{
     collections::HashMap,
     io::{self, Write},
-    os::unix::net::UnixDatagram,
     path::Path,
     sync::{Arc, Mutex},
     thread,
@@ -9,7 +8,7 @@ use std::{
 
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
-use tokamak_worker::{WORKER_CAPACITY, WORKER_FRAME_BYTES};
+use tokamaq_worker::{WORKER_CAPACITY, WORKER_FRAME_BYTES};
 use tokio::sync::{Notify, mpsc};
 
 use crate::{
@@ -253,7 +252,13 @@ fn read_input(state: &Shared, send: &mpsc::Sender<Value>) -> Result<()> {
     Ok(())
 }
 
-fn native_control(socket: UnixDatagram, state: &Shared, programs: &Programs) -> io::Result<()> {
+#[cfg(unix)]
+use std::os::unix::net::UnixDatagram as NativeControl;
+#[cfg(windows)]
+use tokamaq_worker::HostControl as NativeControl;
+
+#[cfg(unix)]
+fn native_control(socket: NativeControl, state: &Shared, programs: &Programs) -> io::Result<()> {
     let mut bytes = [0; 8];
     while socket.recv(&mut bytes)? == bytes.len() {
         let call = u64::from_le_bytes(bytes);
@@ -264,6 +269,18 @@ fn native_control(socket: UnixDatagram, state: &Shared, programs: &Programs) -> 
         socket.send(&bytes)?;
     }
     Ok(())
+}
+
+#[cfg(windows)]
+fn native_control(mut pipe: NativeControl, state: &Shared, programs: &Programs) -> io::Result<()> {
+    loop {
+        let call = pipe.receive()?;
+        {
+            let state = state.lock().expect("protocol state");
+            programs.kill_call(call, state.calls.contains_key(&call));
+        }
+        pipe.acknowledge(call)?;
+    }
 }
 
 fn write_output(
@@ -289,7 +306,7 @@ fn background(result: Result<()>) {
 }
 
 fn connect_pipes(
-    native: Option<UnixDatagram>,
+    native: Option<NativeControl>,
     programs: &Programs,
 ) -> (Arc<Output>, mpsc::Receiver<Value>) {
     let state = Shared::default();
@@ -326,7 +343,7 @@ fn connect_pipes(
     (output, frames)
 }
 
-pub async fn run(code: &Path, native: Option<UnixDatagram>) -> Result<()> {
+pub async fn run(code: &Path, native: Option<NativeControl>) -> Result<()> {
     let heap = crate::runtime::heap_bytes()?;
     let bundles = Bundle::new(code)?;
     let programs = Programs::default();

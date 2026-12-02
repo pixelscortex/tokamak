@@ -10,6 +10,7 @@ import {
   definitionTypeInfo,
   pluginCompilerOptions,
   runtimeExportNames,
+  serverConfigPath,
 } from "./plugin-compiler.mjs";
 
 import { suppliedNodeModules, nodeModule } from "./server-builtins.mjs";
@@ -77,11 +78,15 @@ export function functionPlacement(root, selected, namespace) {
     }
   }
   if (!files.length) return;
-  const config = ts.findConfigFile(selected?.configRoot ?? root, ts.sys.fileExists);
-  const options = config
-    ? ts.getParsedCommandLineOfConfigFile(config, {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic() {} })
-        ?.options
-    : { moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.Preserve };
+  const config = serverConfigPath(selected?.configRoot ?? root, root);
+  const options = ts.getParsedCommandLineOfConfigFile(
+    config,
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic() {},
+    },
+  )?.options;
   const program = ts.createProgram(files.sort(), pluginCompilerOptions(root, options ?? {}));
   const checker = program.getTypeChecker();
   const modules = new Map();
@@ -490,12 +495,13 @@ export function registrySource({
   if (worker)
     return (
       header +
-      `import {createRegistry,createHookRegistry} from "@tokamak/sdk";\n${definitions}\nexport const functions = ${registry};\nexport const hooks = createHookRegistry({${entries.join(",")}}, ${hookKinds});\n${localProviders.length && lane === lanes.local ? `export const contractProviders = {${localProviders.join(",")}};\n` : ""}`
+      `import {createRegistry,createHookRegistry} from "@tokamaq/sdk";\n${definitions}\nexport const functions = ${registry};\nexport const hooks = createHookRegistry({${entries.join(",")}}, ${hookKinds});\n${localProviders.length && lane === lanes.local ? `export const contractProviders = {${localProviders.join(",")}};\n` : ""}`
     );
+  const boundHost = hasSchema ? "{ ...host, bundleSchema: schemaValue }" : "host";
   return (
     header +
-    'import {createRegistry, functionMetadata, schemaMetadata, invokeFunction, createHookRegistry, hookMetadata, invokeHook, createTriggerRegistry, triggerMetadata, invokeTrigger, type HostBridge, type JsonValue} from "@tokamak/sdk";\n' +
-    (serverData.length ? 'import {contractData} from "@tokamak/sdk/internal/contracts";\n' : "") +
+    'import {createRegistry, functionMetadata, schemaMetadata, invokeFunction, createHookRegistry, hookMetadata, invokeHook, createTriggerRegistry, triggerMetadata, invokeTrigger, type HostBridge, type JsonValue} from "@tokamaq/sdk";\n' +
+    (serverData.length ? 'import {contractData} from "@tokamaq/sdk/internal/contracts";\n' : "") +
     definitions +
     "\n" +
     (hasSchema
@@ -509,15 +515,15 @@ export function registrySource({
     `export const hooks = createHookRegistry({${entries.join(",")}}, ${hookKinds});\n` +
     `const triggers = createTriggerRegistry({${entries.join(",")}});\n` +
     `export const describe = () => ({schema, functions: metadata, hooks: hookMetadata(hooks), triggers: triggerMetadata(triggers),${hasActionHooks ? " actionHooks: true," : ""} results: ${JSON.stringify(results ?? {})}${points && Object.keys(points).length ? `, points: ${JSON.stringify(points)}` : ""}${serverData.length ? `, contractProviders: {${serverData.join(",")}}` : ""}});\n` +
-    "export const invoke = (request: {name: string; args: JsonValue}, host: HostBridge) => invokeFunction(functions, request, host);\n" +
-    "export const invoke_hook = (request: Parameters<typeof invokeHook>[1], host: HostBridge) => invokeHook(hooks, request, host);\n" +
-    "export const invoke_trigger = (request: Parameters<typeof invokeTrigger>[1], host: HostBridge) => invokeTrigger(triggers, request, host);\n"
+    `export const invoke = (request: {name: string; args: JsonValue}, host: HostBridge) => invokeFunction(functions, request, ${boundHost});\n` +
+    `export const invoke_hook = (request: Parameters<typeof invokeHook>[1], host: HostBridge) => invokeHook(hooks, request, ${boundHost});\n` +
+    `export const invoke_trigger = (request: Parameters<typeof invokeTrigger>[1], host: HostBridge) => invokeTrigger(triggers, request, ${boundHost});\n`
   );
 }
 
 export function placementTransform(placement, lane) {
   return {
-    name: "tokamak-function-placement",
+    name: "tokamaq-function-placement",
     setup(build) {
       build.onLoad({ filter: /\.tsx?$/ }, ({ path }) => {
         const contents = placement.transform(path, lane);

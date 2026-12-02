@@ -21,7 +21,7 @@ const REQUEST_LIMIT: Duration = Duration::from_secs(1);
 // port and try again shortly instead of ending the wait.
 const ACCEPT_PAUSE: Duration = Duration::from_millis(50);
 const HEADER_LIMIT: usize = 8192;
-const PAGE: &str = "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Tokamak</title><p>Signed in. You can close this tab and go back to Tokamak.</p></html>";
+const PAGE: &str = "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Tokamaq</title><p>Signed in. You can close this tab and go back to Tokamaq.</p></html>";
 
 #[derive(Default)]
 pub struct Returns {

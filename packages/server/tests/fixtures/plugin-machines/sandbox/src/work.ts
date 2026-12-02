@@ -10,8 +10,8 @@ import {
   v,
   type FunctionReference,
   type MachineId,
-} from "@tokamak/sdk";
-import { machines } from "@tokamak/sdk/unstable";
+} from "@tokamaq/sdk";
+import { machines } from "@tokamaq/sdk/unstable";
 import { api } from "./_generated/api";
 import { internal } from "./_generated/internal";
 import schema from "./schema";

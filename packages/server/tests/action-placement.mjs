@@ -10,7 +10,7 @@ import { stageServerPlugin } from "../../build/src/stage-server-plugin.ts";
 
 const [server, runner, mode] = process.argv.slice(2);
 const cleanup = [];
-const scratch = await mkdtemp(join(tmpdir(), "tokamak-action-placement-"));
+const scratch = await mkdtemp(join(tmpdir(), "tokamaq-action-placement-"));
 const source = join(scratch, "ai");
 const plugins = join(scratch, "plugins");
 await cp(join(import.meta.dir, "fixtures/action-placement"), source, { recursive: true });
@@ -39,14 +39,14 @@ await writeFile(
 await writeFile(
   join(hook, "plugin.ts"),
   `
-  import { definePlugin } from "@tokamak/sdk";
+  import { definePlugin } from "@tokamaq/sdk";
   export default definePlugin({ id: "fixture-hooks", version: "1.0.0", depends: ["ai"], permissions: ["net:127.0.0.1"] });
 `,
 );
 await writeFile(
   join(hook, "src/policy.ts"),
   `
-  import { action, hook, provide } from "@tokamak/sdk";
+  import { action, hook, provide } from "@tokamaq/sdk";
   import { localPlace } from "plugin:ai/contracts";
   import { audited, callerPoint, marker, pointLoop, rows, store, waitHook } from "plugin:ai/server";
   export const policy = hook(marker, { after: () => "hooked" });
@@ -326,7 +326,7 @@ cleanup.push(() => http.stop(true));
 const auditArgs = { url: http.url.href, text: "audit" };
 
 async function rejects_older_window_without_hook_plan_support(address, token, points = false) {
-  const socket = new WebSocket(address, ["tokamak", `tokamak.bearer.${token}`]);
+  const socket = new WebSocket(address, ["tokamaq", `tokamaq.bearer.${token}`]);
   try {
     const reply = await within(
       new Promise((resolve, reject) => {
@@ -423,8 +423,8 @@ try {
     directory: join(scratch, "runner"),
     env: {
       FIXTURE_ACTION_PLACEMENT: "on this machine",
-      ...(process.env.TOKAMAK_TEST_RUNNER_HOST && {
-        TOKAMAK_PLUGIN_HOST: process.env.TOKAMAK_TEST_RUNNER_HOST,
+      ...(process.env.TOKAMAQ_TEST_RUNNER_HOST && {
+        TOKAMAQ_PLUGIN_HOST: process.env.TOKAMAQ_TEST_RUNNER_HOST,
       }),
     },
   });
@@ -649,8 +649,8 @@ try {
       env: {
         ...process.env,
         FIXTURE_ACTION_PLACEMENT: "on this machine",
-        ...(process.env.TOKAMAK_TEST_RUNNER_HOST && {
-          TOKAMAK_PLUGIN_HOST: process.env.TOKAMAK_TEST_RUNNER_HOST,
+        ...(process.env.TOKAMAQ_TEST_RUNNER_HOST && {
+          TOKAMAQ_PLUGIN_HOST: process.env.TOKAMAQ_TEST_RUNNER_HOST,
         }),
       },
       stdout: "ignore",

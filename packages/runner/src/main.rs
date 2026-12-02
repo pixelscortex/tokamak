@@ -1,7 +1,8 @@
 mod artifact;
+mod desktop;
 mod local;
 mod ownership;
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 mod remote;
 
 use engine::PoolConfig;
@@ -12,11 +13,12 @@ use std::{
     net::{Ipv4Addr, SocketAddr},
     path::{Path, PathBuf},
 };
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 enum Mode {
     Embedded(Config),
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     Connected(remote::Config),
 }
 
@@ -46,7 +48,7 @@ impl Config {
             match flag.to_str() {
                 Some("--help") => {
                     println!(
-                        "tokamak-runner --plugins <directory> --data <path> --token-file <private file> [--listen <127.0.0.1:3000>]\ntokamak-runner --server <address> --key-file <private file> --plugins <directory> --data <directory>"
+                        "tokamaq-runner --plugins <directory> --data <path> --token-file <private file> [--listen <127.0.0.1:3000>]\ntokamaq-runner --server <address> --key-file <private file> --plugins <directory> --data <directory>"
                     );
                     return Ok(None);
                 }
@@ -67,9 +69,9 @@ impl Config {
                 !desktop && token_file.is_none() && listen.is_none(),
                 "--server cannot be combined with embedded Runner options"
             );
-            #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+            #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
             anyhow::bail!("Connected Runner is unsupported on this platform");
-            #[cfg(any(target_os = "macos", target_os = "linux"))]
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
             return Ok(Some(Mode::Connected(remote::Config::new(
                 server
                     .and_then(|value| value.into_string().ok())
@@ -106,23 +108,36 @@ impl Config {
             listen,
         })))
     }
+
+    fn prepare_storage(&self) -> anyhow::Result<(PathBuf, PathBuf)> {
+        let app_data = self
+            .data
+            .parent()
+            .filter(|path| !path.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+            .canonicalize()?;
+        let data = app_data.join(
+            self.data
+                .file_name()
+                .ok_or_else(|| anyhow::anyhow!("Expected a store folder"))?,
+        );
+        if self.desktop {
+            ownership::private_directory(&app_data)?;
+        }
+        ownership::private_directory(&data)?;
+        Ok((app_data, data.canonicalize()?))
+    }
 }
 
-fn access(config: &Config, stop: CancellationToken) -> anyhow::Result<String> {
+fn access(
+    config: &Config,
+    commands: watch::Sender<tokamaq_worker::runner::RemoteCommand>,
+    stop: CancellationToken,
+) -> anyhow::Result<String> {
     let token = if config.desktop {
         // No workspace or plugin code starts until the supervisor has set up
         // the guardian/job and written the secret.
-        let mut frame = [0; 65];
-        std::io::stdin().read_exact(&mut frame)?;
-        anyhow::ensure!(frame[64] == b'\n', "Invalid desktop handshake");
-        let watcher = std::thread::Builder::new().name("desktop-liveness".into());
-        watcher.spawn(move || {
-            // The desktop sends no further bytes. EOF requests graceful
-            // shutdown; the guardian covers a stalled or crashed process.
-            let _ = std::io::stdin().read(&mut [0]);
-            stop.cancel();
-        })?;
-        String::from_utf8(frame[..64].to_vec())?
+        desktop::access(commands, stop)?
     } else {
         let path = config
             .token_file
@@ -130,10 +145,7 @@ fn access(config: &Config, stop: CancellationToken) -> anyhow::Result<String> {
             .ok_or_else(|| anyhow::anyhow!("Missing token file"))?;
         read_secret(path)?
     };
-    anyhow::ensure!(
-        token.len() == 64 && token.bytes().all(|byte| byte.is_ascii_hexdigit()),
-        "Expected a 64-digit hex secret"
-    );
+    anyhow::ensure!(valid_secret(&token), "Expected a 64-digit hex secret");
     Ok(token)
 }
 
@@ -153,11 +165,12 @@ fn read_secret(path: &Path) -> anyhow::Result<String> {
         .take(67)
         .read_to_string(&mut token)?;
     let token = token.trim_end_matches(['\r', '\n']);
-    anyhow::ensure!(
-        token.len() == 64 && token.bytes().all(|byte| byte.is_ascii_hexdigit()),
-        "Expected a 64-digit hex secret"
-    );
+    anyhow::ensure!(valid_secret(token), "Expected a 64-digit hex secret");
     Ok(token.to_owned())
+}
+
+fn valid_secret(token: &str) -> bool {
+    token.len() == 64 && token.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 async fn signals(stop: CancellationToken) -> std::io::Result<()> {
@@ -177,9 +190,9 @@ async fn signals(stop: CancellationToken) -> std::io::Result<()> {
 }
 
 async fn check_plugin_host() -> anyhow::Result<()> {
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     {
-        tokamak_worker::require_local_host(&std::env::current_exe()?)
+        tokamaq_worker::require_local_host(&std::env::current_exe()?)
             .await
             .map_err(anyhow::Error::msg)?;
     }
@@ -194,35 +207,20 @@ async fn main() -> anyhow::Result<()> {
     let stop = CancellationToken::new();
     match mode {
         Mode::Embedded(config) => run_embedded(config, stop).await,
-        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         Mode::Connected(config) => remote::run(config, stop).await,
     }
 }
 
 async fn run_embedded(config: Config, stop: CancellationToken) -> anyhow::Result<()> {
-    let token = access(&config, stop.clone())?;
+    let (send, commands) = watch::channel(tokamaq_worker::runner::RemoteCommand::default());
+    let token = access(&config, send, stop.clone())?;
     check_plugin_host().await?;
     signals(stop.clone()).await?;
     let listener = tokio::net::TcpListener::bind(config.listen).await?;
     let ws = format!("ws://{}/ws", listener.local_addr()?);
     let plugins = config.plugins.canonicalize()?;
-    let app_data = config
-        .data
-        .parent()
-        .filter(|path| !path.as_os_str().is_empty())
-        .unwrap_or(Path::new("."))
-        .canonicalize()?;
-    let data = app_data.join(
-        config
-            .data
-            .file_name()
-            .ok_or_else(|| anyhow::anyhow!("Expected a store folder"))?,
-    );
-    if config.desktop {
-        ownership::private_directory(&app_data)?;
-    }
-    ownership::private_directory(&data)?;
-    let data = data.canonicalize()?;
+    let (app_data, data) = config.prepare_storage()?;
     let directory = if config.desktop {
         &app_data
     } else {
@@ -261,11 +259,17 @@ async fn run_embedded(config: Config, stop: CancellationToken) -> anyhow::Result
             return Err(error);
         }
     };
-    println!("Tokamak listening on {ws}");
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+    let remote = config
+        .desktop
+        .then(|| tokio::spawn(desktop::follow(local.clone(), commands, stop.clone())));
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+    drop(commands);
+    println!("Tokamaq listening on {ws}");
     let serving = websocket::serve_runner(
         listener,
         backend.server().clone(),
-        stop.cancelled_owned(),
+        stop.clone().cancelled_owned(),
         websocket::LocalAccess {
             token,
             identity: serde_json::json!({ "url": ws, "pid": std::process::id() }),
@@ -274,6 +278,11 @@ async fn run_embedded(config: Config, stop: CancellationToken) -> anyhow::Result
         local.route(),
     )
     .await;
+    stop.cancel();
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+    if let Some(remote) = remote {
+        let _ = remote.await;
+    }
     local.shutdown().await;
     let closed = backend.close().await;
     serving?;
@@ -288,7 +297,7 @@ fn store_in_use(desktop: bool, holder: Option<(u32, &'static str)>) -> anyhow::R
     let message =
         format!("Store is in use{detail}. Close the process before starting this Runner again.");
     if desktop {
-        println!("{}{message}", tokamak_worker::runner::STORE_BUSY);
+        println!("{}{message}", tokamaq_worker::runner::STORE_BUSY);
     }
     Err(anyhow::Error::msg(message))
 }

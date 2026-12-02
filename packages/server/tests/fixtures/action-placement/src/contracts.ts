@@ -1,5 +1,5 @@
-import type { Run, TurnResult } from "@tokamak/sdk/agent-turn";
-import { contract, type MachineFailure } from "@tokamak/sdk";
+import type { Run, TurnResult } from "@tokamaq/sdk/agent-turn";
+import { contract, type MachineFailure } from "@tokamaq/sdk";
 
 export const place = contract<{ location(): { depth: number; runner: boolean } | MachineFailure }>("place");
 

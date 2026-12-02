@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { platform } from "node:os";
-import path, { sep, delimiter, posix, join } from "node:path";
+import path, { sep, delimiter, posix, join, relative } from "node:path";
 import { URL } from "node:url";
 
 const action = (invoke) => ({ kind: "action", args: { kind: "any" }, invoke });
@@ -12,6 +12,8 @@ export const functions = {
     join("a", "b"),
     new URL("https://example.com").hostname,
     { sep, delimiter, joined: posix.join("a", "b"), samePosix: path.posix === posix },
+    // Two spellings of one folder, and a real difference.
+    [relative("/repo/", "/repo"), path.relative("/repo/", "/repo"), relative("/repo", "/repo/src")],
   ]),
   fetch: action(async (url) => (await fetch(url)).text()),
   timerThenFetch: action(async (url) => {

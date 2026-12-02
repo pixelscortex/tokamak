@@ -1,4 +1,4 @@
-import { Button, Dialog } from "@tokamak/ui";
+import { Button, Dialog } from "@tokamaq/ui";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import {

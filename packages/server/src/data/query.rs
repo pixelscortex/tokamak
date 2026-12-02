@@ -193,7 +193,7 @@ impl<'tx> Query<'tx> {
             .iter()
             .map(|column| {
                 let [Part::Field(field), Part::Flatten] = column.0.as_slice() else {
-                    return Err(Error::Invalid("index is not a TokamakDB value index"));
+                    return Err(Error::Invalid("index is not a TokamaqDB value index"));
                 };
                 Ok(field.as_str())
             })

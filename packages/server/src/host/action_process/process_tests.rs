@@ -107,7 +107,7 @@ fn action_ops() -> OpRegistry {
 }
 
 async fn quickjs() -> (Arc<Supervisor>, Arc<Source>, TcpListener, Arc<OpRegistry>) {
-    let host = tokamak_worker::Process::action_host_path().expect("locate tokamak-plugin-host");
+    let host = tokamaq_worker::Process::action_host_path().expect("locate tokamaq-plugin-host");
     let supervisor = Supervisor::new(host, 32 * 1024 * 1024);
     let mut file = tempfile::NamedTempFile::new().unwrap();
     file.write_all(QUICKJS_ACTIONS.as_bytes()).unwrap();

@@ -52,7 +52,7 @@ impl CallNote {
         thread_id: Option<String>,
     ) -> Result<Self, String> {
         if let Some(thread_id) = &thread_id
-            && !(thread_id.starts_with(tokamak_worker::CHAT_THREAD_ID_PREFIX)
+            && !(thread_id.starts_with(tokamaq_worker::CHAT_THREAD_ID_PREFIX)
                 && thread_id
                     .split_once('/')
                     .is_some_and(|(_, id)| id.parse::<Id>().is_ok()))
@@ -74,7 +74,7 @@ impl CallNote {
             depth: value["depth"]
                 .as_u64()
                 .unwrap_or_default()
-                .min(tokamak_worker::MAX_CALL_DEPTH as u64) as usize,
+                .min(tokamaq_worker::MAX_CALL_DEPTH as u64) as usize,
             thread_id: value["thread"].as_str().map(str::to_owned),
             hook_scope: value["hookScope"].as_u64(),
             ..Self::default()
@@ -125,7 +125,7 @@ impl CallNote {
         validator: Option<&Value>,
         args: &Value,
     ) -> Result<Self, CallDepthLimit> {
-        let depth = tokamak_worker::next_call_depth(self.depth, name).map_err(CallDepthLimit)?;
+        let depth = tokamaq_worker::next_call_depth(self.depth, name).map_err(CallDepthLimit)?;
         let mut note = self.clone();
         note.depth = depth;
         Ok(note.with_args(validator, args))
@@ -263,15 +263,15 @@ fn thread_in<'a>(schema: &Value, value: &'a Value) -> Result<Option<&'a str>, ()
             if schema["table"] != parsed.table().as_str() {
                 return Err(());
             }
-            Ok((id.starts_with(tokamak_worker::CHAT_THREAD_ID_PREFIX)).then_some(id))
+            Ok((id.starts_with(tokamaq_worker::CHAT_THREAD_ID_PREFIX)).then_some(id))
         }
-        "string" if value.is_string() => Ok(None),
+        "string" | "file" if value.is_string() => Ok(None),
         "number" if value.is_number() => Ok(None),
         "boolean" if value.is_boolean() => Ok(None),
         "null" if value.is_null() => Ok(None),
         "literal" if crate::data::json_equal(value, &schema["value"]) => Ok(None),
         "any" => Ok(None),
-        "string" | "number" | "boolean" | "null" | "literal" => Err(()),
+        "string" | "file" | "number" | "boolean" | "null" | "literal" => Err(()),
         _ => Ok(None),
     }
 }

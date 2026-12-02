@@ -33,27 +33,19 @@ There are no added dependencies or enlarged native stacks.
 ## QuickJS test matrix
 
 `bash .ci/check.sh rust` runs the Runner's lifecycle and local plugin suites
-with the full plugin host. Agent replays exercise the real Runner, workspace
-server and database. Standalone Server fixtures that need local calls use a
-separate Runner for those calls.
+with the full plugin host. The suites build test fixtures; standalone Server
+fixtures that need local calls use a separate Runner for those calls. Tests for
+the individual plugins live in the
+[tokamaq-plugins repository](https://github.com/pixelscortex/tokamaq-plugins).
 
 The cloud build runs the server and action suites once with the actions-only
 host. Shared-server routing tests confirm the cloud Server can serve a window
 whose local calls are run by a separate Runner. The symbol check uses the
 Runner, its full host and the lifecycle test binary as positive controls.
 
-## Codex replay
-
-`CARGO_BUILD_JOBS=2 cargo test --locked -p server --test codex_turns` builds
-and installs the Codex provider in a real server and drives it through the
-client's plugin process against sanitized app-server replays. It runs in CI and
-does not require a Codex executable or login. See the
-[Codex test instructions](../../../plugins/codex/README.md) for the separate
-opt-in real program check and the replay privacy scan.
-
 ## TKM7 transport and ownership acceptance
 
-`sdk_transport.rs` runs the same `TokamakClient` workflow in
+`sdk_transport.rs` runs the same `TokamaqClient` workflow in
 `sdk-transport-driver.mjs` through two real native sessions (a test-only stdio
 message bridge, no listener) and two real WebSockets connected to the shipped
 headless binary. It covers query/mutation kind enforcement, error correlation,
@@ -277,20 +269,15 @@ The same command with `CLAUDECODE=1 AI_AGENT=1` completed all 28 tasks in
 3m 23s; all 27 action tests passed again. `cargo fmt --all -- --check`,
 `git diff --check`, and a zero product-source diff also passed.
 
-## Chat and agent turns
-
-Use `.ci/check.sh rust` for the offline suites, including Chat threads, agent
-turns, liveness, code snapshots, and the Claude and Codex replays.
-
 ## Table trigger timing
 
 Build the release server and use the plugin host from the local test build:
 
 ```sh
-cargo build --locked -p tokamak-plugin-host
-cargo build --locked --release -p server --bin tokamak-server
-TOKAMAK_PLUGIN_HOST="$PWD/target/debug/tokamak-plugin-host" \
-  proto run bun -- packages/server/tests/triggers-driver.mjs target/release/tokamak-server --benchmark
+cargo build --locked -p tokamaq-plugin-host
+cargo build --locked --release -p server --bin tokamaq-server
+TOKAMAQ_PLUGIN_HOST="$PWD/target/debug/tokamaq-plugin-host" \
+  proto run bun -- packages/server/tests/triggers-driver.mjs target/release/tokamaq-server --benchmark
 ```
 
 The driver measures 201 SDK mutation round trips per case after 30 warmups.

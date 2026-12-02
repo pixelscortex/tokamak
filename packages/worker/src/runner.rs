@@ -1,7 +1,7 @@
 //! Desktop ownership of a Runner. This never opens the workspace or launches plugins.
 
 use crate::Process;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     ffi::OsStr,
     net::SocketAddr,
@@ -14,10 +14,60 @@ use tokio::{
 };
 use tokio_util::{sync::CancellationToken, task::AbortOnDropHandle};
 
-pub const STORE_BUSY: &str = "Tokamak store busy: ";
-const READY: &str = "Tokamak listening on ws://";
+pub const STORE_BUSY: &str = "Tokamaq store busy: ";
+pub const REMOTE_PENDING: &str = "Tokamaq disconnected remote: ";
+pub const REMOTE_READY: &str = "Tokamaq connected remote: ";
+pub const REMOTE_COMMAND_BYTES: usize = 4096;
+const READY: &str = "Tokamaq listening on ws://";
 const START_TIMEOUT: Duration = Duration::from_secs(30);
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Where the desktop app keeps its workspace data and installed plugins.
+pub struct Folders {
+    pub data: PathBuf,
+    pub plugins: PathBuf,
+}
+
+impl Folders {
+    /// Uses the platform data folder for `Tokamaq.dev` in debug builds and
+    /// `Tokamaq` in release builds, unless `server_dir` overrides it. Creates
+    /// the plugins folder under that data folder unless `plugin_dir` overrides it.
+    pub fn resolve(
+        debug: bool,
+        server_dir: Option<PathBuf>,
+        plugin_dir: Option<PathBuf>,
+        default_data: impl FnOnce(&str) -> Option<PathBuf>,
+    ) -> Result<Self, String> {
+        #[cfg(unix)]
+        use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+
+        let name = if debug {
+            "Tokamaq.dev"
+        } else {
+            "Tokamaq"
+        };
+        let data = server_dir
+            .or_else(|| default_data(name))
+            .ok_or("Cannot locate application data directory")?;
+        let plugins = plugin_dir.unwrap_or_else(|| data.join("plugins"));
+
+        // Secure the data directory before creating its plugins folder. An
+        // existing directory may also need its owner write permission restored.
+        let mut builder = std::fs::DirBuilder::new();
+        builder.recursive(true);
+        #[cfg(unix)]
+        builder.mode(0o700);
+        builder
+            .create(&data)
+            .map_err(|e| format!("Cannot create data directory {}: {e}", data.display()))?;
+        #[cfg(unix)]
+        std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o700))
+            .map_err(|e| format!("Cannot secure data directory {}: {e}", data.display()))?;
+        std::fs::create_dir_all(&plugins)
+            .map_err(|e| format!("Cannot create plugins directory {}: {e}", plugins.display()))?;
+        Ok(Self { data, plugins })
+    }
+}
 
 #[derive(Clone, Serialize)]
 pub struct Endpoint {
@@ -34,9 +84,37 @@ enum State {
     Stopped,
 }
 
+#[derive(Clone, Deserialize, PartialEq, Eq, Serialize)]
+pub struct RemoteTarget {
+    pub origin: String,
+    pub key: String,
+}
+
+/// Sent only over the desktop child's private stdin pipe.
+#[derive(Clone, Default, Deserialize, Serialize)]
+pub struct RemoteCommand {
+    pub revision: u32,
+    pub remote: Option<RemoteTarget>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RemoteStatus {
+    Registered,
+    Pending,
+    Superseded,
+}
+
+struct RemoteControl {
+    desired: watch::Receiver<RemoteCommand>,
+    ready: watch::Sender<u32>,
+}
+
 pub struct Runner {
     state: watch::Receiver<State>,
     stop: CancellationToken,
+    remote: watch::Sender<RemoteCommand>,
+    remote_ready: watch::Receiver<u32>,
 }
 
 impl Runner {
@@ -44,8 +122,65 @@ impl Runner {
     pub fn start(binary: PathBuf, directory: PathBuf, plugins: PathBuf) -> Self {
         let (publish, state) = watch::channel(State::Starting);
         let stop = CancellationToken::new();
-        tokio::spawn(supervise(binary, directory, plugins, publish, stop.clone()));
-        Self { state, stop }
+        let (remote, desired) = watch::channel(RemoteCommand::default());
+        let (ready, remote_ready) = watch::channel(0);
+        tokio::spawn(supervise(
+            binary,
+            directory,
+            plugins,
+            publish,
+            stop.clone(),
+            RemoteControl { desired, ready },
+        ));
+        Self {
+            state,
+            stop,
+            remote,
+            remote_ready,
+        }
+    }
+
+    /// Keeps the active server in memory so a replacement child can reattach.
+    pub fn set_remote(&self, remote: Option<RemoteTarget>) -> u32 {
+        let mut revision = 0;
+        self.remote.send_if_modified(|command| {
+            if command.remote == remote {
+                revision = command.revision;
+                return false;
+            }
+            command.revision += 1;
+            revision = command.revision;
+            command.remote = remote;
+            true
+        });
+        revision
+    }
+
+    /// Wait briefly for this exact target, which a switch or sign-out can replace.
+    pub async fn wait_remote(&self, revision: u32) -> RemoteStatus {
+        let mut desired = self.remote.subscribe();
+        let mut ready = self.remote_ready.clone();
+        let wait = async {
+            loop {
+                let selected = {
+                    let target = desired.borrow_and_update();
+                    target.revision == revision && target.remote.is_some()
+                };
+                if !selected {
+                    return RemoteStatus::Superseded;
+                }
+                if *ready.borrow_and_update() == revision {
+                    return RemoteStatus::Registered;
+                }
+                tokio::select! {
+                    result = desired.changed() => if result.is_err() { return RemoteStatus::Superseded },
+                    result = ready.changed() => if result.is_err() { return RemoteStatus::Pending },
+                }
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(3), wait)
+            .await
+            .unwrap_or(RemoteStatus::Pending)
     }
 
     pub async fn endpoint(&self) -> Result<Endpoint, String> {
@@ -86,11 +221,13 @@ async fn supervise(
     plugins: PathBuf,
     publish: watch::Sender<State>,
     stop: CancellationToken,
+    remote: RemoteControl,
 ) {
     let mut retry = Duration::from_millis(250);
     while !stop.is_cancelled() {
         let start = tokio::time::Instant::now();
-        match child(&binary, &directory, &plugins, &publish, &stop).await {
+        remote.ready.send_replace(0);
+        match child(&binary, &directory, &plugins, &publish, &stop, &remote).await {
             Ok(Outcome::Stop) => break,
             Ok(Outcome::StoreBusy) => {
                 stop.cancelled().await;
@@ -135,6 +272,7 @@ async fn child(
     plugins: &Path,
     publish: &watch::Sender<State>,
     stop: &CancellationToken,
+    remote: &RemoteControl,
 ) -> Result<Outcome, String> {
     let mut builder = tokio::fs::DirBuilder::new();
     builder.recursive(true);
@@ -201,11 +339,7 @@ async fn child(
         _ = stop.cancelled() => None,
         ready = tokio::time::timeout(START_TIMEOUT, ready) => Some(ready),
     };
-    // Read through EOF even after readiness; inherited stdout must not fill a
-    // pipe and stall the Runner or one of its children.
-    let stdout = AbortOnDropHandle::new(tokio::spawn(async move {
-        let _ = tokio::io::copy(&mut output, &mut tokio::io::sink()).await;
-    }));
+    let stdout = AbortOnDropHandle::new(tokio::spawn(remote_ready(output, remote.ready.clone())));
     let (outcome, state) = match startup {
         None => (Outcome::Stop, State::Stopping),
         Some(Ok(Ok(Startup::Ready(endpoint)))) => {
@@ -214,6 +348,7 @@ async fn child(
                 biased;
                 _ = stop.cancelled() => (Outcome::Stop, State::Stopping),
                 reason = child.exited() => (Outcome::Retry, State::Failed(format!("Runner {reason}; inspect runner.log"))),
+                error = send_remote(&mut input, remote.desired.clone()) => (Outcome::Retry, State::Failed(error)),
             }
         }
         Some(Ok(Ok(Startup::StoreBusy(error)))) => (Outcome::StoreBusy, State::Failed(error)),
@@ -228,6 +363,7 @@ async fn child(
     };
     // Invalidate the endpoint before waiting for the process group and its pipes.
     publish.send_replace(state);
+    remote.ready.send_replace(0);
     drop(input);
     if matches!(outcome, Outcome::Stop | Outcome::StoreBusy) {
         let _ = tokio::time::timeout(STOP_TIMEOUT, child.exited()).await;
@@ -238,6 +374,66 @@ async fn child(
     })
     .await;
     Ok(outcome)
+}
+
+async fn remote_ready(mut output: impl tokio::io::AsyncBufRead + Unpin, ready: watch::Sender<u32>) {
+    // Drain stdout even after startup, keeping only acknowledgments.
+    let mut line = Vec::new();
+    let mut continued = false;
+    loop {
+        line.clear();
+        let mut chunk = (&mut output).take(256);
+        if !matches!(chunk.read_until(b'\n', &mut line).await, Ok(1..)) {
+            break;
+        }
+        let end = line.last() == Some(&b'\n');
+        if end
+            && !continued
+            && let Ok(line) = std::str::from_utf8(&line)
+        {
+            record_remote_status(line, &ready);
+        }
+        continued = !end;
+    }
+}
+
+fn record_remote_status(line: &str, ready: &watch::Sender<u32>) {
+    let line = line.trim_end();
+    if let Some(revision) = line.strip_prefix(REMOTE_READY).and_then(|s| s.parse().ok()) {
+        ready.send_replace(revision);
+    } else if let Some(revision) = line
+        .strip_prefix(REMOTE_PENDING)
+        .and_then(|s| s.parse::<u32>().ok())
+    {
+        ready.send_if_modified(|current| {
+            if *current != revision {
+                return false;
+            }
+            *current = 0;
+            true
+        });
+    }
+}
+
+async fn send_remote(
+    input: &mut (impl tokio::io::AsyncWrite + Unpin),
+    mut desired: watch::Receiver<RemoteCommand>,
+) -> String {
+    loop {
+        let frame = {
+            let desired = desired.borrow_and_update();
+            (desired.revision != 0).then(|| serde_json::to_vec(&*desired))
+        };
+        if let Some(Ok(mut frame)) = frame {
+            frame.push(b'\n');
+            if frame.len() <= REMOTE_COMMAND_BYTES && input.write_all(&frame).await.is_err() {
+                return "Could not reach the desktop Runner control pipe".into();
+            }
+        }
+        if desired.changed().await.is_err() {
+            return "Desktop Runner control stopped".into();
+        }
+    }
 }
 
 pub fn new_secret() -> Result<String, String> {
@@ -326,8 +522,53 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_restarted_desktop_child_receives_the_current_remote_target() {
+        let dir = tempfile::tempdir().unwrap();
+        let runner = fixture(
+            dir.path(),
+            r#"echo 'Tokamaq listening on ws://127.0.0.1:43210/ws'
+IFS= read -r frame || exit 1
+case "$frame" in
+  '{"revision":1,"remote":{"origin":"https://example.com","key":"test-key"}}') ;;
+  *) exit 1 ;;
+esac
+if [ ! -f first ]; then
+  touch first
+  exit 1
+fi
+echo 'Tokamaq connected remote: 1'
+cat >/dev/null"#,
+        );
+        let revision = runner.set_remote(Some(RemoteTarget {
+            origin: "https://example.com".into(),
+            key: "test-key".into(),
+        }));
+        assert_eq!(runner.wait_remote(revision).await, RemoteStatus::Registered);
+        runner.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn waiting_for_a_remote_reports_pending_and_never_accepts_a_replaced_revision() {
+        let dir = tempfile::tempdir().unwrap();
+        let runner = fixture(
+            dir.path(),
+            "echo 'Tokamaq listening on ws://127.0.0.1:43210/ws'\ncat >/dev/null",
+        );
+        let target = RemoteTarget {
+            origin: "https://example.com".into(),
+            key: "test-key".into(),
+        };
+        let revision = runner.set_remote(Some(target.clone()));
+        assert_eq!(runner.set_remote(Some(target)), revision);
+        assert_eq!(runner.wait_remote(revision).await, RemoteStatus::Pending);
+        runner.set_remote(None);
+        assert_eq!(runner.wait_remote(revision).await, RemoteStatus::Superseded);
+        runner.shutdown().await;
+    }
+
+    #[tokio::test]
     async fn crash_invalidates_readiness_before_the_log_pipe_drains() {
-        const HOLD: &str = "TOKAMAK_TEST_HOLD_RUNNER_LOG_PIPE";
+        const HOLD: &str = "TOKAMAQ_TEST_HOLD_RUNNER_LOG_PIPE";
         if std::env::var_os(HOLD).is_some() {
             // SAFETY: The fixture starts this subprocess as a non-leader. Its
             // own session lets it retain the stderr pipe past group cleanup.
@@ -348,8 +589,8 @@ mod tests {
         .unwrap();
         let runner = fixture(
             dir.path(),
-            r#"echo 'Tokamak listening on ws://127.0.0.1:43210/ws'
-TOKAMAK_TEST_HOLD_RUNNER_LOG_PIPE=1 ./pipe-holder --exact runner::tests::crash_invalidates_readiness_before_the_log_pipe_drains >/dev/null &
+            r#"echo 'Tokamaq listening on ws://127.0.0.1:43210/ws'
+TOKAMAQ_TEST_HOLD_RUNNER_LOG_PIPE=1 ./pipe-holder --exact runner::tests::crash_invalidates_readiness_before_the_log_pipe_drains >/dev/null &
 while [ ! -f crash ]; do sleep 0.01; done
 exit 1"#,
         );
@@ -379,7 +620,7 @@ exit 1"#,
         let runner = fixture(
             dir.path(),
             r#"echo $$ > pid
-echo 'Tokamak listening on ws://127.0.0.1:43210/ws'
+echo 'Tokamaq listening on ws://127.0.0.1:43210/ws'
 head -c 1048576 /dev/zero
 touch drained
 cat >/dev/null

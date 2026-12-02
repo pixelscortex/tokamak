@@ -1,17 +1,50 @@
 {
-  "name": "@tokamak/build",
-  "version": "0.1.0",
-  "private": true,
+  "name": "@tokamaq/build",
+  "version": "0.1.0-dev.1",
+  "description": "Build tools for Tokamaq plugin artifacts.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pixelscortex/tokamaq.git",
+    "directory": "packages/build"
+  },
+  "bin": {
+    "tokamaq-build": "./src/build.ts"
+  },
+  "files": [
+    "src/artifact-bundle.ts",
+    "src/auth-dependencies.ts",
+    "src/build.ts",
+    "src/client-surface.ts",
+    "src/compiler.ts",
+    "src/component-parts.ts",
+    "src/contributions.ts",
+    "src/css.ts",
+    "src/descriptor.ts",
+    "src/exports.ts",
+    "src/hook-targets.ts",
+    "src/part-props.ts",
+    "src/plugin-boundary.ts",
+    "src/ui-build-config.ts",
+    "src/vite.ts",
+    "src/window-state.ts",
+    "src/window-test-config.ts"
+  ],
   "type": "module",
   "exports": {
     "./vite": "./src/vite.ts",
-    "./css": "./src/css.ts"
+    "./css": "./src/css.ts",
+    "./window-test-config": "./src/window-test-config.ts",
+    "./client-surface": "./src/client-surface.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "dev"
   },
   "dependencies": {
     "@solidjs/vite-plugin": "3.0.0",
     "@tailwindcss/node": "4.3.4",
     "@tailwindcss/oxide": "4.3.4",
-    "@tokamak/sdk": "workspace:*",
     "magic-string": "0.30.21",
     "tailwindcss": "4.3.4",
     "typescript": "5.9.3",
@@ -23,5 +56,18 @@
     "jsdom": "31.0.1",
     "solid-js": "2.0.0",
     "vitest": "5.1.0"
+  },
+  "peerDependencies": {
+    "@tokamaq/sdk": "workspace:*",
+    "@tokamaq/ui": "workspace:*",
+    "solid-js": "2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@tokamaq/ui": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
   }
 }

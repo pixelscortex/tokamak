@@ -1,17 +1,18 @@
 [package]
-name = "tokamak-worker"
+name = "tokamaq-worker"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [features]
 default = ["local-runtime"]
-local-runtime = ["dep:directories", "dep:getrandom", "dep:serde", "dep:windows-sys"]
+local-runtime = ["dep:directories", "dep:dunce", "dep:getrandom", "dep:serde", "dep:serde_json"]
 
 [dependencies]
 directories = { version = "=6.0.0", optional = true }
 getrandom = { version = "0.4.3", optional = true }
 serde = { version = "1.0.228", features = ["derive"], optional = true }
+serde_json = { version = "1.0.154", optional = true }
 # Match the Runner's codec and pipe support in the shared process crate.
 tokio-util = { version = "0.7.20", features = ["codec", "io-util", "rt"] }
 tokio = { version = "1.54.1", features = ["io-util", "macros", "process", "rt", "sync", "time", "fs"] }
@@ -20,10 +21,13 @@ tokio = { version = "1.54.1", features = ["io-util", "macros", "process", "rt", 
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", optional = true, features = [
+dunce = { version = "1.0.5", optional = true }
+windows-sys = { version = "0.61.2", features = [
   "Win32_Foundation",
   "Win32_Security",
   "Win32_System_JobObjects",
+  "Win32_System_Registry",
+  "Win32_System_SystemInformation",
   "Win32_System_Threading",
 ] }
 

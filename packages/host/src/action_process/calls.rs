@@ -57,7 +57,7 @@ impl Calls {
         let executor = self.executor.clone();
         let completed = self.completed.clone();
         let thread = std::thread::Builder::new()
-            .name("tokamak-action-js".into())
+            .name("tokamaq-action-js".into())
             .spawn(move || {
                 let bridge = &source.bridge;
                 let outcome = match source.text() {

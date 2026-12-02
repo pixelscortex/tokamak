@@ -7,7 +7,7 @@ import {
   provide,
   v,
   type Id,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 import { directory } from "plugin:team/contracts";
 import * as team from "plugin:team/server";
 import schema from "./schema";

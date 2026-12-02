@@ -1,16 +1,25 @@
 mod copy;
 mod errors;
 mod handle;
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+use self::windows::{access, chmod, metadata_platform, mkdtemp, open, path_from_bytes, symlink};
 
 use std::{
-    ffi::CString,
-    fs::{self, DirBuilder, FileType, Metadata, OpenOptions, Permissions},
+    fs::{self, DirBuilder, FileType, Metadata},
     io::{self, Write},
+    path::{Path, PathBuf},
+};
+
+#[cfg(unix)]
+use std::{
+    ffi::CString,
+    fs::{OpenOptions, Permissions},
     os::unix::{
         ffi::{OsStrExt, OsStringExt},
         fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt, symlink},
     },
-    path::{Path, PathBuf},
 };
 
 use rquickjs::{
@@ -94,10 +103,7 @@ async fn run<'js>(
             let output = Array::new(ctx.clone())?;
             for (index, (path, kind)) in entries.into_iter().enumerate() {
                 let entry = Array::new(ctx.clone())?;
-                entry.set(
-                    0,
-                    TypedArray::new_copy(ctx.clone(), path.as_os_str().as_bytes())?,
-                )?;
+                entry.set(0, TypedArray::new_copy(ctx.clone(), path_bytes(&path))?)?;
                 entry.set(1, file_kind(kind))?;
                 output.set(index, entry)?;
             }
@@ -124,20 +130,11 @@ impl Command {
     fn run(self, path: &Path, dest: Option<&Path>) -> errors::Result<Reply> {
         let dest = || dest.ok_or_else(|| FsError::invalid("Expected a destination path"));
         match self.name.as_str() {
-            "access" => {
-                let path = CString::new(path.as_os_str().as_bytes())
-                    .map_err(|_| FsError::invalid("Path must not contain null bytes"))?;
-                // SAFETY: The CString keeps the terminated path valid through access.
-                if unsafe { libc::access(path.as_ptr(), self.mode.unwrap_or(0) as i32) } != 0 {
-                    return Err(io::Error::last_os_error().into());
-                }
-            }
-            "chmod" => fs::set_permissions(
+            "access" => access(path, self.mode.unwrap_or(0))?,
+            "chmod" => chmod(
                 path,
-                Permissions::from_mode(
-                    self.mode
-                        .ok_or_else(|| FsError::invalid("Expected a file mode"))?,
-                ),
+                self.mode
+                    .ok_or_else(|| FsError::invalid("Expected a file mode"))?,
             )?,
             "cp" => self.copy.copy(path, dest()?)?,
             "lstat" => return Ok(Reply::Stat(fs::symlink_metadata(path)?)),
@@ -160,9 +157,11 @@ impl Command {
                 return Ok(Reply::Entries(entries));
             }
             "realpath" => {
-                return Ok(Reply::Bytes(
-                    path.canonicalize()?.into_os_string().into_vec(),
-                ));
+                #[cfg(unix)]
+                let path = path.canonicalize()?;
+                #[cfg(windows)]
+                let path = dunce::canonicalize(path)?;
+                return Ok(Reply::Bytes(path_bytes(&path)));
             }
             "rename" => fs::rename(path, dest()?)?,
             "rm" => remove(path, self.recursive, self.force)?,
@@ -173,7 +172,7 @@ impl Command {
                 let dest = dest()?;
                 symlink(path, dest).map_err(|error| FsError::from(error).at(dest))?;
             }
-            "unlink" => fs::remove_file(path)?,
+            "unlink" => unlink(path)?,
             "writeFile" => {
                 let mut file = open(path, self.flags.as_deref().unwrap_or("w"), self.mode)?;
                 file.write_all(
@@ -190,18 +189,38 @@ impl Command {
 
 fn mkdir(path: &Path, recursive: bool, mode: Option<u32>) -> errors::Result<Reply> {
     let mut builder = DirBuilder::new();
-    builder.recursive(recursive).mode(mode.unwrap_or(0o777));
+    builder.recursive(recursive);
+    #[cfg(unix)]
+    builder.mode(mode.unwrap_or(0o777));
+    #[cfg(windows)]
+    let _ = mode;
     let first = if recursive {
         first_missing(path)?
     } else {
         None
     };
     builder.create(path)?;
-    Ok(first.map_or(Reply::None, |dir| {
-        Reply::Bytes(dir.into_os_string().into_vec())
-    }))
+    Ok(first.map_or(Reply::None, |dir| Reply::Bytes(path_bytes(&dir))))
 }
 
+#[cfg(unix)]
+fn access(path: &Path, mode: u32) -> errors::Result<()> {
+    let path = CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| FsError::invalid("Path must not contain null bytes"))?;
+    // SAFETY: The CString keeps the terminated path valid through access.
+    if unsafe { libc::access(path.as_ptr(), mode as i32) } == 0 {
+        Ok(())
+    } else {
+        Err(io::Error::last_os_error().into())
+    }
+}
+
+#[cfg(unix)]
+fn chmod(path: &Path, mode: u32) -> io::Result<()> {
+    fs::set_permissions(path, Permissions::from_mode(mode))
+}
+
+#[cfg(unix)]
 fn mkdtemp(path: &Path) -> errors::Result<Vec<u8>> {
     let mut bytes = path.as_os_str().as_bytes().to_vec();
     bytes.extend_from_slice(b"XXXXXX");
@@ -225,15 +244,43 @@ fn remove(path: &Path, recursive: bool, force: bool) -> errors::Result<()> {
                 "Cannot remove a directory without recursive",
             ));
         }
-        Ok(_) => fs::remove_file(path),
+        Ok(info) => remove_file(path, &info),
         Err(error) => Err(error),
     };
     match result {
-        Err(ref error) if force && error.raw_os_error() == Some(libc::ENOENT) => Ok(()),
+        Err(ref error) if force && missing(error) => Ok(()),
         other => other.map_err(Into::into),
     }
 }
 
+fn unlink(path: &Path) -> io::Result<()> {
+    #[cfg(windows)]
+    {
+        remove_file(path, &fs::symlink_metadata(path)?)
+    }
+    #[cfg(unix)]
+    fs::remove_file(path)
+}
+
+fn remove_file(path: &Path, _info: &Metadata) -> io::Result<()> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::FileTypeExt;
+        if _info.file_type().is_symlink_dir() {
+            return fs::remove_dir(path);
+        }
+    }
+    fs::remove_file(path)
+}
+
+fn missing(error: &io::Error) -> bool {
+    #[cfg(unix)]
+    return error.raw_os_error() == Some(libc::ENOENT);
+    #[cfg(windows)]
+    return error.kind() == io::ErrorKind::NotFound;
+}
+
+#[cfg(unix)]
 fn open(path: &Path, flags: &str, mode: Option<u32>) -> errors::Result<fs::File> {
     let mut options = OpenOptions::new();
     let flags = match flags {
@@ -277,9 +324,7 @@ fn first_missing(path: &Path) -> io::Result<Option<PathBuf>> {
     {
         match fs::metadata(dir) {
             Ok(_) => break,
-            Err(error) if error.raw_os_error() == Some(libc::ENOENT) => {
-                first = Some(dir.to_owned())
-            }
+            Err(error) if missing(&error) => first = Some(dir.to_owned()),
             Err(error) => return Err(error),
         }
     }
@@ -311,22 +356,47 @@ fn file_kind(kind: FileType) -> &'static str {
         "Directory"
     } else if kind.is_symlink() {
         "SymbolicLink"
-    } else if kind.is_fifo() {
-        "FIFO"
-    } else if kind.is_block_device() {
-        "BlockDevice"
-    } else if kind.is_char_device() {
-        "CharacterDevice"
-    } else if kind.is_socket() {
-        "Socket"
     } else {
-        ""
+        special_file_kind(kind)
     }
+}
+
+fn special_file_kind(_kind: FileType) -> &'static str {
+    #[cfg(unix)]
+    {
+        let kind = _kind;
+        if kind.is_fifo() {
+            "FIFO"
+        } else if kind.is_block_device() {
+            "BlockDevice"
+        } else if kind.is_char_device() {
+            "CharacterDevice"
+        } else if kind.is_socket() {
+            "Socket"
+        } else {
+            ""
+        }
+    }
+    #[cfg(windows)]
+    ""
 }
 
 fn metadata<'js>(ctx: &Ctx<'js>, info: &Metadata) -> Result<Object<'js>> {
     let result = Object::new(ctx.clone())?;
     result.set("kind", file_kind(info.file_type()))?;
+    metadata_platform(&result, info)?;
+    result.set("birthtimeMs", time_ms(info.created()))?;
+    Ok(result)
+}
+
+fn time_ms(time: io::Result<std::time::SystemTime>) -> f64 {
+    time.ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0.0, |time| time.as_secs_f64() * 1000.0)
+}
+
+#[cfg(unix)]
+fn metadata_platform(result: &Object<'_>, info: &Metadata) -> Result<()> {
     result.set("dev", info.dev())?;
     result.set("ino", info.ino())?;
     result.set("mode", info.mode())?;
@@ -340,16 +410,10 @@ fn metadata<'js>(ctx: &Ctx<'js>, info: &Metadata) -> Result<Object<'js>> {
     result.set("atimeMs", milliseconds(info.atime(), info.atime_nsec()))?;
     result.set("mtimeMs", milliseconds(info.mtime(), info.mtime_nsec()))?;
     result.set("ctimeMs", milliseconds(info.ctime(), info.ctime_nsec()))?;
-    result.set(
-        "birthtimeMs",
-        info.created()
-            .ok()
-            .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
-            .map_or(0.0, |time| time.as_secs_f64() * 1000.0),
-    )?;
-    Ok(result)
+    Ok(())
 }
 
+#[cfg(unix)]
 fn milliseconds(seconds: i64, nanos: i64) -> f64 {
     seconds as f64 * 1000.0 + nanos as f64 / 1_000_000.0
 }
@@ -361,6 +425,14 @@ fn owned_bytes(ctx: &Ctx<'_>, bytes: &TypedArray<'_, u8>) -> Result<Vec<u8>> {
         .ok_or_else(|| Exception::throw_type(ctx, "Expected a live byte array"))
 }
 
+fn path_bytes(path: &Path) -> Vec<u8> {
+    #[cfg(unix)]
+    return path.as_os_str().as_bytes().to_vec();
+    #[cfg(windows)]
+    return path.to_string_lossy().into_owned().into_bytes();
+}
+
+#[cfg(unix)]
 fn path_from_bytes(ctx: &Ctx<'_>, bytes: &TypedArray<'_, u8>) -> Result<PathBuf> {
     Ok(std::ffi::OsString::from_vec(owned_bytes(ctx, bytes)?).into())
 }

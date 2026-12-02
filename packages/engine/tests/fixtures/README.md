@@ -18,7 +18,7 @@ first token does not leave initializer source locations unmapped or incorrect.
 
 `array-initializer.ts` references a missing ASCII global at **line 3, column 3**
 inside an exported array. Its minified ESM starts with `var n=[x];`. For the
-reported generated frame `tokamak-bundle.js:1:8`, zero-based candidate columns
+reported generated frame `tokamaq-bundle.js:1:8`, zero-based candidate columns
 7 and 8 map to **line 3, column 3** and **line 4, column 1**, respectively. Both
 candidates are ASCII boundaries; Unicode-boundary filtering cannot disambiguate
 them. The test independently checks those real map entries and requires an

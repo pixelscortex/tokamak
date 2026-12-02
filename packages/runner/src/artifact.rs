@@ -1,4 +1,4 @@
-#![cfg(any(target_os = "macos", target_os = "linux"))]
+#![cfg(any(windows, target_os = "macos", target_os = "linux"))]
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -9,9 +9,9 @@ use std::{
     path::Path,
 };
 use tempfile::{NamedTempFile, TempPath};
-use tokamak_worker::WORKER_FRAME_BYTES;
+use tokamaq_worker::WORKER_FRAME_BYTES;
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub(super) fn quickjs_bundle(
     root: &Path,
     request: &crate::local::Artifact,
@@ -183,7 +183,7 @@ pub(super) fn client_env(mut read: impl FnMut(&str) -> Option<String>) -> BTreeM
     .collect()
 }
 
-#[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
+#[cfg(all(test, any(windows, target_os = "macos", target_os = "linux")))]
 mod tests {
     use super::*;
     use serde_json::json;
@@ -294,7 +294,7 @@ mod tests {
             ("NODE_EXTRA_CA_CERTS", "/home/user/ca.pem"),
             ("SYSTEMROOT", "C:/Windows"),
             ("XDG_DATA_HOME", "/home/user/.data"),
-            ("TOKAMAK_PLUGIN_DIR", "/private/plugins"),
+            ("TOKAMAQ_PLUGIN_DIR", "/private/plugins"),
             ("ANTHROPIC_API_KEY", "credential"),
             ("ANTHROPIC_AUTH_TOKEN", "credential"),
             ("ANTHROPIC_BASE_URL", "https://gateway.example"),

@@ -1,26 +1,20 @@
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 use std::path::{Path, PathBuf};
-
-const WINDOWS_PLUGIN_ERROR: &str = "Plugin code is not supported on Windows yet.";
 
 pub fn require_plugin_platform(platform: &str) -> Result<(), &'static str> {
     match platform {
-        "macos" | "linux" => Ok(()),
+        "macos" | "linux" | "windows" => Ok(()),
         _ => Err(unsupported_plugin_platform(platform)),
     }
 }
 
-pub(super) fn unsupported_plugin_platform(platform: &str) -> &'static str {
-    if platform == "windows" {
-        WINDOWS_PLUGIN_ERROR
-    } else {
-        "Plugin code is available on macOS and Linux."
-    }
+pub(super) fn unsupported_plugin_platform(_: &str) -> &'static str {
+    "Plugin code is available on macOS, Linux and Windows."
 }
 
 #[cfg(all(
     feature = "local-runtime",
-    any(target_os = "linux", target_os = "macos")
+    any(windows, target_os = "linux", target_os = "macos")
 ))]
 /// Resolve and verify the host before a QuickJS Runner starts listening.
 pub async fn require_local_host(executable: &Path) -> Result<PathBuf, String> {
@@ -38,7 +32,12 @@ pub async fn require_local_host(executable: &Path) -> Result<PathBuf, String> {
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .kill_on_drop(true);
+    #[cfg(not(windows))]
     let child = super::spawn_child(&mut command, None);
+    #[cfg(windows)]
+    let child = command
+        .creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW)
+        .spawn();
     let child = child.map_err(|error| failure(&error.to_string()))?;
     let output = tokio::time::timeout(std::time::Duration::from_secs(5), child.wait_with_output())
         .await
@@ -59,10 +58,16 @@ pub async fn require_local_host(executable: &Path) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 pub(super) fn host_path(executable: &Path) -> Result<PathBuf, String> {
-    let path = std::env::var_os("TOKAMAK_PLUGIN_HOST").map_or_else(
-        || executable.with_file_name("tokamak-plugin-host"),
+    let path = std::env::var_os("TOKAMAQ_PLUGIN_HOST").map_or_else(
+        || {
+            executable.with_file_name(if cfg!(windows) {
+                "tokamaq-plugin-host.exe"
+            } else {
+                "tokamaq-plugin-host"
+            })
+        },
         PathBuf::from,
     );
     let missing = || format!("Could not find the plugin host at {}", path.display());
@@ -81,7 +86,7 @@ pub fn configured_heap_bytes(variable: &str) -> Result<usize, String> {
 }
 
 pub fn configured_action_heap_bytes() -> Result<usize, String> {
-    heap_bytes("TOKAMAK_ACTION_HEAP_MIB", 64)
+    heap_bytes("TOKAMAQ_ACTION_HEAP_MIB", 64)
 }
 
 fn heap_bytes(variable: &str, default_mib: usize) -> Result<usize, String> {
@@ -102,11 +107,8 @@ mod tests {
     use super::require_plugin_platform;
 
     #[test]
-    fn plugin_calls_report_the_windows_limitation() {
-        assert_eq!(
-            require_plugin_platform("windows"),
-            Err("Plugin code is not supported on Windows yet.")
-        );
+    fn plugin_calls_admit_supported_platforms() {
+        assert_eq!(require_plugin_platform("windows"), Ok(()));
         assert_eq!(require_plugin_platform("macos"), Ok(()));
         assert_eq!(require_plugin_platform("linux"), Ok(()));
     }

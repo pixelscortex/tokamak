@@ -40,7 +40,7 @@ impl User {
     pub fn local() -> Self {
         Self {
             id: "local".into(),
-            name: std::env::var("TOKAMAK_OWNER_NAME").unwrap_or_else(|_| "You".into()),
+            name: std::env::var("TOKAMAQ_OWNER_NAME").unwrap_or_else(|_| "You".into()),
             role: Role::Owner,
         }
     }
@@ -73,7 +73,7 @@ impl AuthContext {
         Self {
             user: User {
                 id: SERVER_USER_ID.into(),
-                name: "Tokamak".into(),
+                name: "Tokamaq".into(),
                 role: Role::Owner,
             },
             device: Device {
@@ -116,7 +116,7 @@ fn local_device_name() -> &'static str {
             let mut command = std::process::Command::new(name);
             command.args(args);
             #[cfg(target_os = "macos")]
-            tokamak_worker::inherit_only(&mut command, None).ok()?;
+            tokamaq_worker::inherit_only(&mut command, None).ok()?;
             let output = command.output().ok()?;
             output
                 .status
@@ -212,7 +212,7 @@ impl Identities {
                     .unwrap_or(std::path::Path::new("."))
                     .join("members.json"),
                 token.ok_or_else(|| io::Error::other("Hosted mode requires an owner token"))?,
-                &std::env::var("TOKAMAK_OWNER_NAME").unwrap_or_else(|_| "Owner".into()),
+                &std::env::var("TOKAMAQ_OWNER_NAME").unwrap_or_else(|_| "Owner".into()),
             )
         } else {
             Ok(Self {
@@ -229,7 +229,7 @@ impl Identities {
             plugin_machines: Default::default(),
             members: Mutex::new(vec![Self::owner(
                 token,
-                std::env::var("TOKAMAK_OWNER_NAME").unwrap_or_else(|_| "Owner".into()),
+                std::env::var("TOKAMAQ_OWNER_NAME").unwrap_or_else(|_| "Owner".into()),
             )]),
             anonymous: false,
             writer: Mutex::new(()),

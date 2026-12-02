@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 
-const viewBrand: unique symbol = Symbol("tokamak.view");
+const viewBrand: unique symbol = Symbol("tokamaq.view");
 
 export interface ViewOptions {
   readonly route: string;

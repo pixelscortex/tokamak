@@ -20,6 +20,7 @@ pub mod plugins;
 pub mod protocol;
 mod schema;
 mod service;
+pub mod storage;
 mod web;
 pub mod websocket;
 

@@ -7,7 +7,7 @@ import type { DataModel, Indexes, IndexesFor, SchemaDefinition } from "./schema"
 import { assertIndexName } from "./schema";
 import type { Fields } from "./validators";
 import { validate } from "./validators";
-import type { Id, JsonObject } from "./values";
+import type { Id, JsonObject, JsonValue } from "./values";
 import { assertId, assertJson, assertTable, isPlainObject, jsonSnapshot } from "./values";
 
 type Table<M extends DataModel> = Extract<keyof M, string>;
@@ -99,7 +99,7 @@ function writeValue(value: unknown): JsonObject {
   return jsonSnapshot(value) as JsonObject;
 }
 
-const rangeState = Symbol("tokamak.indexRange");
+const rangeState = Symbol("tokamaq.indexRange");
 interface RangeState {
   owner: object;
   eq: EqualityClause[];
@@ -219,6 +219,30 @@ function plan<D extends object, I extends Indexes = Indexes>(
 }
 
 /** Separate objects, not just erased TS types: a query has no write methods. */
+function* fileFields(schema: SchemaDefinition | undefined, table: string, value: JsonObject) {
+  const tables = schema?.tables;
+  if (!tables || !Object.hasOwn(tables, table)) return;
+  const fields = tables[table].fields;
+  for (const [name, id] of Object.entries(value)) {
+    if (!Object.hasOwn(fields, name)) continue;
+    const field = fields[name].description;
+    const description = field.kind === "optional" ? field.inner : field;
+    if (description.kind === "file") yield [`${table}.${name}`, id] as const;
+  }
+}
+
+async function checkFile(host: HostBridge, target: string, id: JsonValue) {
+  if (typeof id !== "string") throw new Error(`${target}: expected file id string`);
+  const file = await callHost(host, "storage.get", { id });
+  if (!file) throw new Error(`${target}: file does not exist`);
+  if (file.field !== target) throw new Error(`${target}: file was uploaded for ${file.field}`);
+}
+
+function idTable(id: Id): string {
+  const logical = id.slice(id.indexOf("/") + 1);
+  return logical.slice(0, logical.indexOf(":"));
+}
+
 export function createDatabase<M extends DataModel>(
   host: HostBridge,
   writable: false,
@@ -249,31 +273,40 @@ export function createDatabase<M extends DataModel>(
     },
   };
   if (!writable) return Object.freeze(reader);
+  const fileSchema = host.bundleSchema ?? schema;
   const writer: DatabaseWriter<M> = {
     ...reader,
     async insert(table, value) {
       assertTable(table);
+      const snapshot = writeValue(value);
+      for (const [field, file] of fileFields(fileSchema, table, snapshot)) await checkFile(host, field, file);
       const id = await callHost(host, "db.insert", {
         table,
-        value: writeValue(value),
+        value: snapshot,
       });
       assertId(id, table);
       return id as Id<typeof table>;
     },
     async patch(id, value) {
       assertId(id);
+      const snapshot = writeValue(value);
+      for (const [field, file] of fileFields(fileSchema, idTable(id), snapshot))
+        await checkFile(host, field, file);
       const result = await callHost(host, "db.patch", {
         id,
-        value: writeValue(value),
+        value: snapshot,
       });
       if (result !== null) throw new Error("Host db.patch must return null");
       return result;
     },
     async replace(id, value) {
       assertId(id);
+      const snapshot = writeValue(value);
+      for (const [field, file] of fileFields(fileSchema, idTable(id), snapshot))
+        await checkFile(host, field, file);
       const result = await callHost(host, "db.replace", {
         id,
-        value: writeValue(value),
+        value: snapshot,
       });
       if (result !== null) throw new Error("Host db.replace must return null");
       return result;

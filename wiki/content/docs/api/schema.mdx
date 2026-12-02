@@ -8,7 +8,7 @@ storage yet, and there are no migrations. Bind it with `createFunctions` to get
 table, document and filter types in `ctx.db`.
 
 ```ts title="schema.ts"
-import { defineSchema, defineTable, v } from "@tokamak/sdk";
+import { defineSchema, defineTable, v } from "@tokamaq/sdk";
 
 export default defineSchema({
   todos: defineTable({ text: v.string(), done: v.boolean() }),

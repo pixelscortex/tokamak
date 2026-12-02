@@ -48,7 +48,7 @@ export async function inspectHosts({ endpoint: { http, token } }) {
   return () => {
     const ps = Bun.spawnSync(["ps", "-ww", "-axo", "pid=,ppid=,state=,command="]).stdout.toString();
     return ps.split("\n").flatMap((line) => {
-      const match = /^\s*(\d+)\s+(\d+)\s+(\S+)\s+.*tokamak-plugin-host --local-plugin (\S+) /.exec(line);
+      const match = /^\s*(\d+)\s+(\d+)\s+(\S+)\s+.*tokamaq-plugin-host --local-plugin (\S+) /.exec(line);
       return match && Number(match[2]) === pid && !match[3].startsWith("Z")
         ? [{ id: match[4], pid: Number(match[1]) }]
         : [];

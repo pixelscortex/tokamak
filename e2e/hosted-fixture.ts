@@ -5,26 +5,18 @@ import { createInterface } from "node:readline";
 
 const root = resolve(import.meta.dirname, "..");
 
-export async function startHostedFixture({
-  port,
-  ownerKey,
-  extraPlugins = [],
-}: {
-  port: number;
-  ownerKey: string;
-  extraPlugins?: readonly string[];
-}) {
+export async function startHostedFixture({ port, ownerKey }: { port: number; ownerKey: string }) {
   const directory = await mkdtemp(`${root}/app/.dev/serve-hosted-`);
   try {
     await mkdir(`${directory}/plugins`);
-    for (const id of ["chat", "basic-auth", ...extraPlugins]) {
-      await cp(`${process.env.TOKAMAK_PLUGIN_DIR}/${id}`, `${directory}/plugins/${id}`, { recursive: true });
+    for (const id of ["fixture", "fixture-sign-in"]) {
+      await cp(`${process.env.TOKAMAQ_PLUGIN_DIR}/${id}`, `${directory}/plugins/${id}`, { recursive: true });
     }
     const child = spawn(
-      `${root}/target/debug/tokamak-server`,
+      `${root}/target/debug/tokamaq-server`,
       [
         "--web",
-        process.env.TOKAMAK_E2E_WEB_ROOT!,
+        process.env.TOKAMAQ_E2E_WEB_ROOT!,
         "--data",
         `${directory}/store`,
         "--listen",
@@ -36,7 +28,7 @@ export async function startHostedFixture({
         stdio: ["pipe", "pipe", "inherit"],
         env: {
           ...process.env,
-          TOKAMAK_ACCESS_TOKEN: ownerKey,
+          TOKAMAQ_ACCESS_TOKEN: ownerKey,
         },
       },
     );
@@ -51,7 +43,7 @@ export async function startHostedFixture({
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const ready = new Promise<string>((done, fail) => {
       lines.on("line", (line) => {
-        const match = /^Tokamak listening on ws:\/\/(127\.0\.0\.1:\d+)\/ws/.exec(line);
+        const match = /^Tokamaq listening on ws:\/\/(127\.0\.0\.1:\d+)\/ws/.exec(line);
         if (match) done(`http://${match[1]}`);
       });
       void exited.then(() => fail(new Error("Shared server exited before readiness")), fail);

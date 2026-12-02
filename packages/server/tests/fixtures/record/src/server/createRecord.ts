@@ -1,4 +1,4 @@
-import type { DatabaseWriter, ModelFromSchema } from "@tokamak/sdk";
+import type { DatabaseWriter, ModelFromSchema } from "@tokamaq/sdk";
 import schema from "./schema";
 export function createRecord(db: DatabaseWriter<ModelFromSchema<typeof schema>>, title: string) {
   title = title.trim();

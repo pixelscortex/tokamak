@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { definePlugin, type PluginDefinition } from "@tokamak/sdk";
+import { definePlugin, type PluginDefinition } from "@tokamaq/sdk";
 import type { uiContributions } from "./contributions.ts";
 import { createHash } from "node:crypto";
 import type { Plugin } from "vite";
@@ -12,7 +12,7 @@ export function artifactBundle(
   options: { ui?: false; stripClientSources?: boolean },
 ): GenerateBundle {
   return function (_options, bundle) {
-    delete bundle[".tokamak-backend-entry.js"];
+    delete bundle[".tokamaq-backend-entry.js"];
     // Commit the hashes of final emitted bytes, not intermediate compiler
     // inputs. A loader snapshots and verifies these before evaluating code.
     const manifest = artifactManifest(bundle);

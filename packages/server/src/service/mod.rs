@@ -122,6 +122,7 @@ impl std::error::Error for Error {}
 /// The caller's Tokio runtime must remain alive through close; embedded storage
 /// belongs on that runtime, outside the JavaScript executors.
 pub struct Server {
+    pub(crate) storage_folder: Arc<crate::storage::Folder>,
     commands: mpsc::Sender<Command>,
     // Shutdown must never compete for space with application calls.
     closing: mpsc::Sender<oneshot::Sender<Result<(), Error>>>,
@@ -199,6 +200,7 @@ impl WindowParent {
 }
 
 pub(crate) enum Command {
+    Storage(Box<storage::StorageCommand>),
     Connect(SessionAuth, oneshot::Sender<Result<Connection, Error>>),
     UpdateUser(crate::identity::User, oneshot::Sender<()>),
     MemberAdded(crate::identity::User, oneshot::Sender<()>),
@@ -218,6 +220,15 @@ pub(crate) enum Command {
     RunSignIn(sign_in::SignInRequest),
     SignInMethods(oneshot::Sender<Result<Vec<crate::plugins::SignInMethod>, Error>>),
     Reload(String, oneshot::Sender<Result<Json, Error>>),
+    PreparePluginEdit(
+        tokio::sync::OwnedMutexGuard<()>,
+        oneshot::Sender<Result<tokio::sync::OwnedMutexGuard<()>, crate::plugins::release::Failure>>,
+    ),
+    ChangePlugins {
+        change: crate::plugins::install::Change,
+        guard: tokio::sync::OwnedMutexGuard<()>,
+        reply: oneshot::Sender<Result<(), crate::plugins::release::Failure>>,
+    },
     RunFunction(crate::actions::NestedCall),
     CurrentPlugins(oneshot::Sender<Option<Arc<crate::plugins::Loaded>>>),
     HttpAction(
@@ -295,6 +306,9 @@ struct Client {
 }
 
 struct Coordinator {
+    storage_folder: Arc<crate::storage::Folder>,
+    storage_records: crate::storage::Records,
+    storage_unlinks: tokio_util::task::TaskTracker,
     database: Database,
     pool: Arc<Pool>,
     bundle: Option<Arc<Bundle>>,
@@ -336,6 +350,7 @@ mod requests;
 mod server;
 mod session;
 mod startup;
+pub(crate) mod storage;
 mod subscriptions;
 mod window_state;
 

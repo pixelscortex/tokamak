@@ -8,10 +8,10 @@ export type Access = "full" | "ask";
 export interface HistoryMessage {
   /**
    * "user" for a person, "agent" for any agent's reply (this one or another),
-   * "note" for Tokamak's own line, e.g. that the oldest messages are left out.
+   * "note" for Tokamaq's own line, e.g. that the oldest messages are left out.
    */
   readonly role: "user" | "agent" | "note";
-  /** Who wrote it as the thread shows it: "Sam", "Claude", "Tokamak". */
+  /** Who wrote it as the thread shows it: "Sam", "Claude", "Tokamaq". */
   readonly name: string;
   /** Its full text, without command output. */
   readonly text: string;
@@ -39,7 +39,7 @@ export type Answer = "approve" | "approveSession" | "decline" | "cancel";
 
 /** The turn transport distinguishes Stop from a person answering Cancel on the card. */
 export type TurnAnswer = Answer | "stopping";
-export const ASK_FOR_TURN = Symbol.for("tokamak.agentTurn.ask");
+export const ASK_FOR_TURN = Symbol.for("tokamaq.agentTurn.ask");
 
 export type TurnRun = Run & {
   [ASK_FOR_TURN](question: Question): Promise<TurnAnswer>;
@@ -234,7 +234,7 @@ export type AgentTurnOpen = AgentTurnStart & { version: number };
 export function omittedHistoryNote(count: number): HistoryMessage {
   return {
     role: "note",
-    name: "Tokamak",
+    name: "Tokamaq",
     text: `${count} earlier ${count === 1 ? "message" : "messages"} of this thread ${count === 1 ? "is" : "are"} left out.`,
   };
 }
@@ -262,7 +262,7 @@ export function agentTurnHistory(start: AgentTurnStart): Run["history"] | undefi
 }
 
 function omissionCount(leading: HistoryMessage | undefined): number {
-  if (leading?.role !== "note" || leading.name !== "Tokamak") return 0;
+  if (leading?.role !== "note" || leading.name !== "Tokamaq") return 0;
   const count = Number(/^([1-9][0-9]*) earlier /.exec(leading.text)?.[1]);
   return Number.isSafeInteger(count) && leading.text === omittedHistoryNote(count).text ? count : 0;
 }

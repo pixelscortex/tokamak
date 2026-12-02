@@ -5,6 +5,7 @@ use crate::{
     Server,
     identity::{AuthContext, DeviceSocket, Identities, RevokeError, Role, User},
     protocol::Request,
+    storage::http as storage_http,
 };
 use axum::{
     Extension, Router,
@@ -33,12 +34,16 @@ use tokio::{
 };
 
 use subtle::ConstantTimeEq as _;
-use tokio_util::sync::{CancellationToken, WaitForCancellationFutureOwned};
+use tokio_util::{
+    sync::{CancellationToken, WaitForCancellationFutureOwned},
+    task::TaskTracker,
+};
 
 pub use crate::web::HostedWeb;
 
 mod machine;
 mod members;
+mod plugin_releases;
 mod response;
 mod sign_in;
 mod sign_in_limit;
@@ -50,9 +55,9 @@ const MESSAGE_BYTES: usize = engine::MAX_WIRE_MESSAGE_BYTES;
 pub const DEVICE_SIGNED_OUT: u16 = 4001;
 const PLUGIN_MACHINE_STREAM_PATH: &str = "/devices/machines/live";
 const DEVICE_STREAM_PATH: &str = "/devices/live";
-pub const WS_PROTOCOL: &str = "tokamak";
+pub const WS_PROTOCOL: &str = "tokamaq";
 const RUNNER_WORKER_PATH: &str = "/local-worker";
-const WS_BEARER_PREFIX: &str = "tokamak.bearer.";
+const WS_BEARER_PREFIX: &str = "tokamaq.bearer.";
 const DEVICE_REVOKE_PATH: &str = "/devices/{id}/revoke";
 const LAST_SEEN_FLUSH_INTERVAL: Duration = Duration::from_secs(60);
 
@@ -60,12 +65,14 @@ const LAST_SEEN_FLUSH_INTERVAL: Duration = Duration::from_secs(60);
 struct Adapter {
     server: Arc<Server>,
     stopping: CancellationToken,
+    storage_uploads: TaskTracker,
     connections: Arc<Semaphore>,
     snapshot_streams: Arc<Semaphore>,
     access: Option<LocalAccess>,
     origins: Arc<Vec<String>>,
     hosted: bool,
     runner_control: Option<Arc<str>>,
+    plugin_edits: Arc<tokio::sync::Mutex<()>>,
     identities: Arc<Identities>,
     profile_updates: Arc<tokio::sync::Mutex<()>>,
     // Keep management permission checks and writes ordered while a provider runs.
@@ -89,7 +96,7 @@ impl Adapter {
 
 fn allowed_origins(web: Option<&HostedWeb>) -> Arc<Vec<String>> {
     Arc::new({
-        let mut origins: Vec<String> = std::env::var("TOKAMAK_ALLOWED_ORIGINS")
+        let mut origins: Vec<String> = std::env::var("TOKAMAQ_ALLOWED_ORIGINS")
             .map(|value| {
                 value
                     .split(',')
@@ -231,10 +238,12 @@ async fn serve_inner(
     let stopping = CancellationToken::new();
     let connections = Arc::new(Semaphore::new(CONNECTIONS as usize));
     let hosted = web.is_some();
+    let storage_uploads = TaskTracker::new();
     let adapter = Adapter {
         server,
         hosted,
         runner_control,
+        plugin_edits: Arc::default(),
         identities: identities.clone(),
         profile_updates: Arc::default(),
         member_edits: Arc::default(),
@@ -243,6 +252,7 @@ async fn serve_inner(
         sign_in_limit: Arc::default(),
         trusted_sign_in_proxies: trusted_sign_in_proxies()?,
         stopping: stopping.clone(),
+        storage_uploads: storage_uploads.clone(),
         connections: connections.clone(),
         snapshot_streams: Arc::new(Semaphore::new(CONNECTIONS as usize)),
         access,
@@ -277,6 +287,8 @@ async fn serve_inner(
         }
     };
     stopping.cancel();
+    storage_uploads.close();
+    storage_uploads.wait().await;
     // Axum does not wait for upgraded connections. Permits include the upgrade
     // handshake, so none can escape this barrier and outlive storage shutdown.
     let _all = connections.acquire_many(CONNECTIONS).await;
@@ -311,7 +323,7 @@ fn check_listener_address(
 }
 
 fn trusted_sign_in_proxies() -> io::Result<Vec<std::net::IpAddr>> {
-    std::env::var("TOKAMAK_TRUSTED_PROXY")
+    std::env::var("TOKAMAQ_TRUSTED_PROXY")
         .unwrap_or_default()
         .split(',')
         .map(str::trim)
@@ -331,6 +343,11 @@ fn routes(adapter: Adapter, worker: Option<axum::routing::MethodRouter>) -> Rout
         .route("/ws", get(upgrade))
         .route(crate::machine_wire::PATH, get(machine::upgrade))
         .route("/plugins", get(plugins))
+        .route(
+            storage_http::UPLOAD,
+            post(upload_file).patch(upload_file).head(upload_status),
+        )
+        .route(storage_http::FILE, get(download_file).head(download_file))
         .route("/plugins/{id}/{revision}/assets/{*name}", get(plugin_asset));
     if adapter.hosted {
         app = app
@@ -347,6 +364,12 @@ fn routes(adapter: Adapter, worker: Option<axum::routing::MethodRouter>) -> Rout
         app = app
             .route("/shutdown", post(stop))
             .route("/plugins/{id}/reload", post(reload_plugin));
+    }
+    if adapter.access.is_some() || adapter.runner_control.is_some() {
+        app = app.merge(plugin_releases::routes()).route(
+            storage_http::CONTROL,
+            get(list_uploads).post(remove_uploads),
+        );
     }
     #[cfg(not(feature = "local-runtime"))]
     {
@@ -431,26 +454,18 @@ async fn authorize(
         .get::<MatchedPath>()
         .map(MatchedPath::as_str);
     let members_route = adapter.hosted && members::matches_path(path);
+    let release_route = plugin_releases::matches_path(path);
     let worker_route = path == Some(RUNNER_WORKER_PATH);
-    let browser_route = worker_route
-        || members_route
-        || request.uri().path() == "/account"
-        || request.uri().path() == "/ws"
-        || request.uri().path().starts_with("/devices/")
-        || (adapter.hosted && request.uri().path().starts_with("/auth/"))
-        || request.uri().path() == "/plugins"
-        || (request.uri().path().starts_with("/plugins/")
-            && request.uri().path().contains("/assets/"));
+    let storage_route = matches!(path, Some(storage_http::UPLOAD | storage_http::FILE));
     let origin = headers.get("origin");
     if let Some(origin) = origin
-        && (!browser_route
-            || !(adapter
-                .origins
-                .iter()
-                .any(|allowed| origin.as_bytes() == allowed.as_bytes())
-                || (adapter.hosted && same_http_origin(&headers, origin))))
+        && !allows_request_origin(&adapter, path, request.uri().path(), &headers, origin)
     {
-        return StatusCode::FORBIDDEN.into_response();
+        return auth_error(
+            release_route,
+            StatusCode::FORBIDDEN,
+            "Origin is not allowed",
+        );
     }
     if request.method() == Method::OPTIONS
         && let Some((methods, allowed_headers)) = preflight_route(path)
@@ -463,10 +478,13 @@ async fn authorize(
     if path == Some(crate::machine_wire::PATH) {
         return next.run(request).await;
     }
-    let public = adapter.hosted
-        && (request.uri().path() == "/health"
-            || matches!(path, Some(sign_in::METHODS | sign_in::SIGN_IN)));
+    let public = storage_route
+        || (adapter.hosted
+            && (request.uri().path() == "/health"
+                || matches!(path, Some(sign_in::METHODS | sign_in::SIGN_IN))));
     if !public {
+        let reject =
+            |status, reason| with_origin(auth_error(release_route, status, reason), origin);
         let socket_bearer = (worker_route || path == Some("/ws"))
             .then(|| websocket_bearer(&headers))
             .flatten();
@@ -476,14 +494,14 @@ async fn authorize(
             .and_then(|v| v.strip_prefix("Bearer "));
         // A control credential authorizes exactly these operations and never
         // establishes a workspace identity or authenticates a socket.
-        if matches!(
-            (request.method(), path),
-            (&Method::GET, Some("/plugins")) | (&Method::POST, Some("/plugins/{id}/reload"))
-        ) && bearer
-            .zip(adapter.runner_control.as_deref())
-            .is_some_and(|(actual, expected)| {
-                bool::from(actual.as_bytes().ct_eq(expected.as_bytes()))
-            })
+        let plugin_edit = release_route || path == Some("/plugins/{id}/reload");
+        if (!plugin_edit || origin.is_none())
+            && runner_control_authorized(
+                request.method(),
+                path,
+                bearer,
+                adapter.runner_control.as_deref(),
+            )
         {
             return with_origin(next.run(request).await, origin);
         }
@@ -491,21 +509,98 @@ async fn authorize(
         let Some(auth) = adapter.identities.authenticate(actual) else {
             // An allowed origin may read the 401, so a client can tell a rejected
             // token from a refused origin or an unreachable server.
-            return with_origin(StatusCode::UNAUTHORIZED.into_response(), origin);
+            return reject(StatusCode::UNAUTHORIZED, "A valid bearer key is required");
         };
-        let path = request.uri().path();
-        if ((path == "/shutdown" || path.ends_with("/reload")) && auth.user.role != Role::Owner)
-            || (members_route && !members::can_manage(auth.user.role))
-        {
-            return with_origin(StatusCode::FORBIDDEN.into_response(), origin);
+        if !role_allowed(
+            auth.user.role,
+            request.uri().path(),
+            release_route,
+            members_route,
+        ) {
+            return reject(StatusCode::FORBIDDEN, "The owner role is required");
         }
         request.extensions_mut().insert(auth);
     }
     with_origin(next.run(request).await, origin)
 }
 
+fn role_allowed(role: Role, path: &str, release_route: bool, members_route: bool) -> bool {
+    let owner_only = release_route
+        || path == "/shutdown"
+        || path == storage_http::CONTROL
+        || path.ends_with("/reload");
+    (!owner_only || role == Role::Owner) && (!members_route || members::can_manage(role))
+}
+
+fn auth_error(release_route: bool, status: StatusCode, reason: &str) -> Response {
+    if release_route {
+        plugin_releases::error_response(status, reason)
+    } else {
+        status.into_response()
+    }
+}
+
+fn allows_request_origin(
+    adapter: &Adapter,
+    matched: Option<&str>,
+    path: &str,
+    headers: &HeaderMap,
+    origin: &axum::http::HeaderValue,
+) -> bool {
+    let browser_route = matches!(
+        matched,
+        Some(
+            storage_http::UPLOAD | storage_http::FILE | RUNNER_WORKER_PATH | "/plugins/{id}/reload"
+        )
+    ) || plugin_releases::matches_path(matched)
+        || (adapter.hosted && members::matches_path(matched))
+        || matches!(path, "/account" | "/ws" | "/plugins")
+        || path.starts_with("/devices/")
+        || (adapter.hosted && path.starts_with("/auth/"))
+        || (path.starts_with("/plugins/") && path.contains("/assets/"));
+    browser_route
+        && (adapter
+            .origins
+            .iter()
+            .any(|allowed| origin.as_bytes() == allowed.as_bytes())
+            || (adapter.hosted && same_http_origin(headers, origin)))
+}
+
+fn runner_control_authorized(
+    method: &Method,
+    path: Option<&str>,
+    bearer: Option<&str>,
+    control: Option<&str>,
+) -> bool {
+    let allowed = match *method {
+        Method::GET => matches!(
+            path,
+            Some("/plugins" | plugin_releases::AVAILABLE | storage_http::CONTROL)
+        ),
+        Method::POST => matches!(
+            path,
+            Some(
+                "/plugins/{id}/reload"
+                    | plugin_releases::INSTALL
+                    | plugin_releases::REMOVE
+                    | storage_http::CONTROL
+            )
+        ),
+        _ => false,
+    };
+    allowed
+        && bearer.zip(control).is_some_and(|(actual, expected)| {
+            bool::from(actual.as_bytes().ct_eq(expected.as_bytes()))
+        })
+}
+
 fn preflight_route(path: Option<&str>) -> Option<(&'static str, &'static str)> {
     match path {
+        Some(storage_http::UPLOAD) => Some((
+            "POST, PATCH, HEAD",
+            "upload-offset, upload-length, content-type, x-file-name",
+        )),
+        Some(storage_http::FILE) => Some(("GET, HEAD", "range")),
         Some("/account") => Some(("GET, POST", "authorization")),
         Some(members::MEMBERS) => Some(("GET, POST", "authorization, content-type")),
         Some(members::LIVE) => Some(("GET", "authorization")),
@@ -520,8 +615,12 @@ fn preflight_route(path: Option<&str>) -> Option<(&'static str, &'static str)> {
             | DEVICE_STREAM_PATH
             | PLUGIN_MACHINE_STREAM_PATH
             | "/plugins"
+            | plugin_releases::AVAILABLE
             | "/plugins/{id}/{revision}/assets/{*name}",
         ) => Some(("GET", "authorization")),
+        Some(plugin_releases::INSTALL | plugin_releases::REMOVE | "/plugins/{id}/reload") => {
+            Some(("POST", "authorization, content-type"))
+        }
         Some(DEVICE_REVOKE_PATH) => Some(("POST", "authorization")),
         _ => None,
     }
@@ -541,13 +640,77 @@ fn with_origin(mut response: Response, origin: Option<&axum::http::HeaderValue>)
 }
 
 // Direct HTTP hosting needs no origin configuration, even on a wildcard bind.
-// TLS proxies use TOKAMAK_PUBLIC_URL; never trust forwarded headers for this.
+// TLS proxies use TOKAMAQ_PUBLIC_URL; never trust forwarded headers for this.
 fn same_http_origin(headers: &HeaderMap, origin: &axum::http::HeaderValue) -> bool {
     headers
         .get("host")
         .and_then(|host| host.to_str().ok())
         .and_then(|host| reqwest::Url::parse(&format!("http://{host}")).ok())
         .is_some_and(|url| origin.as_bytes() == url.origin().ascii_serialization().as_bytes())
+}
+
+async fn upload_file(
+    State(adapter): State<Adapter>,
+    Path(token): Path<String>,
+    method: Method,
+    headers: HeaderMap,
+    body: axum::body::Body,
+) -> Response {
+    expose_upload_headers(
+        storage_http::write(
+            adapter.server,
+            &adapter.storage_uploads,
+            token,
+            method,
+            headers,
+            body,
+        )
+        .await,
+    )
+}
+
+async fn upload_status(State(adapter): State<Adapter>, Path(token): Path<String>) -> Response {
+    expose_upload_headers(storage_http::head(&adapter.server, token).await)
+}
+
+fn expose_upload_headers(mut response: Response) -> Response {
+    response.headers_mut().insert(
+        "access-control-expose-headers",
+        axum::http::HeaderValue::from_static("Upload-Offset, Upload-Length"),
+    );
+    response
+}
+
+async fn list_uploads(State(adapter): State<Adapter>) -> Response {
+    match adapter.server.storage_uploads().await {
+        Ok(uploads) => match serde_json::to_string(&uploads) {
+            Ok(body) => storage_control_response(body),
+            Err(error) => storage_http::storage_error(error.into()),
+        },
+        Err(error) => storage_http::storage_error(error),
+    }
+}
+
+async fn remove_uploads(State(adapter): State<Adapter>) -> Response {
+    match adapter.server.remove_storage_uploads().await {
+        Ok(removed) => {
+            storage_control_response(serde_json::json!({ "removed": removed }).to_string())
+        }
+        Err(error) => storage_http::storage_error(error),
+    }
+}
+
+fn storage_control_response(body: String) -> Response {
+    ([("content-type", "application/json")], body).into_response()
+}
+
+async fn download_file(
+    State(adapter): State<Adapter>,
+    Path(id): Path<String>,
+    method: Method,
+    headers: HeaderMap,
+) -> Response {
+    storage_http::get(&adapter.server, &id, method, headers).await
 }
 
 async fn health(State(adapter): State<Adapter>) -> Response {
@@ -637,7 +800,7 @@ fn authorization_preflight(
 
 fn websocket_bearer(headers: &HeaderMap) -> Option<std::borrow::Cow<'_, str>> {
     // Browser WebSockets cannot set Authorization. Read the credential from
-    // the offered protocols, and negotiate only the public "tokamak" protocol.
+    // the offered protocols, and negotiate only the public "tokamaq" protocol.
     let protocol = headers
         .get_all("sec-websocket-protocol")
         .iter()
@@ -784,30 +947,51 @@ async fn connection_session(
     stopping: CancellationToken,
 ) {
     let mut service = session.sender();
-    loop {
+    // Why the server ended the session, for its log. A window only learns that
+    // the socket closed, so without this an ended session leaves no trace.
+    let ended = loop {
         tokio::select! {
-            _ = stopping.cancelled() => break,
+            _ = stopping.cancelled() => break None,
             incoming = socket.recv() => {
                 match incoming {
                     Some(Ok(Message::Text(text))) => {
-                        let Ok(request) = serde_json::from_str::<Request>(&text) else { break };
+                        let request = match serde_json::from_str::<Request>(&text) {
+                            Ok(request) => request,
+                            Err(error) => break Some(format!(
+                                "unreadable request ({} bytes): {:?} at column {}",
+                                text.len(), error.classify(), error.column(),
+                            )),
+                        };
                         // Admission failures terminate the stream rather than
                         // race a transport-generated error ahead of prior updates.
-                        if tower::Service::call(&mut service, request).await.is_err() { break; }
+                        if tower::Service::call(&mut service, request).await.is_err() {
+                            break Some("request not admitted".into());
+                        }
                     }
                     Some(Ok(Message::Ping(_) | Message::Pong(_))) => {},
-                    _ => break,
+                    Some(Ok(Message::Close(_))) | None => break None,
+                    Some(Ok(_)) => break Some("unsupported message type".into()),
+                    Some(Err(error)) => break Some(format!("socket error: {error}")),
                 }
             }
             event = session.recv() => {
-                let Ok(Some(event)) = event else { break };
-                let Ok(text) = serde_json::to_string(&event) else { break };
+                let event = match event {
+                    Ok(Some(event)) => event,
+                    Ok(None) => break Some("session ended by the server".into()),
+                    Err(_) => break Some("session fell behind and was dropped".into()),
+                };
+                let Ok(text) = serde_json::to_string(&event) else {
+                    break Some("event could not be written".into());
+                };
                 // A peer that stops reading must not keep its subscription alive
                 // forever after the bounded coordinator queue has disconnected it.
                 let sent = tokio::time::timeout(Duration::from_secs(5), socket.send(Message::Text(text.into()))).await;
-                if !matches!(sent, Ok(Ok(()))) { break; }
+                if !matches!(sent, Ok(Ok(()))) { break Some("peer stopped reading".into()); }
             }
         }
+    };
+    if let Some(reason) = ended {
+        eprintln!("Connection ended by the server: {reason}");
     }
     // Dropping session immediately retires subscriptions, even if its command
     // queue is full. Do not await a peer close handshake before doing so.
