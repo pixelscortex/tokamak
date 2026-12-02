@@ -254,7 +254,6 @@ impl Pool {
         app_data: Arc<PathBuf>,
         stopping: CancellationToken,
     ) -> Self {
-        let paths = tokamaq_worker::search_paths();
         let mut env = client_env(|name| std::env::var(name).ok());
         #[cfg(windows)]
         let data_path = dunce::simplified(app_data.as_path());
@@ -264,7 +263,8 @@ impl Pool {
             "TOKAMAQ_APP_DATA_DIR".into(),
             data_path.to_string_lossy().into_owned(),
         );
-        if let Ok(path) = std::env::join_paths(&paths) {
+        #[cfg(not(windows))]
+        if let Ok(path) = std::env::join_paths(tokamaq_worker::search_paths()) {
             env.insert("PATH".into(), path.to_string_lossy().into_owned());
         }
         let pool = Self {

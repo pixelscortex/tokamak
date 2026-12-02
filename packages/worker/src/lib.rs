@@ -12,12 +12,15 @@ mod runtime;
 mod spawn;
 #[cfg(windows)]
 mod windows;
+#[cfg(all(feature = "local-runtime", any(windows, test)))]
+mod windows_command;
 #[cfg(all(windows, feature = "local-runtime"))]
 pub use control::{HostControl, RunnerControl};
 #[cfg(all(windows, feature = "local-runtime"))]
 pub use windows::{Child as WindowsChild, spawn_program};
 
 #[cfg(feature = "local-runtime")]
+#[cfg(not(windows))]
 pub use discovery::search_paths;
 pub use logs::send as log;
 pub use restart::{HEALTHY_UPTIME, RestartBackoff};
@@ -155,6 +158,12 @@ impl Process {
             .iter()
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
+        // Explorer and the Runner can both outlive an installer's PATH change.
+        // Give every newly started plugin host the current search path.
+        if let Ok(path) = std::env::join_paths(discovery::search_paths()) {
+            env.retain(|(key, _)| !key.eq_ignore_ascii_case("PATH"));
+            env.push(("PATH".into(), path.to_string_lossy().into_owned()));
+        }
         if let Ok(heap) = std::env::var("TOKAMAQ_PLUGIN_HOST_HEAP_MIB") {
             env.push(("TOKAMAQ_PLUGIN_HOST_HEAP_MIB".into(), heap));
         }

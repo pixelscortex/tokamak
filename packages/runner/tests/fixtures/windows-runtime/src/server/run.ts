@@ -9,32 +9,28 @@ async function readLines(stream: AsyncIterable<string>) {
   return lines;
 }
 
-function powershell(script: string): readonly [string, ...string[]] {
-  return [
-    "powershell",
-    "-NoProfile",
-    "-NonInteractive",
-    "-EncodedCommand",
-    Buffer.from(script, "utf16le").toString("base64"),
-  ];
-}
-
 export const turn = action({
   on: "caller",
   args: { prompt: v.string() },
   async handler(ctx, { prompt }) {
-    const proc = ctx.proc(
-      powershell(`
-      [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
-      [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-      [Console]::WriteLine([Console]::ReadLine())
-    `),
-    );
+    const proc = ctx.proc(["fixture-agent", "turn"]);
     proc.write(JSON.stringify({ type: "assistant", text: prompt }) + "\n");
     proc.closeInput();
     const [out, err, code] = await Promise.all([readLines(proc.stdout), readLines(proc.stderr), proc.exited]);
     if (code !== 0) throw new Error(err.join("\n"));
     return { platform: process.platform, event: JSON.parse(out.join("\n")) };
+  },
+});
+
+export const probe = action({
+  on: "caller",
+  args: { program: v.string(), args: v.array(v.string()) },
+  async handler(ctx, { program, args }) {
+    const proc = ctx.proc([program, ...args]);
+    proc.closeInput();
+    const [out, err, code] = await Promise.all([readLines(proc.stdout), readLines(proc.stderr), proc.exited]);
+    if (code !== 0) throw new Error(`${program} (${code}): ${err.join("\n")}`);
+    return { host: process.pid, result: JSON.parse(out.join("\n")) };
   },
 });
 
@@ -83,14 +79,7 @@ export const hold = action({
   on: "caller",
   args: { path: v.string() },
   async handler(ctx, { path }) {
-    const proc = ctx.proc(
-      powershell(`
-      $ErrorActionPreference = 'Stop'
-      $p = Start-Process -NoNewWindow -PassThru -FilePath (Get-Process -Id $PID).Path -ArgumentList '-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 90'
-      [Console]::WriteLine("$PID $($p.Id)")
-      Start-Sleep -Seconds 90
-    `),
-    );
+    const proc = ctx.proc(["fixture-agent", "hold"]);
     for await (const line of proc.stdout) {
       await writeFile(path, JSON.stringify({ host: process.pid, programs: line.split(" ").map(Number) }));
     }
