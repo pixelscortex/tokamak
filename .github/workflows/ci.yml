@@ -233,10 +233,16 @@ jobs:
             fi
             DEV_NUMBER=$(awk -F. '/refs\/tags\/desktop-v0\.1\.0-dev\.[1-9][0-9]*$/ {if ($NF+0 > max) max=$NF+0} END {print max+1}' <<< "$refs")
           fi
-          [[ "$DEV_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          if [[ ! "$DEV_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo 'Expected a positive desktop pre-release number.' >&2
+            exit 1
+          fi
           tag="$prefix$DEV_NUMBER"
           assets=(windows/*-setup.exe macos/Tokamaq-macos-arm64.zip)
-          [[ ${#assets[@]} -eq 2 && -s "${assets[0]}" && -s "${assets[1]}" ]]
+          if [[ ${#assets[@]} -ne 2 || ! -s "${assets[0]}" || ! -s "${assets[1]}" ]]; then
+            echo 'Expected one Windows installer and one macOS archive.' >&2
+            exit 1
+          fi
           status=0
           git ls-remote --exit-code --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$tag" || status=$?
           if [[ "$status" != 2 ]]; then
