@@ -20,15 +20,15 @@ or the browser suite:
 `cargo test --workspace`, `proto run bun -- e2e/run.ts`, and
 `proto run bun -- run e2e:browser` (see `e2e/README.md`).
 
-Ready pull requests and pushes to `dev` run lint and TypeScript checks on Linux.
-Pushes to `main` also build the Windows x64 installer and Apple silicon app,
+Ready pull requests and pushes to `main` run lint and TypeScript checks on Linux.
+Pushes to `dev` also build the Windows x64 installer and Apple silicon app,
 and run the Windows Runner smoke tests. Once both builds, lint and TypeScript
 pass, CI publishes both downloads together as an unsigned GitHub pre-release:
-`desktop-v0.1.0-dev.N`, using the next free number. A newer main push can
+`desktop-v0.1.0-dev.N`, using the next free number. A newer dev push can
 supersede an unfinished build. No other branch publishes a desktop release.
 
 For manual builds use **Actions → CI → Run workflow**. Leave the number blank for
-workflow artifacts, or choose an unused `desktop_dev_number` on `main` to publish.
+workflow artifacts, or choose an unused `desktop_dev_number` on `dev` to publish.
 Select `windows_runtime_only` to run just the Windows build and tests.
 The separate Windows live check against the team server stays manual.
 Run `moon run workspace:ci-rust` locally before changing Rust code.
