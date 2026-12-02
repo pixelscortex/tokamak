@@ -17,7 +17,7 @@ on:
         type: string
         default: ""
 concurrency:
-  group: ${{ inputs.desktop_dev_number != '' && format('desktop-dev-{0}', inputs.desktop_dev_number) || format('ci-{0}', github.event.pull_request.number || github.ref) }}
+  group: ${{ inputs.desktop_dev_number != '' && format('desktop-dev-{0}', inputs.desktop_dev_number) || format('ci-{0}-{1}', github.event_name, github.event.pull_request.number || github.ref) }}
   cancel-in-progress: ${{ inputs.desktop_dev_number == '' }}
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
   # Draft pull requests are not checked: work in progress is tested locally, and
   # the checks run once a pull request is marked ready for review.
   typescript:
-    if: inputs.desktop_dev_number == '' && !inputs.windows_runtime_only && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    if: ${{ !inputs.windows_runtime_only && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ${{ vars.RUNNER_LINUX || 'depot-ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
@@ -38,7 +38,7 @@ jobs:
       - run: moon run workspace:ci-ts --summary detailed
   lint:
     # Formatting and lint for TypeScript and Rust. Platform independent, so it runs once.
-    if: inputs.desktop_dev_number == '' && !inputs.windows_runtime_only && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    if: ${{ !inputs.windows_runtime_only && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ${{ vars.RUNNER_LINUX || 'depot-ubuntu-24.04' }}
     timeout-minutes: 30
     env:
@@ -78,9 +78,7 @@ jobs:
       - if: always()
         run: sccache --show-stats
   desktop-mac:
-    # The unsigned macOS Tauri bundle. It is built only when started by hand
-    # (Run workflow): macOS runner minutes are billed at 20x Linux minutes.
-    if: github.event_name == 'workflow_dispatch' && !inputs.windows_runtime_only
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && !inputs.windows_runtime_only)
     runs-on: ${{ vars.RUNNER_MAC || 'depot-macos-latest' }}
     timeout-minutes: 60
     env:
@@ -107,9 +105,7 @@ jobs:
       - if: always()
         run: sccache --show-stats
   desktop-windows:
-    # The unsigned Windows installer. Like the Mac app, it is built only when
-    # started by hand (Run workflow), to keep pushes to main cheap.
-    if: github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     # https://depot.dev/docs/github-actions/runner-types#windows-runners
     runs-on: ${{ vars.RUNNER_WINDOWS || 'depot-windows-2025' }}
     timeout-minutes: 60
@@ -203,21 +199,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   desktop-dev-release:
-    if: github.event_name == 'workflow_dispatch' && inputs.desktop_dev_number != ''
-    needs: [desktop-mac, desktop-windows]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.desktop_dev_number != '' && !inputs.windows_runtime_only))
+    needs: [typescript, lint, desktop-mac, desktop-windows]
+    concurrency:
+      group: publish-desktop-dev
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - name: Validate the release request
-        env:
-          DEV_NUMBER: ${{ inputs.desktop_dev_number }}
-        run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || ! "$DEV_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
-            echo 'Run from main with a positive whole number for the desktop pre-release.' >&2
-            exit 1
-          fi
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: desktop-windows-x64
@@ -231,9 +222,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DEV_NUMBER: ${{ inputs.desktop_dev_number }}
         run: |
-          tag="desktop-v0.1.0-dev.$DEV_NUMBER"
+          set -euo pipefail
+          prefix=desktop-v0.1.0-dev.
+          refs=$(git ls-remote --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$prefix*")
+          if [[ -z "$DEV_NUMBER" ]]; then
+            existing=$(awk -v sha="$GITHUB_SHA" '$1 == sha && $2 ~ /^refs\/tags\/desktop-v0\.1\.0-dev\.[1-9][0-9]*$/ {sub(/^refs\/tags\//,"",$2); print $2; exit}' <<< "$refs")
+            if [[ -n "$existing" ]] && gh release view "$existing" --repo "$GITHUB_REPOSITORY" >/dev/null; then
+              echo "$existing already published for $GITHUB_SHA"
+              exit 0
+            fi
+            DEV_NUMBER=$(awk -F. '/refs\/tags\/desktop-v0\.1\.0-dev\.[1-9][0-9]*$/ {if ($NF+0 > max) max=$NF+0} END {print max+1}' <<< "$refs")
+          fi
+          if [[ ! "$DEV_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo 'Expected a positive desktop pre-release number.' >&2
+            exit 1
+          fi
+          tag="$prefix$DEV_NUMBER"
           assets=(windows/*-setup.exe macos/Tokamaq-macos-arm64.zip)
-          [[ ${#assets[@]} -eq 2 && -s "${assets[0]}" && -s "${assets[1]}" ]]
+          if [[ ${#assets[@]} -ne 2 || ! -s "${assets[0]}" || ! -s "${assets[1]}" ]]; then
+            echo 'Expected one Windows installer and one macOS archive.' >&2
+            exit 1
+          fi
           status=0
           git ls-remote --exit-code --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$tag" || status=$?
           if [[ "$status" != 2 ]]; then
