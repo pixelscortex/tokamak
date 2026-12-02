@@ -253,10 +253,7 @@ pub fn spawn_program(
     });
     let env = env.as_deref();
     let mut argv: Vec<_> = args.iter().map(OsStr::new).collect();
-    if !path
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"))
-    {
+    if !super::windows_command::is_batch(&path) {
         return spawn(&path, &argv, cwd, env, &[]);
     }
 
@@ -302,6 +299,7 @@ pub fn spawn_program(
 #[cfg(feature = "local-runtime")]
 struct Search {
     path: Option<std::ffi::OsString>,
+    fresh: bool,
     pathext: Option<std::ffi::OsString>,
 }
 
@@ -316,7 +314,10 @@ impl Search {
             None => std::env::var_os(name),
         };
         Self {
-            path: read("PATH"),
+            // Without a caller PATH, read the search path at each lookup: a
+            // plugin host lives long, and tools get installed while it runs.
+            path: env.and_then(|_| read("PATH")),
+            fresh: env.is_none_or(|_| read("PATH").is_none()),
             pathext: read("PATHEXT"),
         }
     }
@@ -339,11 +340,12 @@ impl Search {
                 Ok(cwd.join(file))
             };
         }
-        let dirs = self
-            .path
-            .iter()
-            .flat_map(std::env::split_paths)
-            .filter(|dir| dir.is_absolute());
+        let dirs: Vec<_> = if self.fresh {
+            super::discovery::search_paths()
+        } else {
+            self.path.iter().flat_map(std::env::split_paths).collect()
+        };
+        let dirs = dirs.into_iter().filter(|dir| dir.is_absolute());
         super::windows_command::find_program(
             path,
             dirs,

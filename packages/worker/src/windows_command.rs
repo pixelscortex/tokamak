@@ -38,10 +38,13 @@ pub(super) fn find_program(
                 .split(';')
                 .filter_map(|ext| {
                     let ext = ext.trim().strip_prefix('.')?;
-                    (!ext.is_empty()
-                        && ext.bytes().all(|byte| byte.is_ascii_alphanumeric())
-                        && !ext.eq_ignore_ascii_case("exe"))
-                    .then_some(ext)
+                    // Only what CreateProcess or cmd.exe can start. A default
+                    // PATHEXT also lists script types (.JS, .VBS, .PY) that
+                    // would shadow a real shim later on PATH and then fail.
+                    ["com", "bat", "cmd"]
+                        .iter()
+                        .any(|known| ext.eq_ignore_ascii_case(known))
+                        .then_some(ext)
                 }),
         )
         .collect();
@@ -55,6 +58,19 @@ pub(super) fn find_program(
         }
     }
     None
+}
+
+/// Whether Windows will run this file through `cmd.exe`. Windows ignores
+/// trailing dots and spaces in a file name, so `tool.cmd.` is still a batch
+/// file (CVE-2024-43402) and must take the escaped `cmd.exe` path.
+pub(super) fn is_batch(path: &Path) -> bool {
+    let Some(name) = path.file_name() else {
+        return false;
+    };
+    let name = name.to_string_lossy();
+    let name = name.trim_end_matches(['.', ' ']);
+    name.rsplit_once('.')
+        .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"))
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -186,6 +202,35 @@ fn append_batch_arg(command: &mut String, arg: &str) -> Option<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_batch_name_with_trailing_dots_or_spaces_is_still_a_batch_file() {
+        for name in [
+            "tool.cmd",
+            "TOOL.BAT",
+            "tool.cmd.",
+            "tool.bat ",
+            "tool.cmd. .",
+        ] {
+            assert!(is_batch(Path::new(name)), "{name}");
+        }
+        for name in ["tool.exe", "tool", "cmd", "tool.cmd.exe"] {
+            assert!(!is_batch(Path::new(name)), "{name}");
+        }
+    }
+
+    #[test]
+    fn script_types_in_pathext_do_not_shadow_a_shim() {
+        let found = find_program(
+            Path::new("codex"),
+            [PathBuf::from("a"), PathBuf::from("b")],
+            Some(".COM;.EXE;.BAT;.CMD;.JS;.PY"),
+            |path| {
+                path == Path::new("a").join("codex.JS") || path == Path::new("b").join("codex.CMD")
+            },
+        );
+        assert_eq!(found, Some(Path::new("b").join("codex.CMD")));
+    }
 
     const HEAD: &str = "@ECHO off\r\nGOTO start\r\n:find_dp0\r\nSET dp0=%~dp0\r\nEXIT /b\r\n:start\r\nSETLOCAL\r\nCALL :find_dp0\r\n";
     const NODE: &str = concat!(
