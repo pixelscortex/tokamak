@@ -20,23 +20,18 @@ or the browser suite:
 `cargo test --workspace`, `proto run bun -- e2e/run.ts`, and
 `proto run bun -- run e2e:browser` (see `e2e/README.md`).
 
-Pull requests and pushes to `main` or `dev` run only the cheap Linux jobs: lint
-and TypeScript. Run the Rust stage locally with `moon run workspace:ci-rust` before changing Rust code. Draft pull requests are skipped; the jobs start when a pull
-request is marked ready for review. `dev` is the integration branch: feature pull requests target
-it, and `main` is updated from it. The `desktop-mac` and `desktop-windows` jobs build the
-unsigned apps only when the workflow is started by hand (Actions → CI → Run
-workflow), because desktop runners cost more (macOS 20×, Windows 2× Linux). They build
-and upload the bundle (`desktop-mac-<arch>`,
-`desktop-windows-x64`). Download caches cover pinned
-tools, Bun and Cargo; sccache covers Rust compilation on Linux and macOS.
+Ready pull requests and pushes to `dev` run lint and TypeScript checks on Linux.
+Pushes to `main` also build the Windows x64 installer and Apple silicon app,
+and run the Windows Runner smoke tests. Once both builds, lint and TypeScript
+pass, CI publishes both downloads together as an unsigned GitHub pre-release:
+`desktop-v0.1.0-dev.N`, using the next free number. A newer main push can
+supersede an unfinished build. No other branch publishes a desktop release.
 
-To publish both desktop downloads, open **Actions → CI → Run workflow**, select
-`main`, and enter `1` in `desktop_dev_number` for the first release. Use the next
-unused number for each new release. The run builds the two desktop apps and
-publishes `desktop-v0.1.0-dev.N` as a GitHub pre-release when both builds pass.
-The Windows x64 NSIS installer and Apple silicon app zip are attached to it.
-Leave the input blank for regular CI and its workflow artifacts. Select
-`windows_runtime_only` to validate just the Windows build and tests.
+For manual builds use **Actions → CI → Run workflow**. Leave the number blank for
+workflow artifacts, or choose an unused `desktop_dev_number` on `main` to publish.
+Select `windows_runtime_only` to run just the Windows build and tests.
+The separate Windows live check against the team server stays manual.
+Run `moon run workspace:ci-rust` locally before changing Rust code.
 
 Run `bash .ci/release-macos.sh` on macOS arm64 for a manual local release, or
 manually dispatch the **Unsigned macOS release** workflow. The Tauri hook builds
