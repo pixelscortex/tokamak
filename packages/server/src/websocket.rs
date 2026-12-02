@@ -947,30 +947,51 @@ async fn connection_session(
     stopping: CancellationToken,
 ) {
     let mut service = session.sender();
-    loop {
+    // Why the server ended the session, for its log. A window only learns that
+    // the socket closed, so without this an ended session leaves no trace.
+    let ended = loop {
         tokio::select! {
-            _ = stopping.cancelled() => break,
+            _ = stopping.cancelled() => break None,
             incoming = socket.recv() => {
                 match incoming {
                     Some(Ok(Message::Text(text))) => {
-                        let Ok(request) = serde_json::from_str::<Request>(&text) else { break };
+                        let request = match serde_json::from_str::<Request>(&text) {
+                            Ok(request) => request,
+                            Err(error) => break Some(format!(
+                                "unreadable request ({} bytes): {:?} at column {}",
+                                text.len(), error.classify(), error.column(),
+                            )),
+                        };
                         // Admission failures terminate the stream rather than
                         // race a transport-generated error ahead of prior updates.
-                        if tower::Service::call(&mut service, request).await.is_err() { break; }
+                        if tower::Service::call(&mut service, request).await.is_err() {
+                            break Some("request not admitted".into());
+                        }
                     }
                     Some(Ok(Message::Ping(_) | Message::Pong(_))) => {},
-                    _ => break,
+                    Some(Ok(Message::Close(_))) | None => break None,
+                    Some(Ok(_)) => break Some("unsupported message type".into()),
+                    Some(Err(error)) => break Some(format!("socket error: {error}")),
                 }
             }
             event = session.recv() => {
-                let Ok(Some(event)) = event else { break };
-                let Ok(text) = serde_json::to_string(&event) else { break };
+                let event = match event {
+                    Ok(Some(event)) => event,
+                    Ok(None) => break Some("session ended by the server".into()),
+                    Err(_) => break Some("session fell behind and was dropped".into()),
+                };
+                let Ok(text) = serde_json::to_string(&event) else {
+                    break Some("event could not be written".into());
+                };
                 // A peer that stops reading must not keep its subscription alive
                 // forever after the bounded coordinator queue has disconnected it.
                 let sent = tokio::time::timeout(Duration::from_secs(5), socket.send(Message::Text(text.into()))).await;
-                if !matches!(sent, Ok(Ok(()))) { break; }
+                if !matches!(sent, Ok(Ok(()))) { break Some("peer stopped reading".into()); }
             }
         }
+    };
+    if let Some(reason) = ended {
+        eprintln!("Connection ended by the server: {reason}");
     }
     // Dropping session immediately retires subscriptions, even if its command
     // queue is full. Do not await a peer close handshake before doing so.
