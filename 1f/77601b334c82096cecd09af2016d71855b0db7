@@ -1,0 +1,119 @@
+packages/host/Cargo.toml
+  s_6dd412d914dabe::t_119d3463c22991 46
+  s_6dd412d914dabe::t_288f4becb6c39d 44
+  s_6dd412d914dabe::t_a55467822ce3e0 19,40-43,45,47-48,52
+packages/host/src/action_process/mod.rs
+  s_6dd412d914dabe::t_a55467822ce3e0 87
+app/src-tauri/src/runner.rs
+  s_6dd412d914dabe::t_426bc5a0ca4148 66
+packages/runner/src/local/quickjs.rs
+  s_6dd412d914dabe::t_d14489c8a67c0e 30-34,499,518-519,711-722
+packages/worker/src/lib.rs
+  s_6dd412d914dabe::t_288f4becb6c39d 36
+  s_6dd412d914dabe::t_a9473407f1d97b 2-3,13,15-18,28,44,46,85-86,133-166,181,224-248,305
+packages/runner/src/artifact.rs
+  s_6dd412d914dabe::t_e45c12140804a8 1,14,186
+.github/workflows/ci.yml
+  s_4ccc9a2575a981::t_e1dcdf349a99b7 177
+  s_6dd412d914dabe::t_aec0a04c247681 11-14,28,41,64,83,148-154
+  s_6dd412d914dabe::t_3eb46847ade513 155
+packages/worker/src/runtime.rs
+  s_6dd412d914dabe::t_a2fb6dcb0c5294 1,6,11-12,17,35,37-40,61,64-70,110-111
+app/src-tauri/build.rs
+  s_6dd412d914dabe::t_119d3463c22991 11-12
+packages/runner/src/local.rs
+  s_6dd412d914dabe::t_3445f2397f5f7b 3,6,8,19,25,38,42,51,81,84,99,108,118,150,169,174,198,225
+packages/host/src/protocol.rs
+  s_6dd412d914dabe::t_a55467822ce3e0 255-261,274-285,309,346
+packages/runner/src/desktop.rs
+  s_6dd412d914dabe::t_426bc5a0ca4148 37
+packages/host/src/modules.rs
+  s_6dd412d914dabe::t_119d3463c22991 57-60,89-94,110-123,141-142
+  s_6dd412d914dabe::t_aec0a04c247681 124-140
+  s_6dd412d914dabe::t_95c2643ff7e7cf 143
+packages/host/src/fs/copy.rs
+  s_6dd412d914dabe::t_84f293db3d2a1f 140-144,172-178,202-205,208
+  s_6dd412d914dabe::t_288f4becb6c39d 3,7-17,58,61-62,64-66,70,94,107-111,118,120-121,130
+packages/host/src/url.windows.js
+  s_6dd412d914dabe::t_119d3463c22991 1-6
+packages/host/src/main.rs
+  s_6dd412d914dabe::t_a55467822ce3e0 1,3,7,10,14,17,21,26,31,36,39,42,68,83,86,98,112-126,131,133
+packages/host/src/fs/windows.rs
+  s_6dd412d914dabe::t_288f4becb6c39d 1-119
+  s_6dd412d914dabe::t_1f31ec19e622e4 120-157
+packages/worker/Cargo.toml
+  s_6dd412d914dabe::t_3623036efd3f00 24
+  s_6dd412d914dabe::t_426bc5a0ca4148 9
+app/scripts/prepare-host.ts
+  s_6dd412d914dabe::t_119d3463c22991 20
+packages/worker/src/control.rs
+  s_6dd412d914dabe::t_4fb964f6d82ba6 1-102
+packages/runner/tests/fixtures/windows-runtime/src/server/run.ts
+  s_6dd412d914dabe::t_119d3463c22991 1-87
+packages/host/src/fs.rs
+  s_6dd412d914dabe::t_288f4becb6c39d 4-7,10,12-18,106,133-134,136-137,160-164,175,192-196,203,206-223,247,251,256-283,327,360,364-383,387-399,413,416,428-433,435
+  s_6dd412d914dabe::t_81cc6e255c7bbf 434
+e2e/fake-agent/harness.mjs
+  s_6dd412d914dabe::t_119d3463c22991 55
+packages/runner/tests/windows-runtime.mjs
+  s_6dd412d914dabe::t_aec0a04c247681 1-142
+  s_6dd412d914dabe::t_c5bfc4107eda85 143-144
+packages/host/src/pipe.rs
+  s_6dd412d914dabe::t_a55467822ce3e0 31
+packages/worker/src/windows.rs
+  s_6dd412d914dabe::t_525881234aa09e 200,225,229,266,269,271,273
+  s_6dd412d914dabe::t_3623036efd3f00 21-24,29,39-45,59-65,109-110,112,154,162,169,181-183,193-199,201-224,226-228,230-265,267-268,270,272,363,371-373
+packages/runner/tests/fixtures/windows-runtime/plugin.ts
+  s_6dd412d914dabe::t_119d3463c22991 1-3
+packages/sdk/worker/quickjs-process.ts
+  s_6dd412d914dabe::t_119d3463c22991 18,33-34,38
+packages/host/src/fs/errors.rs
+  s_6dd412d914dabe::t_10551367e4fd03 68,70-71,81,131-158
+packages/runner/tests/support/scratch.mjs
+  s_6dd412d914dabe::t_119d3463c22991 10-12
+packages/host/build.rs
+  s_6dd412d914dabe::t_119d3463c22991 5
+packages/host/src/programs/process.rs
+  s_6dd412d914dabe::t_288f4becb6c39d 301
+  s_6dd412d914dabe::t_a55467822ce3e0 9,13-26,28,30,37,47,49-50,66-74,76-87,89-95,113,116,118-119,132,174,181,183-188,212,274,396,422,430-436,439,446,448-454
+packages/runner/tests/fixtures/windows-runtime/package.json
+  s_6dd412d914dabe::t_119d3463c22991 1-5
+packages/host/src/runtime.rs
+  s_6dd412d914dabe::t_a55467822ce3e0 224-227
+packages/host/src/programs.rs
+  s_6dd412d914dabe::t_119d3463c22991 124-127
+  s_6dd412d914dabe::t_a55467822ce3e0 17
+app/src-tauri/tauri.windows.conf.json
+  s_6dd412d914dabe::t_119d3463c22991 5
+packages/runner/src/main.rs
+  s_6dd412d914dabe::t_c88c3bfce496a1 5,21,72,74,193,210
+  s_6dd412d914dabe::t_426bc5a0ca4148 262,266,282
+Cargo.lock
+  s_6dd412d914dabe::t_dbf25e9ec710df 7686,7700,7703-7704
+packages/host/src/fs/handle.rs
+  s_6dd412d914dabe::t_28c79000a312be 8-18,44-46,97,115,123-131,137-145,181-187,193-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1f77601b334c82096cecd09af2016d71855b0db7",
+  "prompts": {},
+  "sessions": {
+    "s_4ccc9a2575a981": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "92d694c4-d585-4603-95e4-4d3fea67d517",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    },
+    "s_6dd412d914dabe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d80-360e-7433-b6a4-4405c424088d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

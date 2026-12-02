@@ -1,0 +1,28 @@
+README.md
+  s_5a26a0f245224c::t_05ebd2da5383de 84-102
+.github/actionlint.yaml
+  s_5a26a0f245224c::t_81ee41989d0c40 6
+.ci/README.md
+  s_5a26a0f245224c::t_05ebd2da5383de 30-36,44
+  s_5a26a0f245224c::t_81ee41989d0c40 57,101
+.github/workflows/ci.yml
+  s_5a26a0f245224c::t_81ee41989d0c40 145
+  s_5a26a0f245224c::t_dedd536e96f210 222-227
+  s_5a26a0f245224c::t_e0f38019a3f326 10-14,16-17,24,37,60,92,96,100,143-144,146,164,190-221,228-231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "82baf210b30219ee11635df4db420bdb3cdba311",
+  "prompts": {},
+  "sessions": {
+    "s_5a26a0f245224c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d22-9d4b-73d2-bba3-383d6827bf58",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

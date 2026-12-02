@@ -1,0 +1,21 @@
+.github/workflows/windows-install.yml
+  s_265786c7d9e278::t_ad23c872505447 1,12-13,15-21,27,31-45
+packages/runner/tests/live-install-diagnosis.mjs
+  s_265786c7d9e278::t_e8bff06e213f88 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5e04c47fda95db5649fabf134781e3518e1e630a",
+  "prompts": {},
+  "sessions": {
+    "s_265786c7d9e278": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22e68-44bf-7ee3-9fe0-f31cafafce42",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+packages/runner/tests/live-check.mjs
+  s_265786c7d9e278::t_907eb0477cd51a 201-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ca694e7608266546e94041ea9a3191465d86f859",
+  "prompts": {},
+  "sessions": {
+    "s_265786c7d9e278": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22e68-44bf-7ee3-9fe0-f31cafafce42",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

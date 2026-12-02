@@ -1,0 +1,25 @@
+.github/workflows/ci.yml
+  s_5ae574a305341e::t_df1bd21d367e8c 29,42,65,84,114,185,187
+.github/workflows/windows-live.yml
+  s_5ae574a305341e::t_df1bd21d367e8c 36,155
+.github/workflows/release.yml
+  s_5ae574a305341e::t_df1bd21d367e8c 17
+.ci/README.md
+  s_5ae574a305341e::t_0d26662d3f4a16 3-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "397e3e6641850e7683058ba8def75bee04814baa",
+  "prompts": {},
+  "sessions": {
+    "s_5ae574a305341e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "636e0820-6154-41ec-98eb-13f717a1d3fb",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

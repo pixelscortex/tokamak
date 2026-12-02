@@ -1,0 +1,45 @@
+AGENTS.md
+  s_f95b00eea52fe5::t_5b9eaf473b94f9 11,13,17,23
+GLOSSARY.md
+  s_f95b00eea52fe5::t_82a305a85c0059 189
+README.md
+  s_f95b00eea52fe5::t_06f8cbccc834d7 32
+app/README.md
+  s_f95b00eea52fe5::t_ed7ad41b8da85a 24
+design/README.md
+  s_f95b00eea52fe5::t_ac8ec97e6450af 7
+e2e/fake-agent/README.md
+  s_f95b00eea52fe5::t_7a396593323bfd 14
+packages/runner/README.md
+  s_f95b00eea52fe5::t_74a3a0fa545160 124
+packages/server/PLUGINS.md
+  s_f95b00eea52fe5::t_b3b1fe07d695a6 30,32,34,81,84
+packages/server/src/scaffold.rs
+  s_f95b00eea52fe5::t_de60b0edd27925 4
+packages/server/tests/README.md
+  s_f95b00eea52fe5::t_dbae3b6561b230 39
+packages/server/tests/plugins.rs
+  s_f95b00eea52fe5::t_ab537b7bf144a5 1379,1425
+skills/develop-tokamaq-plugin/SKILL.md
+  s_f95b00eea52fe5::t_6764c482f2fe97 3,6,13,16,24
+skills/tokamaq-design/SKILL.md
+  s_f95b00eea52fe5::t_1e89a283a167eb 14
+wiki/content/docs/index.mdx
+  s_f95b00eea52fe5::t_39b4435c1db6ae 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c1e04c47a3a8e939868a5e4e82d4525e79b358d1",
+  "prompts": {},
+  "sessions": {
+    "s_f95b00eea52fe5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6ab0049-ff2f-4427-a2fa-13f4006233bf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

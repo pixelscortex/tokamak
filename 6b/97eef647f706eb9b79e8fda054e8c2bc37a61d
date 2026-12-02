@@ -1,0 +1,29 @@
+.ci/README.md
+  s_6dd412d914dabe::t_cd34ef3337573a 35-36,58-64,103-104
+README.md
+  s_6dd412d914dabe::t_8451f2611044ff 107-109,118,127
+packages/host/README.md
+  s_6dd412d914dabe::t_2c0971e576ebde 3-4,11-14,89,94-98,102-104
+packages/runner/README.md
+  s_6dd412d914dabe::t_6f0af12fb288b7 113-114,121
+packages/runner/tests/fixtures/windows-runtime/src/server/run.ts
+  s_6dd412d914dabe::t_506310f787f97e 26-30
+packages/sdk/README.md
+  s_6dd412d914dabe::t_0d0ebe82b94d1a 665,667,678
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6b97eef647f706eb9b79e8fda054e8c2bc37a61d",
+  "prompts": {},
+  "sessions": {
+    "s_6dd412d914dabe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d80-360e-7433-b6a4-4405c424088d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

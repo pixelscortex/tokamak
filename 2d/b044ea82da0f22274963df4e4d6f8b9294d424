@@ -1,0 +1,23 @@
+skills/develop-tokamak-plugin/SKILL.md
+  s_f95b00eea52fe5::t_e21344da54152b 136-169
+GLOSSARY.md
+  s_f95b00eea52fe5::t_e21344da54152b 117-134
+packages/server/HOW_IT_WORKS.md
+  s_f95b00eea52fe5::t_e21344da54152b 100-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2db044ea82da0f22274963df4e4d6f8b9294d424",
+  "prompts": {},
+  "sessions": {
+    "s_f95b00eea52fe5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6ab0049-ff2f-4427-a2fa-13f4006233bf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

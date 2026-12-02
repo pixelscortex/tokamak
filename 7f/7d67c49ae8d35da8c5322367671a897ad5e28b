@@ -1,0 +1,36 @@
+app/src-tauri/tauri.conf.json
+  s_5ae574a305341e::t_2a98a538c9c18e 38-48
+app/src-tauri/src/main.rs
+  s_5ae574a305341e::t_2a98a538c9c18e 10-15
+app/src-tauri/tauri.windows.conf.json
+  s_5ae574a305341e::t_2a98a538c9c18e 3-15
+design/shell.md
+  s_5ae574a305341e::t_2a98a538c9c18e 239-244
+app/src/shell/top-strip.tsx
+  s_5ae574a305341e::t_66dea8d9fc98af 86-91
+  s_5ae574a305341e::t_2a98a538c9c18e 3,15-16,31,74-85,92-98
+app/src-tauri/src/quit.rs
+  s_5ae574a305341e::t_2a98a538c9c18e 160
+.github/workflows/windows-install.yml
+  s_5ae574a305341e::t_3e511923843e84 11-15,22,27,40,42-46
+app/src/shell/icons.ts
+  s_5ae574a305341e::t_2a98a538c9c18e 26-28
+.ci/README.md
+  s_5ae574a305341e::t_3e511923843e84 109-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7f7d67c49ae8d35da8c5322367671a897ad5e28b",
+  "prompts": {},
+  "sessions": {
+    "s_5ae574a305341e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "636e0820-6154-41ec-98eb-13f717a1d3fb",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

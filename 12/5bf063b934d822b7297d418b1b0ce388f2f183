@@ -1,0 +1,21 @@
+.github/workflows/server-image.yml
+  s_f95b00eea52fe5::t_47f1bd884ef2ff 1-55
+wiki/content/docs/hosting.mdx
+  s_f95b00eea52fe5::t_181dd16b8957dc 19-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "125bf063b934d822b7297d418b1b0ce388f2f183",
+  "prompts": {},
+  "sessions": {
+    "s_f95b00eea52fe5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6ab0049-ff2f-4427-a2fa-13f4006233bf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

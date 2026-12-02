@@ -1,0 +1,86 @@
+packages/server/tests/fixtures/runner-routing/src/server/probe.ts
+  s_2ee327f9513f72::t_7ff7c2c375006f 1
+  s_2ee327f9513f72::t_5d8c66b2807df7 32-35
+  s_2ee327f9513f72::t_9215b8cfdc1b3e 36
+e2e/fake-agent/start-runner.ts
+  s_2ee327f9513f72::t_ed2c1a04d12567 63-86
+.ci/check.sh
+  s_2ee327f9513f72::t_b8f079c66eab0d 111
+packages/sdk/README.md
+  s_2ee327f9513f72::t_0cc5ec2fc9b6ae 264-268,359-360
+packages/server/tests/fixtures/desktop-profile/src/server/launch.ts
+  s_2ee327f9513f72::t_7ff7c2c375006f 1-23
+app/src-tauri/permissions/main-window.toml
+  s_2ee327f9513f72::t_b8f079c66eab0d 4-12
+packages/runner/src/desktop.rs
+  s_2ee327f9513f72::t_5837f71d0f8ff3 20
+  s_2ee327f9513f72::t_7a34677cdff055 1-19,21-75
+packages/server/tests/fixtures/desktop-profile/package.json
+  s_2ee327f9513f72::t_7ff7c2c375006f 1-5
+packages/server/PLUGINS.md
+  s_2ee327f9513f72::t_0cc5ec2fc9b6ae 436-442
+app/src-tauri/src/main.rs
+  s_2ee327f9513f72::t_050f336ade3779 34-35
+packages/runner/README.md
+  s_2ee327f9513f72::t_0cc5ec2fc9b6ae 120-133,203-206
+packages/server/tests/fixtures/runner-routing/api.ts
+  s_2ee327f9513f72::t_a8cd540fe9392a 1
+packages/runner/src/main.rs
+  s_2ee327f9513f72::t_2fa8a6aee6800b 111-129,223
+  s_2ee327f9513f72::t_7a34677cdff055 2,16,132-136,140,172-175,216-217,262,266-267,272,281-285
+  s_2ee327f9513f72::t_6ccbbeb4f38edf 148,168,263-265
+packages/server/tests/desktop_runner.rs
+  s_2ee327f9513f72::t_5d8c66b2807df7 1-9,18-19,30-36
+  s_2ee327f9513f72::t_6ccbbeb4f38edf 12-17
+  s_2ee327f9513f72::t_0497b43c6a2763 29
+  s_2ee327f9513f72::t_b8f079c66eab0d 10-11,20-28
+packages/worker/Cargo.toml
+  s_2ee327f9513f72::t_de738e94c68208 9,15
+app/src/host/endpoint.ts
+  s_2ee327f9513f72::t_050f336ade3779 8-23
+packages/runner/src/remote.rs
+  s_2ee327f9513f72::t_6ccbbeb4f38edf 50-51,99-107,122-126,131-139
+  s_2ee327f9513f72::t_5837f71d0f8ff3 10,41,49,52-88,112-121,127-130,140,148,162,171,248,286-292,310-314
+  s_2ee327f9513f72::t_df6d7ac6d94050 89,141
+app/src-tauri/src/runner.rs
+  s_2ee327f9513f72::t_764eb62c7b6cb1 78-83
+  s_2ee327f9513f72::t_2fa8a6aee6800b 74-77,84
+  s_2ee327f9513f72::t_050f336ade3779 3,61-73,85
+  s_2ee327f9513f72::t_4374356a8ed77d 86
+app/src/shell/session.ts
+  s_2ee327f9513f72::t_050f336ade3779 7,34-35,58,89-95,98-100,105,112-115
+packages/server/tests/desktop-runner.mjs
+  s_2ee327f9513f72::t_7ff7c2c375006f 31-37
+  s_2ee327f9513f72::t_b8f079c66eab0d 15,17,19,39-45,52,58-66
+  s_2ee327f9513f72::t_17656900868a3e 73-76,93-103,114-121
+  s_2ee327f9513f72::t_5d8c66b2807df7 1-14,16,18,20-27,29-30,38,46-51,53-57,67-70,78,81-82,85,88-89,124-131
+  s_2ee327f9513f72::t_ed2c1a04d12567 28,71-72,77,79-80,83-84,86-87,90-92,104-113,122-123
+packages/worker/src/runner.rs
+  s_2ee327f9513f72::t_17656900868a3e 359-360,362-364
+  s_2ee327f9513f72::t_de738e94c68208 4,18-19,86-103,107-108,116-125,132-152,193,198-199,244,311,320,335,349,366-367,369-391,503
+  s_2ee327f9513f72::t_ed2c1a04d12567 348,350-358,361,365,368,478-502
+  s_2ee327f9513f72::t_6ccbbeb4f38edf 126-131
+  s_2ee327f9513f72::t_caf270cf5a225c 392,504
+packages/server/tests/fixtures/desktop-profile/plugin.ts
+  s_2ee327f9513f72::t_7ff7c2c375006f 1-7
+app/src/shell/shell.tsx
+  s_2ee327f9513f72::t_050f336ade3779 40
+Cargo.lock
+  s_2ee327f9513f72::t_7bad18fe8a3797 7733
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07628940a3a6fcaa792a3d97fd963b8090605282",
+  "prompts": {},
+  "sessions": {
+    "s_2ee327f9513f72": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d70-22bb-7350-883d-8e67511d73fb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

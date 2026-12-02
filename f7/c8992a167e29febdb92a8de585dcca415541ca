@@ -1,0 +1,100 @@
+packages/build/src/component-parts.ts
+  s_6065be4334bc06::t_210c90e00703cd 10-11
+  s_6065be4334bc06::t_bbcc90d2344890 12-18
+.ci/publish-dev-fixture/plugin.ts
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-3
+packages/build/src/auth-dependencies.ts
+  s_6065be4334bc06::t_193938706d9e0f 1
+.ci/publish-dev.test.ts
+  s_6065be4334bc06::t_93b313cd85042e 1-5,14-19,30-41,55
+  s_6065be4334bc06::t_210c90e00703cd 6-13,20-29,42-54
+packages/build/README.md
+  s_6065be4334bc06::t_210c90e00703cd 11-25
+packages/build/src/client-surface.ts
+  s_6065be4334bc06::t_dab8365b5481c7 1
+packages/build/package.json
+  s_6065be4334bc06::t_210c90e00703cd 11-13,40-43
+  s_6065be4334bc06::t_9db4a740b9aecd 3-10,14-32,60-71
+packages/sdk/build-internals.ts
+  s_6065be4334bc06::t_193938706d9e0f 1
+  s_6065be4334bc06::t_210c90e00703cd 3-14,18-23
+  s_6065be4334bc06::t_dab8365b5481c7 2,15-17,24-25
+packages/build/src/plugin-boundary.ts
+  s_6065be4334bc06::t_193938706d9e0f 1-2
+.ci/publish-dev-fixture/src/server/tsconfig.json
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-4
+.ci/README.md
+  s_6065be4334bc06::t_69d862b028d600 106-135
+.ci/publish-dev-fixture/vite.config.ts
+  s_6065be4334bc06::t_0b8dd47ca09249 1-4
+packages/build/src/ui-build-config.ts
+  s_6065be4334bc06::t_dab8365b5481c7 1
+packages/ui/package.json
+  s_6065be4334bc06::t_210c90e00703cd 55-57
+  s_6065be4334bc06::t_9db4a740b9aecd 3-45,58,75-82
+packages/build/src/window-test-config.ts
+  s_6065be4334bc06::t_dab8365b5481c7 1
+packages/sdk/server-build-internals.ts
+  s_6065be4334bc06::t_193938706d9e0f 1-11
+packages/build/src/contributions.ts
+  s_6065be4334bc06::t_210c90e00703cd 2,5-6,8-9
+  s_6065be4334bc06::t_193938706d9e0f 10
+packages/build/src/vite.ts
+  s_6065be4334bc06::t_210c90e00703cd 3-6,8
+  s_6065be4334bc06::t_193938706d9e0f 1,13
+  s_6065be4334bc06::t_0b8dd47ca09249 20,151
+  s_6065be4334bc06::t_4ed475feb009b6 14-19
+packages/build/src/build.ts
+  s_6065be4334bc06::t_9db4a740b9aecd 1
+.ci/publish-dev.mjs
+  s_6065be4334bc06::t_93b313cd85042e 1,12-42,45-89,93-111
+  s_6065be4334bc06::t_210c90e00703cd 2-11,43-44,90-92
+.ci/publish-dev-smoke.mjs
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-26,29-36,39-44,47-50
+  s_6065be4334bc06::t_210c90e00703cd 37-38,45-46
+  s_6065be4334bc06::t_e50cea59febe2f 27-28
+.ci/check.sh
+  s_6065be4334bc06::t_210c90e00703cd 84
+.ci/publish-dev-fixture/src/server/hello.ts
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-3
+packages/sdk/package.json
+  s_6065be4334bc06::t_193938706d9e0f 23,64
+  s_6065be4334bc06::t_9db4a740b9aecd 3-22,24-47,62-63,65,82,84,92-97
+  s_6065be4334bc06::t_210c90e00703cd 66-72,83
+.github/workflows/publish-dev.yml
+  s_6065be4334bc06::t_69d862b028d600 1-38,40,47-127
+  s_6065be4334bc06::t_193938706d9e0f 39,41-46
+.ci/publish-dev-fixture/src/client/api.tsx
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-17
+.ci/publish-dev-fixture/src/client/tsconfig.json
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-4
+packages/build/src/exports.ts
+  s_6065be4334bc06::t_210c90e00703cd 2,4,8-9
+packages/build/src/window-state.ts
+  s_6065be4334bc06::t_dab8365b5481c7 1
+packages/runtime/package.json
+  s_6065be4334bc06::t_9db4a740b9aecd 3-15,25
+  s_6065be4334bc06::t_210c90e00703cd 22-24
+.ci/publish-dev-fixture/src/client/styles.css
+  s_6065be4334bc06::t_33dc96b8f8d54d 1-3
+packages/build/src/descriptor.ts
+  s_6065be4334bc06::t_0b8dd47ca09249 4
+bun.lock
+  s_6065be4334bc06::t_493116be3d004c 46-49,67-74,78,91-94,103,105,109,111,116,134-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f7c8992a167e29febdb92a8de585dcca415541ca",
+  "prompts": {},
+  "sessions": {
+    "s_6065be4334bc06": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a228e9-0206-7f61-8b15-38fe7d688081",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+packages/runner/tests/windows-runtime.mjs
+  s_6dd412d914dabe::t_cd4c56c45b042a 22,24-25
+e2e/fake-agent/harness.mjs
+  s_6dd412d914dabe::t_cd4c56c45b042a 55-64
+packages/runner/tests/support/scratch.mjs
+  s_6dd412d914dabe::t_cd4c56c45b042a 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "11b6e29fec58ce6d1b0e9d20cfba50eb12619271",
+  "prompts": {},
+  "sessions": {
+    "s_6dd412d914dabe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d80-360e-7433-b6a4-4405c424088d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+skills/tokamak-design/SKILL.md
+  s_f6e9cd81499971::t_8105e6c0f715c7 25-27
+  s_f6e9cd81499971::t_f0a4e8742585f0 92-221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9859c7f584f759679f60cc6f2dbbdce03a732fff",
+  "prompts": {},
+  "sessions": {
+    "s_f6e9cd81499971": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "16927ea6-3b0f-40e9-b9a2-8bcfdfeb770a",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

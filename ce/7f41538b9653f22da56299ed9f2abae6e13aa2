@@ -1,0 +1,70 @@
+app/src/shell/session.ts
+  s_d0676baceb4148::t_484a832086d069 66,98,107,109-112,144
+  s_d0676baceb4148::t_7011400048c421 52-57,74-80,95-97,100-106,108,113-116,131,134,136,146-148,155-164,166-167
+  s_d0676baceb4148::t_fbe0d8206077da 99
+app/src/host/endpoint.ts
+  s_d0676baceb4148::t_7011400048c421 19-20
+packages/worker/src/runner.rs
+  s_2ee327f9513f72::t_de738e94c68208 87,100-107,146-150,154,159-161,163,181-182
+  s_d0676baceb4148::t_4c985c264ebc19 165-174,178-179,394,400-414
+  s_2ee327f9513f72::t_ed2c1a04d12567 546-547
+  s_d0676baceb4148::t_a736db9827c064 180,551-565
+  s_d0676baceb4148::t_8b0c571806782c 18,164,175-177,183,415-417,548-550
+packages/server/tests/fixtures/runner-routing/src/server/probe.ts
+  s_d0676baceb4148::t_e6f20dbd204bbf 37-38
+app/src-tauri/src/runner.rs
+  s_d0676baceb4148::t_a736db9827c064 72,88-89,91-93,103-104,107,163-193
+  s_2ee327f9513f72::t_764eb62c7b6cb1 116-117,122
+  s_2ee327f9513f72::t_050f336ade3779 3,65-67,100
+  s_2ee327f9513f72::t_2fa8a6aee6800b 115
+  s_d0676baceb4148::t_72a6641fdf1518 69-71,73-87,90,94-99,101-102,105-106,108,194
+packages/runner/README.md
+  s_d0676baceb4148::t_7e7e450c9dd529 124-127,130-134,207-208
+packages/runner/src/desktop.rs
+  s_2ee327f9513f72::t_7a34677cdff055 43,49-55
+packages/server/tests/desktop-runner.mjs
+  s_d0676baceb4148::t_5cbc3e4383f292 153-158
+  s_d0676baceb4148::t_e6f20dbd204bbf 9,50,59-68,73-77,86-101,109-110,117-119,121-122,124-128,132-146,148-152,160-163,170-171
+packages/sdk/README.md
+  s_d0676baceb4148::t_7e7e450c9dd529 266-270
+packages/runner/src/remote.rs
+  s_2ee327f9513f72::t_6ccbbeb4f38edf 105,137
+  s_2ee327f9513f72::t_5837f71d0f8ff3 116,148,170,247,255,288-290
+  s_d0676baceb4148::t_9928a5bb9b0174 319-321
+app/tests/switching.test.ts
+  s_d0676baceb4148::t_484a832086d069 6-12,40,43,58-59,132-192
+e2e/fake-agent/start-runner.ts
+  s_d0676baceb4148::t_e6f20dbd204bbf 15,22,28,31,36-41,45,50,64,76,91
+packages/server/tests/fixtures/runner-routing/api.ts
+  s_d0676baceb4148::t_e6f20dbd204bbf 1
+packages/runtime/js/local.ts
+  s_d0676baceb4148::t_dac68bfcd4a649 95,174,196
+  s_d0676baceb4148::t_7011400048c421 152-153,175-192,206,210-214
+  s_d0676baceb4148::t_034dcf9b429eb5 215-216
+e2e/fake-agent/harness.mjs
+  s_d0676baceb4148::t_e6f20dbd204bbf 69,81-82,116-122,137,179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ce7f41538b9653f22da56299ed9f2abae6e13aa2",
+  "prompts": {},
+  "sessions": {
+    "s_2ee327f9513f72": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d70-22bb-7350-883d-8e67511d73fb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    },
+    "s_d0676baceb4148": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d88-39a8-7cd3-86af-18b21788617f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
