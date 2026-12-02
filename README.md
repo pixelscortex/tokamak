@@ -86,8 +86,10 @@ desktop pre-release or build an unsigned macOS app and standalone Server archive
 
 ## Install the dev build
 
-Open the [desktop dev pre-release](https://github.com/pixelscortex/tokamaq/releases/tag/desktop-v0.1.0-dev.1).
-The downloads are unsigned.
+Open the [releases page](https://github.com/pixelscortex/tokamaq/releases) and take
+the newest `desktop-v0.1.0-dev.N` pre-release (the highest N; releases named
+`v0.1.0-dev.N` without `desktop-` are the npm packages). On Windows use
+`desktop-v0.1.0-dev.7` or later. The downloads are unsigned.
 
 - **Windows (x64):** Download and run `Tokamaq_0.1.0_x64-setup.exe`. If SmartScreen
   appears, verify that the file came from the release above, then choose **More
@@ -96,6 +98,12 @@ The downloads are unsigned.
   and move `Tokamaq.app` to Applications. If Gatekeeper blocks it, open
   **System Settings → Privacy & Security → Open Anyway** after trying to open
   the app once. Confirm that you want to open it.
+
+After joining a server on the desktop app, open **Settings → Plugins → On this
+machine** and choose **Install on this machine**. Agents run a server's plugins
+with this computer's own builds, and signing in does not install them. Do the
+same again after the server's plugins are updated; the app shows a notice when
+this computer's builds no longer match.
 
 To join a server, open the server switcher at the top of the sidebar, choose
 **Add server…**, and paste the invite link from your server operator. Follow the
