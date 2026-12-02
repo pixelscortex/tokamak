@@ -21,4 +21,5 @@ export * as Resizable from "./resizable.tsx";
 export * as RowList from "./row-list.tsx";
 export * as Select from "./select.tsx";
 export * as Tabs from "./tabs.tsx";
+export * as Toast from "./toast.tsx";
 export * as Tooltip from "./tooltip.tsx";

@@ -11,6 +11,7 @@ import {
   normalizeRepo,
 } from "../host/plugin-releases";
 import type { InstalledPlugin } from "./installed";
+import { ownPluginEdit } from "./plugin-edits";
 import { Outcome } from "./plugin-outcome";
 
 /*
@@ -103,10 +104,9 @@ export function createInstaller(endpoint: Endpoint, changed: () => void) {
     setOutcome(undefined);
     try {
       // Install the release that was shown, not whatever "latest" is by now.
-      const result = await installPlugins(
-        endpoint,
-        { repo: current.repo, tag: current.release.release, plugins: ids },
-        closed.signal,
+      const source = { repo: current.repo, release: current.release.release };
+      const result = await ownPluginEdit(endpoint, { source, ids }, () =>
+        installPlugins(endpoint, { repo: source.repo, tag: source.release, plugins: ids }, closed.signal),
       );
       if (closed.signal.aborted) return;
       setOutcome(result);

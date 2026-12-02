@@ -2,7 +2,7 @@ import { createEffect, createSignal, onCleanup, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Outlet, type AnyRouter } from "@tanstack/solid-router";
 import { RegionProvider, ShortcutContext, usePageTitleValue, useRegionFilled } from "@tokamaq/sdk/client";
-import { Button, icons } from "@tokamaq/ui";
+import { Button, Toast, icons } from "@tokamaq/ui";
 import { nameFromHost } from "../host/invite";
 import { checkAccess, reach } from "../host/reach";
 import { createServers, defaultServers, type Servers } from "../host/servers";
@@ -14,6 +14,7 @@ import { createNavigation } from "./navigation";
 import { shellPageList, shellPages } from "./pages";
 import { createSession, type Session } from "./session";
 import { createShortcuts, shortcutName } from "./shortcuts";
+import { PluginNotices } from "./plugin-notices";
 import { QuitDialog } from "./quit";
 import { SignInDialog } from "./sign-in";
 import { createTheme } from "./theme";
@@ -71,6 +72,8 @@ function Body(props: ShellProps): JSX.Element {
         </Show>
         <SignInDialog />
         <QuitDialog />
+        <Toast.Region />
+        <PluginNotices />
       </ShortcutContext>
     </ShellContext>
   );

@@ -4,6 +4,7 @@ import { Button, Dialog } from "@tokamaq/ui";
 import type { Endpoint } from "../host/endpoint";
 import { type BatchOutcome, type InstallResult, removePlugins } from "../host/plugin-releases";
 import type { LoadedPlugin } from "./installed";
+import { ownPluginEdit } from "./plugin-edits";
 
 const resultLabel: Record<InstallResult["status"], string> = {
   installed: "Installed",
@@ -79,7 +80,10 @@ export function RemoveDialog(props: {
     setProblem(undefined);
     setOutcome(undefined);
     try {
-      const result = await removePlugins(props.endpoint, [props.plugin.id], controller.signal);
+      const ids = [props.plugin.id];
+      const result = await ownPluginEdit(props.endpoint, { ids }, () =>
+        removePlugins(props.endpoint, ids, controller.signal),
+      );
       if (controller.signal.aborted) return;
       if (result.ok) {
         props.removed();

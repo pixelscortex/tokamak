@@ -40,6 +40,7 @@
     "src/tabs.tsx",
     "src/textarea.tsx",
     "src/theme.css",
+    "src/toast.tsx",
     "src/tooltip.tsx",
     "tests/setup.ts"
   ],
