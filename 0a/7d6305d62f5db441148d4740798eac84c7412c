@@ -1,0 +1,86 @@
+packages/sdk/tests/send-file.test.mjs
+  s_3d99b2027c2370::t_a35545e653639c 1-186
+packages/server/src/host/storage_operations.rs
+  s_3d99b2027c2370::t_a35545e653639c 4,100,140-146
+packages/server/tests/helpers/storage_plugins.rs
+  s_3d99b2027c2370::t_a35545e653639c 1-144
+packages/server/tests/storage-upload-driver.mjs
+  s_3d99b2027c2370::t_a35545e653639c 1-25
+packages/sdk/src/index.ts
+  s_3d99b2027c2370::t_a35545e653639c 125
+packages/server/tests/fixtures/storage_plugins/actions.ts
+  s_3d99b2027c2370::t_a35545e653639c 1-107
+packages/server/src/storage/uploads.rs
+  s_3d99b2027c2370::t_2c0af327cca399 1,67
+  s_3d99b2027c2370::t_a35545e653639c 2-66,68-91
+packages/server/Cargo.toml
+  s_3d99b2027c2370::t_a35545e653639c 29
+packages/server/src/storage/mod.rs
+  s_3d99b2027c2370::t_a35545e653639c 4-5,151-164,245-274
+app/src/plugins/views.tsx
+  s_3d99b2027c2370::t_a35545e653639c 19,67
+packages/server/tests/storage_plugins.rs
+  s_3d99b2027c2370::t_a35545e653639c 1-4,6-9,42
+packages/server/src/actions/http.rs
+  s_3d99b2027c2370::t_a35545e653639c 21-27
+packages/server/src/actions/storage.rs
+  s_3d99b2027c2370::t_5fef0499826819 1,10,24-26,29,31,54-57,64-65,81-82,104,125,171,177,202,215-217,364-365,368-369,381-382,387
+  s_3d99b2027c2370::t_a35545e653639c 2-9,11-23,27-28,30,32-53,58-63,66-77,79-80,83-102,105-124,126-170,172-176,178-201,203-214,218-339,341-363,366-367,370-371,373-380,383-386
+  s_3d99b2027c2370::t_b4020285780cf8 78,103,340,372
+packages/sdk/src/http-action.ts
+  s_3d99b2027c2370::t_a35545e653639c 3,11-14,47
+packages/sdk/src/host.ts
+  s_3d99b2027c2370::t_a35545e653639c 77-84
+packages/sdk/README.md
+  s_3d99b2027c2370::t_a35545e653639c 68-121
+packages/server/src/actions.rs
+  s_3d99b2027c2370::t_19c46b5cdef1b6 627,665-683
+  s_3d99b2027c2370::t_a35545e653639c 32
+  s_3d99b2027c2370::t_2bcf2c382054bf 684-685
+packages/sdk/send-file.ts
+  s_3d99b2027c2370::t_a35545e653639c 1-175
+packages/server/PLUGINS.md
+  s_3d99b2027c2370::t_a35545e653639c 270-295,300-301
+packages/server/src/service/storage.rs
+  s_3d99b2027c2370::t_2c0af327cca399 3-4,18,187-197,202,204-205
+  s_3d99b2027c2370::t_a35545e653639c 2,5-9,11-12,19,28-37,67-70,120,127,131-153,211-218,251-261,266,279-303,321-338
+packages/server/src/actions/caller_storage.rs
+  s_3d99b2027c2370::t_2c0af327cca399 5,56,111-117,137
+packages/sdk/src/storage.ts
+  s_3d99b2027c2370::t_a35545e653639c 21-30,34-85,87-88,96,99-110,114-193
+packages/server/src/service/startup.rs
+  s_3d99b2027c2370::t_a35545e653639c 243,246,251,254
+packages/server/src/storage/records.rs
+  s_3d99b2027c2370::t_a35545e653639c 129-158,182-187,190-194,201,346,349-350,352-356,366-367
+  s_3d99b2027c2370::t_2c0af327cca399 347-348,351
+packages/server/src/storage/http.rs
+  s_3d99b2027c2370::t_a35545e653639c 2,16,186,213-217
+packages/server/tests/storage_actions.rs
+  s_3d99b2027c2370::t_a35545e653639c 1-256
+packages/sdk/client.tsx
+  s_3d99b2027c2370::t_a35545e653639c 41
+packages/sdk/src/functions.ts
+  s_3d99b2027c2370::t_2c0af327cca399 313-314
+  s_3d99b2027c2370::t_366bcac80c218d 311,362
+  s_3d99b2027c2370::t_a35545e653639c 8,182,461
+  s_3d99b2027c2370::t_1bce5001edd732 315-317
+  s_3d99b2027c2370::t_98500d3be54af2 368
+Cargo.lock
+  s_3d99b2027c2370::t_14548e5866f5a0 6124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a7d6305d62f5db441148d4740798eac84c7412c",
+  "prompts": {},
+  "sessions": {
+    "s_3d99b2027c2370": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a223d9-e7cb-78b3-998c-7a702ccae382",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

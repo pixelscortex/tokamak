@@ -1,0 +1,23 @@
+packages/ui/src/dialog.tsx
+  s_d0676baceb4148::t_5c3941e676a65f 55,67-68
+packages/ui/src/menu.tsx
+  s_d0676baceb4148::t_8954e6d86c0ad3 26
+packages/ui/src/tooltip.tsx
+  s_d0676baceb4148::t_771cb6d6f23c27 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c390478f9b3f1835b7546e80693148a080f964cb",
+  "prompts": {},
+  "sessions": {
+    "s_d0676baceb4148": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d88-39a8-7cd3-86af-18b21788617f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,73 @@
+packages/server/src/service/server.rs
+  s_a4fe9fc36ed4ca::t_925a9fe6237b3e 49-51,61-69
+  s_a4fe9fc36ed4ca::t_c9e81db56d4cd6 46-48,52-60,70-72
+packages/server/src/plugins/mod.rs
+  s_a4fe9fc36ed4ca::t_dc7bcb9084cae9 28-29
+  s_a4fe9fc36ed4ca::t_c9e81db56d4cd6 31
+  s_a4fe9fc36ed4ca::t_925a9fe6237b3e 100-101
+packages/server/src/service/startup.rs
+  s_a4fe9fc36ed4ca::t_c9e81db56d4cd6 263
+packages/server/src/plugins/install.rs
+  s_a4fe9fc36ed4ca::t_925a9fe6237b3e 60-61,80-82,93-97,101-102,105-107,129-131,142-149,154-157,160-163,167-170,178-180,182-183,192-193,195-196,198-201,203-205,239-246,265-266,277-281
+  s_a4fe9fc36ed4ca::t_dc7bcb9084cae9 1-59,62-79,83-92,98-100,103-104,108-128,132-141,150-153,158-159,164-166,171-177,181,184-191,194,197,202,206-238,247-264,267-276,282-293
+packages/server/src/plugins/loading.rs
+  s_a4fe9fc36ed4ca::t_dc7bcb9084cae9 79
+  s_a4fe9fc36ed4ca::t_925a9fe6237b3e 81,104
+packages/server/PLUGINS.md
+  s_a4fe9fc36ed4ca::t_cd57b025f446ad 30-108,168-170,179-181,441-444
+  s_a4fe9fc36ed4ca::t_56aba681a44169 445
+wiki/content/docs/hosting.mdx
+  s_a4fe9fc36ed4ca::t_cd57b025f446ad 82,93-114
+  s_a4fe9fc36ed4ca::t_25e054d6fe1bc0 14
+packages/server/src/plugins/release.rs
+  s_a4fe9fc36ed4ca::t_cd57b025f446ad 317
+  s_a4fe9fc36ed4ca::t_ed0df7ef3e08f5 1-48,53-55,60-82,84-113,117-131,133-148,152-166,171-179,184-189,193,198-200,213-220,225-239,245-249,255-258,267-268,274-277,283,293-296,304-305,310-316,318-325,330-332,336-352,356-357,359-364,366-381,385-393,397-402,405-410,423-425,429-431
+  s_a4fe9fc36ed4ca::t_925a9fe6237b3e 49-52,56-59,83,114-116,132,149-151,167-170,180-183,190-192,194-197,201-212,221-224,240-244,250-254,259-266,269-273,278-282,284-292,297-303,306-309,326-329,333-335,353-355,382-384,394-396,403-404,412-414,416-422,426-428
+  s_a4fe9fc36ed4ca::t_dc7bcb9084cae9 365,411,415
+  s_a4fe9fc36ed4ca::t_17733618feffea 358
+packages/server/src/service/plugin_control.rs
+  s_a4fe9fc36ed4ca::t_925a9fe6237b3e 114-118,193-196,198-200,234-235,255-269
+  s_a4fe9fc36ed4ca::t_c9e81db56d4cd6 2,119-122,189-192,197,201-225,233,236,240-241,253-254,270-272,290
+packages/server/src/websocket.rs
+  s_a4fe9fc36ed4ca::t_c3f6803b64930f 482,528-531,546
+  s_a4fe9fc36ed4ca::t_925a9fe6237b3e 46,75,246,457,460-462,481,483-485,512-520,527,532-535,538-541,545,547-550,564-576,606,609-611
+  s_a4fe9fc36ed4ca::t_cd57b025f446ad 369
+packages/runner/README.md
+  s_a4fe9fc36ed4ca::t_25e054d6fe1bc0 107-108
+packages/server/src/service/mod.rs
+  s_a4fe9fc36ed4ca::t_c9e81db56d4cd6 223-227
+packages/server/src/main.rs
+  s_a4fe9fc36ed4ca::t_c3f6803b64930f 71-94,101-102,115-132,134-140,216-221,237-248,264
+  s_a4fe9fc36ed4ca::t_239662a1f82abd 133
+packages/server/src/websocket/plugin_releases.rs
+  s_a4fe9fc36ed4ca::t_c3f6803b64930f 1,99,184,188,192,198,212,284,286-289
+  s_a4fe9fc36ed4ca::t_925a9fe6237b3e 2-98,100-177,179-183,193-197,199-211,213-283,285,290
+  s_a4fe9fc36ed4ca::t_25e054d6fe1bc0 178,185-187,189-191
+packages/server/src/plugins/catalog.rs
+  s_a4fe9fc36ed4ca::t_dc7bcb9084cae9 1,25-26,33,44,50,53,107-108,115,165-171,235-237,247-254,287,322,390,449
+  s_a4fe9fc36ed4ca::t_925a9fe6237b3e 13-19,70-72
+packages/server/tests/plugin_releases.rs
+  s_a4fe9fc36ed4ca::t_a1e8c19e728208 39-165,169-557,563,579-580,610,620,626,656,665-666,671,684,690-691,705,723
+  s_a4fe9fc36ed4ca::t_25e054d6fe1bc0 641-643
+  s_a4fe9fc36ed4ca::t_0b0f1aea0d6ec9 1-38,166-168,558-562,564-578,581-609,611-619,621-625,627-640,644-655,657-664,667-670,672-683,685-689,692-704,706-722,724-731
+Cargo.lock
+  s_a4fe9fc36ed4ca::t_d0a999f49ca1a2 1868-1877,6132,6154,7316-7325
+packages/server/Cargo.toml
+  s_a4fe9fc36ed4ca::t_feef21919f3ebf 25-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "307d0c8932f2c4b3f01326266c795872bcbc1689",
+  "prompts": {},
+  "sessions": {
+    "s_a4fe9fc36ed4ca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d22-67e4-7610-95bb-5cd76a4a0603",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

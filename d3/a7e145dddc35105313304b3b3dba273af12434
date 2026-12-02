@@ -1,0 +1,19 @@
+.github/workflows/windows-install.yml
+  s_265786c7d9e278::t_153299cdc0a0ec 1,6,10-21,24-25,31-62,66-71,76,78-84,87-120,122-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d3a7e145dddc35105313304b3b3dba273af12434",
+  "prompts": {},
+  "sessions": {
+    "s_265786c7d9e278": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22e68-44bf-7ee3-9fe0-f31cafafce42",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

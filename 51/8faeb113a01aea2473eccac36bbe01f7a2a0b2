@@ -1,0 +1,23 @@
+plugins/codex/tests/check-replay-privacy.mjs
+  s_13922ebd3d9eea::t_0a859783d56c3f 13,62-63,66
+plugins/codex/src/server/info.ts
+  s_13922ebd3d9eea::t_0a859783d56c3f 64-65
+plugins/codex/src/server/turn.ts
+  s_13922ebd3d9eea::t_0a859783d56c3f 36-38,41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "518faeb113a01aea2473eccac36bbe01f7a2a0b2",
+  "prompts": {},
+  "sessions": {
+    "s_13922ebd3d9eea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20147-e4dd-7201-ac9f-8107fdd61563",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

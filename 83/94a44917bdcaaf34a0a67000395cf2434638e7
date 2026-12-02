@@ -1,0 +1,23 @@
+LICENSE
+  s_1022f04268a01a::t_eedce017d20b2b 1-21
+THIRD-PARTY-NOTICES.md
+  s_1022f04268a01a::t_b69614768fc4f5 1-33
+README.md
+  s_1022f04268a01a::t_5a00ed9496cfac 120-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8394a44917bdcaaf34a0a67000395cf2434638e7",
+  "prompts": {},
+  "sessions": {
+    "s_1022f04268a01a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5859eba7-ed81-4814-a4f8-f0ad6fb72b89",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

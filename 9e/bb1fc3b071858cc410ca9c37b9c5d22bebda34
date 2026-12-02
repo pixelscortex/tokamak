@@ -1,0 +1,37 @@
+.github/workflows/publish-dev.yml
+  s_f95b00eea52fe5::t_63e54bfd91173f 7,25,27,33-35,37-40,42-45,47-55,57,60-63
+.ci/README.md
+  s_f95b00eea52fe5::t_e8841b61b7443d 109-114,116-117,120,128
+.ci/publish-dev-smoke.mjs
+  s_f95b00eea52fe5::t_f48f53d033f892 1-2,4,6,8-9,13,16-23,25,30,34-38,40
+bun.lock
+  s_f95b00eea52fe5::t_6c5b9847920e48 67,87-89
+packages/build/LICENSE
+  s_f95b00eea52fe5::t_ec3d0414dbe334 1-21
+packages/build/package.json
+  s_f95b00eea52fe5::t_6a02b8503e9d9b 61
+packages/runtime/LICENSE
+  s_f95b00eea52fe5::t_880b1eefea13bc 1-21
+packages/runtime/package.json
+  s_f95b00eea52fe5::t_256efd3c7d7e33 33-35
+packages/sdk/LICENSE
+  s_f95b00eea52fe5::t_b11985ce838dff 1-21
+packages/ui/LICENSE
+  s_f95b00eea52fe5::t_24a90b2305f855 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9ebb1fc3b071858cc410ca9c37b9c5d22bebda34",
+  "prompts": {},
+  "sessions": {
+    "s_f95b00eea52fe5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6ab0049-ff2f-4427-a2fa-13f4006233bf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

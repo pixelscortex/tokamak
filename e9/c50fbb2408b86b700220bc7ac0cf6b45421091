@@ -1,0 +1,32 @@
+packages/runner/tests/fixtures/windows-runtime/src/server/run.ts
+  s_6dd412d914dabe::t_eb3a041913eb88 12
+  s_6dd412d914dabe::t_c7609c23550051 26-27,31-32,42-45,57-58,83-84,89-90
+packages/worker/src/discovery.rs
+  s_6dd412d914dabe::t_eb3a041913eb88 9
+.github/workflows/ci.yml
+  s_6dd412d914dabe::t_eb3a041913eb88 148-149,163-169
+packages/runner/src/local/quickjs.rs
+  s_6dd412d914dabe::t_eb3a041913eb88 724,726-734,736
+README.md
+  s_6dd412d914dabe::t_964a0bee073370 106
+packages/runner/tests/support/scratch.mjs
+  s_6dd412d914dabe::t_9c9ee574c53990 9-12
+packages/runner/tests/windows-runtime.mjs
+  s_6dd412d914dabe::t_d7d33538c345aa 10-16,47-60,67-73,86-91,103-107,114-121,124-127,137-138,143-147,160-162,165-167,172-174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e9c50fbb2408b86b700220bc7ac0cf6b45421091",
+  "prompts": {},
+  "sessions": {
+    "s_6dd412d914dabe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d80-360e-7433-b6a4-4405c424088d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

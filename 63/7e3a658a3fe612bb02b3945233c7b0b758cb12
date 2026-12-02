@@ -1,0 +1,23 @@
+app/src/shell/plugin-notices.tsx
+  s_5ae574a305341e::t_aa8d43c3436ae6 109,187-202
+app/tests/plugin-notices.test.tsx
+  s_5ae574a305341e::t_e983cdb00d8143 104-115
+design/shell.md
+  s_5ae574a305341e::t_6ca78e96f110a9 143-148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "637e3a658a3fe612bb02b3945233c7b0b758cb12",
+  "prompts": {},
+  "sessions": {
+    "s_5ae574a305341e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "636e0820-6154-41ec-98eb-13f717a1d3fb",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

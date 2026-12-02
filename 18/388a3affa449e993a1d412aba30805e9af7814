@@ -1,0 +1,26 @@
+.github/workflows/windows-live.yml
+  s_265786c7d9e278::t_175caf3533d0d9 1-141
+e2e/fake-agent/start-runner.ts
+  s_265786c7d9e278::t_958543a03b8d08 16,23,30
+.ci/README.md
+  s_265786c7d9e278::t_175caf3533d0d9 143-164
+packages/runner/tests/live-check.mjs
+  s_265786c7d9e278::t_175caf3533d0d9 36-39,82-86,89-92,100-101,105-111,122,125-126,135-142,144-147,150-171,173-184,186,188-191,196-209,215-219,222-226,229-231,235-238,241-245,248,256-259,261-264,269-271,292-294
+  s_265786c7d9e278::t_958543a03b8d08 1-35,40-81,87-88,93-99,102-104,112-121,123-124,127-134,143,148-149,172,185,187,192-195,210-214,220-221,227-228,232-234,239-240,246-247,249-255,260,265-268,272-291,295-323
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "18388a3affa449e993a1d412aba30805e9af7814",
+  "prompts": {},
+  "sessions": {
+    "s_265786c7d9e278": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22e68-44bf-7ee3-9fe0-f31cafafce42",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

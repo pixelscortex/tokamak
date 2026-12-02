@@ -1,0 +1,58 @@
+.github/workflows/ci.yml
+  s_5ae574a305341e::t_df1bd21d367e8c 29,42,65,84,114,185,187
+.github/workflows/windows-live.yml
+  s_5ae574a305341e::t_df1bd21d367e8c 36,155
+.github/workflows/release.yml
+  s_5ae574a305341e::t_df1bd21d367e8c 17
+.ci/README.md
+  s_5ae574a305341e::t_0d26662d3f4a16 3-6
+  s_c138e9b13f5c9e::t_26749a9fd4d401 60-61,63-67,71-74
+  s_c138e9b13f5c9e::t_70c7f069dcae6c 75
+packages/worker/src/discovery.rs
+  s_c138e9b13f5c9e::t_715f777009fd44 3,31-90
+  s_c138e9b13f5c9e::t_ca26c9b2b06ef5 91-110
+packages/worker/src/windows_command.rs
+  s_c138e9b13f5c9e::t_536fa1b3415a7e 1-247
+  s_c138e9b13f5c9e::t_e838dcd6abf705 248-292
+packages/worker/Cargo.toml
+  s_c138e9b13f5c9e::t_f161509f1e5470 9,24,29-30
+packages/runner/src/local/quickjs.rs
+  s_c138e9b13f5c9e::t_5b5cafc870c63e 266-267
+packages/host/README.md
+  s_c138e9b13f5c9e::t_240dd7984b1487 94-105
+packages/runner/tests/windows-runtime.mjs
+  s_c138e9b13f5c9e::t_76f75f87b61784 82-125,130-132,183-195
+packages/runner/tests/fixtures/windows-runtime/src/server/run.ts
+  s_c138e9b13f5c9e::t_1e1e1e1fdac744 16,25-30,32-36,82
+  s_c138e9b13f5c9e::t_740913eabdf82f 31
+packages/worker/src/lib.rs
+  s_c138e9b13f5c9e::t_2226badd0e40ad 15-16,23,161-166
+packages/worker/src/windows.rs
+  s_c138e9b13f5c9e::t_c05c65cd34256c 45-54,75-82,123,160-171,244-248,254-299,303-321,323-343,345-352,359-378
+Cargo.lock
+  s_c138e9b13f5c9e::t_54f2237d860a5f 7735
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8a2a22a8ba4c6783a0b22724227bc359171fefef",
+  "prompts": {},
+  "sessions": {
+    "s_5ae574a305341e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "636e0820-6154-41ec-98eb-13f717a1d3fb",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    },
+    "s_c138e9b13f5c9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a233eb-1823-7401-b9fe-0934e8da2a90",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

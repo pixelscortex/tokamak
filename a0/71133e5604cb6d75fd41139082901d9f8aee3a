@@ -1,0 +1,23 @@
+packages/host/tests/action-builtins.js
+  s_5ae574a305341e::t_fd0189b9929f7e 3,15-16
+packages/host/tests/actions.rs
+  s_5ae574a305341e::t_fd0189b9929f7e 103-107
+packages/host/src/path.js
+  s_5ae574a305341e::t_fd0189b9929f7e 7-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a071133e5604cb6d75fd41139082901d9f8aee3a",
+  "prompts": {},
+  "sessions": {
+    "s_5ae574a305341e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "636e0820-6154-41ec-98eb-13f717a1d3fb",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

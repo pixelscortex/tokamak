@@ -1,0 +1,19 @@
+GLOSSARY.md
+  s_1d7ba1ecc7a4e2::t_71b9ae5a90c403 93-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "465b87bcd3dee27143d27af0dcd49bca0a79b960",
+  "prompts": {},
+  "sessions": {
+    "s_1d7ba1ecc7a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d83e282b-c690-4f49-8fac-212a44028aae",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+packages/runner/tests/fixtures/windows-runtime/src/server/run.ts
+  s_6dd412d914dabe::t_acb07b4ca97c8e 54-58
+packages/runner/src/local/quickjs.rs
+  s_6dd412d914dabe::t_acb07b4ca97c8e 259-262,265
+packages/runner/Cargo.toml
+  s_6dd412d914dabe::t_acb07b4ca97c8e 34-36
+packages/runner/tests/windows-runtime.mjs
+  s_6dd412d914dabe::t_acb07b4ca97c8e 142
+Cargo.lock
+  s_6dd412d914dabe::t_25785ad84143f0 7713
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c460c69a65b33265a628ebf0268e33e2bc2695ec",
+  "prompts": {},
+  "sessions": {
+    "s_6dd412d914dabe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d80-360e-7433-b6a4-4405c424088d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

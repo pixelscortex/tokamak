@@ -1,0 +1,23 @@
+packages/server/src/service/startup.rs
+  s_f95b00eea52fe5::t_7086bb03875fcc 243-248
+packages/server/src/storage/records.rs
+  s_f95b00eea52fe5::t_7086bb03875fcc 91-94,98-104
+packages/server/src/storage/mod.rs
+  s_f95b00eea52fe5::t_708a299fe96d78 228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "50f3665f24e5eb5d7566943d8f39c36eec6902e5",
+  "prompts": {},
+  "sessions": {
+    "s_f95b00eea52fe5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6ab0049-ff2f-4427-a2fa-13f4006233bf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

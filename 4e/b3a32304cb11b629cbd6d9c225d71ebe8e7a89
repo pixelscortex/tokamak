@@ -1,0 +1,21 @@
+packages/build/tests/components.test.mjs
+  s_f95b00eea52fe5::t_f3b875291b2e24 516
+packages/build/tests/window-state.test.mjs
+  s_f95b00eea52fe5::t_af7f0dacdf1fc3 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4eb3a32304cb11b629cbd6d9c225d71ebe8e7a89",
+  "prompts": {},
+  "sessions": {
+    "s_f95b00eea52fe5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6ab0049-ff2f-4427-a2fa-13f4006233bf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}
